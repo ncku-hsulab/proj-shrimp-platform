@@ -1,0 +1,176 @@
+.trend {
+  --trend-text: #44575d;
+  --trend-secondary: #627077;
+  --trend-border: #dfe5e4;
+  --trend-background: #fff;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--trend-text);
+}
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.trend-legend span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.trend-legend svg {
+  flex: none;
+}
+
+.trend-unit {
+  margin-inline-start: auto;
+  color: var(--trend-secondary);
+  font-size: 11.5px;
+}
+
+.trend-plot {
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.trend-plot > input[type="range"] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.trend-plot > input:focus-visible + svg {
+  outline: 2px solid var(--brand, #921f3b);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.trend-plot > svg {
+  display: block;
+  width: 100%;
+  fill: var(--trend-secondary);
+  user-select: none;
+}
+
+.trend-axis {
+  stroke: #cbd6d5;
+}
+
+.trend-grid {
+  stroke: var(--trend-border);
+  stroke-dasharray: 3 4;
+}
+
+.trend-cursor {
+  stroke: #718487;
+  stroke-dasharray: 4 3;
+}
+
+.trend-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-sizing: border-box;
+  width: max-content;
+  line-height: 1.36;
+  padding: 9px 12px;
+  border: 1px solid var(--trend-border);
+  background: var(--trend-background);
+  border-radius: 8px;
+  box-shadow:
+    0 5px 16px #12252b12,
+    0 1px 3px #12252b08;
+  color: var(--trend-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.trend-tip strong {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--trend-secondary);
+}
+
+.trend-reading {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  gap: 1px 6px;
+  margin-top: 5px;
+  align-items: center;
+}
+
+.trend-reading i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.trend-reading b {
+  font-weight: 600;
+  text-align: end;
+}
+
+.trend-reading small {
+  grid-column: 2 / -1;
+  font-size: 11px;
+  color: var(--trend-secondary);
+}
+
+.trend-tip[data-compact] {
+  padding: 7px 9px;
+  font-size: 11.5px;
+}
+
+.trend-tip[data-compact] .trend-reading {
+  grid-template-columns: 7px minmax(0, 1fr);
+}
+
+.trend-tip[data-compact] .trend-reading b {
+  grid-column: 2;
+  text-align: start;
+}
+
+.trend-empty {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--trend-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trend-tip {
+    animation: trend-enter 100ms ease-out;
+  }
+}
+
+@keyframes trend-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}

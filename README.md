@@ -1,8 +1,58 @@
-# 草蝦養殖管理平台
+# 草蝦場務
 
-成大團隊的跨場工作區。安南以缸、批次與個體管理繁殖和育成，花蓮按池期記錄每日作業。批次識別在兩場間沿用，交接雙方分別確認數量。
+安南試驗場與花蓮場的養殖管理工作區。現場從池號、批次或種蝦眼標開始，能一路查到移缸、送出、實收、投餵、秤重及清池。交接時保留送方與收方各自的尾數，收方分池後仍沿用原批次。
 
-- [花蓮既有功能與資料核對](docs/hualien-reference.md)
-- [現場作業導覽原型](https://github.com/ncku-hsulab/proj-shrimp-field/tree/a2dbcc514638416ab93999cf36090d2be9a07bb0)
+本版供兩場以**合成資料**核對操作和數字。尚未匯入場方資料、接管既有系統或對外部署。正式啟用前請看[共同驗收表](docs/workflows.md)與[部署說明](docs/release.md)。
 
-這是獨立程式庫。日常開發、展示與測試採用合成資料。場方工作簿、備份、憑證、錄音與照片留在核准的儲存位置，請勿提交。
+## 在本機開啟
+
+使用 [.node-version](.node-version) 的 Node.js、[package.json](package.json) 指定的 pnpm 和 [go.mod](apps/api/go.mod) 的 Go 版本。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+開啟[開發工作區](http://127.0.0.1:5273)。Go 服務只在本機 8740 連接埠接收請求。開發模式和下方單機模式擇一執行。
+
+```bash
+pnpm build
+pnpm serve
+```
+
+[單機版](http://127.0.0.1:8740)由同一個 Go 服務提供網頁和 API。預設將模擬操作保留在 `apps/api/data/demo.sqlite`。若只想試一次，先編譯前端，再執行以下指令，結束後該次資料隨即釋放。
+
+```bash
+cd apps/api
+go run ./cmd/api -demo -db :memory: -web ../dashboard/dist/client
+```
+
+## 建議先走這條路
+
+1. 在安南圖上選 **NR2-3**，查看池況和近期均重。點批次名稱，對照同一批在兩場各池的紀錄。
+2. 在「跨場交接」開啟待簽收單，登記實收與差額原因。分入兩池，先試一筆加總不符，再按「末池填入餘數」核對。
+3. 切換到花蓮，查剛接收的池位。使用「批次巡池」和「池期報表」，再進「全場月結」檢查同月封存的池期。
+4. 在「種蝦與繁殖」選有眼標的母蝦，逐次檢視移缸、待產與分苗。回到「場域回看」選日期，確認當時的在池與在途數量。
+
+| 需要做的事                           | 入口                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| 現場操作、交接、訂正、匯出           | [操作手冊](docs/guide.md)                                                                                                |
+| 找出花蓮與安南的差別、對照舊表和會議 | [設計依據](docs/comparison.md) · [花蓮系統核對](docs/hualien-reference.md) · [33 項作業與 154 種情境](docs/workflows.md) |
+| 離線盤點舊資料                       | [花蓮資料檢視工具](docs/inspect-hualien.md)                                                                              |
+| 加功能、改介面、檢查快取與權限       | [工程說明](docs/architecture.md)                                                                                         |
+| 建置、檢查、交付映像、備份和復原     | [部署說明](docs/release.md)                                                                                              |
+
+## 開發與驗證
+
+```bash
+pnpm generate
+pnpm build
+pnpm check
+pnpm exec playwright install --only-shell chromium
+pnpm test:e2e
+cd apps/api
+go vet ./...
+go test -race ./...
+```
+
+Go 的 HTTP 型別產生 OpenAPI 和前端呼叫型別。前端採 TanStack Start、React、Query、Router、Table、Virtual 和 Form，共用元件與動效在 [packages/ui](packages/ui/src)。系統採單機 SQLite，正式服務需要獨立資料庫與授權名單。場方工作簿、資料庫、備份、照片、錄音和憑證留在核准的儲存位置，請勿提交。

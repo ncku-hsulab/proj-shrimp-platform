@@ -18,3 +18,9 @@ blob-report/
 .DS_Store
 /bin/
 /apps/api/api
+
+*.pem
+*.key
+*keys*.json
+!**/fixtures/*.example.json
+*.credentials

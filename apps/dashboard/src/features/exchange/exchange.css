@@ -1,0 +1,94 @@
+.exchange-tools {
+  margin-bottom: 18px;
+}
+.exchange-tools .search {
+  min-width: min(100%, 300px);
+}
+.shipment {
+  overflow: hidden;
+}
+.ship-head {
+  padding: 17px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.ship-head h2 {
+  font-size: 17px;
+}
+.ship-flow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(160px, 1fr) 65px minmax(160px, 1fr) minmax(160px, 0.6fr);
+  gap: 15px;
+  padding: 22px 25px;
+}
+.ship-arrow {
+  color: #959aa3;
+}
+.ship-flow strong {
+  font-size: 29px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.75;
+}
+.ship-flow p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ship-side {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  gap: 4px;
+}
+.ship-side b {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.ship-side .difference {
+  color: var(--amber);
+}
+.ship-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 23px;
+  padding: 16px 24px;
+  background: #fafbfa;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .ship-flow {
+    grid-template-columns: 1fr 20px 1fr;
+    gap: 14px 8px;
+    padding: 17px;
+  }
+  .ship-head,
+  .ship-foot {
+    padding: 15px 16px;
+  }
+  .ship-flow h3 {
+    font-size: 13px;
+  }
+  .ship-flow strong {
+    font-size: 22px;
+  }
+  .ship-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    flex-direction: row;
+  }
+  .ship-side .btn,
+  .exchange-tools .search {
+    width: 100%;
+  }
+  .exchange-tools .segments button {
+    padding-inline: 9px;
+  }
+}

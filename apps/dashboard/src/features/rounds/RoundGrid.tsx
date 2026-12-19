@@ -1,0 +1,162 @@
+import { memo, type KeyboardEvent } from "react";
+import { Eraser } from "lucide-react";
+import type { Pond } from "@/api/types";
+import {
+  labels,
+  lockedReason,
+  reported,
+  type Cell,
+  type Draft,
+  type DraftRow,
+  type Mode,
+} from "./draft";
+
+type GridActions = {
+  columns: Cell[];
+  edit: (p: Pond, key: Cell, value: string) => void;
+  clear: (code: string) => void;
+};
+
+function nextCell(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const field = event.currentTarget;
+  const grid = field.closest("table");
+  if (!grid) return;
+  const column = Array.from(
+    grid.querySelectorAll<HTMLInputElement>(
+      'input[data-cell="' + field.dataset.cell + '"]:enabled',
+    ),
+  );
+  const back = event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey);
+  column[column.indexOf(field) + (back ? -1 : 1)]?.focus();
+}
+
+const GridRow = memo(function GridRow({
+  pond,
+  row,
+  columns,
+  edit,
+  clear,
+  disabled,
+  notice,
+}: GridActions & {
+  pond: Pond;
+  row?: DraftRow;
+  disabled: boolean;
+  notice?: string;
+}) {
+  const values = row?.values;
+  return (
+    <tr className={disabled ? "rounds-locked" : row ? "rounds-filled" : ""}>
+      <th scope="row">
+        {pond.code}
+        <small>{notice ?? (pond.status === "holding" ? "蓄養中" : pond.zone)}</small>
+      </th>
+      {columns.map((key) => {
+        const [label, unit] = labels[key];
+        const isText = key === "code" || key === "color";
+        const name = pond.code + " " + label;
+        return (
+          <td key={key}>
+            <span aria-hidden="true">
+              {label} {unit}
+            </span>
+            {key === "stopped" ? (
+              <label className="rounds-stop">
+                <input
+                  type="checkbox"
+                  aria-label={name}
+                  checked={Boolean(values?.stopped)}
+                  disabled={disabled || !!values?.code || !!values?.offered}
+                  onChange={(e) => edit(pond, key, e.target.checked ? "yes" : "")}
+                />
+                停餌
+              </label>
+            ) : (
+              <input
+                type="text"
+                data-cell={key}
+                aria-label={name}
+                autoComplete="off"
+                enterKeyHint="next"
+                spellCheck={false}
+                inputMode={isText ? "text" : "decimal"}
+                disabled={disabled || !!values?.stopped}
+                value={values?.[key] ?? ""}
+                onFocus={(e) => e.currentTarget.select()}
+                onKeyDown={nextCell}
+                onChange={(e) => edit(pond, key, e.target.value)}
+              />
+            )}
+          </td>
+        );
+      })}
+      <td className="rounds-clear">
+        {row && (
+          <button
+            type="button"
+            aria-label={"清除 " + pond.code}
+            title="清除此池本次輸入"
+            onClick={() => clear(pond.code)}
+          >
+            <Eraser size={16} aria-hidden="true" />
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+});
+
+export function RoundGrid({
+  ponds,
+  mode,
+  draft,
+  boardTime,
+  ...actions
+}: GridActions & {
+  ponds: Pond[];
+  mode: Mode;
+  draft: Draft;
+  boardTime: string;
+}) {
+  return (
+    <table
+      className={"rounds-table rounds-" + mode}
+      aria-label={mode === "water" ? "水質巡池表" : "每日投餵表"}
+    >
+      <thead>
+        <tr>
+          <th scope="col">池位</th>
+          {actions.columns.map((key) => (
+            <th key={key} scope="col">
+              {labels[key][0]}
+              <small>{labels[key][1]}</small>
+            </th>
+          ))}
+          <th scope="col">
+            <span className="sr-only">清除</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {ponds.map((p) => {
+          const row = draft.rows[p.code];
+          const changed = !!row && !!lockedReason(row, p, mode);
+          const duplicate = mode === "feed" && reported(p, draft.when, boardTime);
+          return (
+            <GridRow
+              {...actions}
+              pond={p}
+              row={row}
+              key={p.code}
+              disabled={changed || duplicate}
+              notice={changed ? "已變更" : duplicate ? "當日已登記" : undefined}
+            />
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

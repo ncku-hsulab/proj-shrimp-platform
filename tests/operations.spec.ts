@@ -1,0 +1,475 @@
+import { test, expect, type Page, type Locator } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFile } from "node:fs/promises";
+import type { Board, Event } from "../apps/dashboard/src/api/types";
+
+const button = (root: Page | Locator, name: string) =>
+  root.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
+const pond = (page: Page, code: string) => page.locator('[data-pond-code="' + code + '"]');
+const dialog = (page: Page) => page.getByRole("dialog").last();
+const heading = (page: Page, code: string) =>
+  page.getByRole("heading", { name: code, exact: true });
+const close = async (page: Page, name = "取消") => {
+  await button(dialog(page), name).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+};
+async function board(page: Page): Promise<Board> {
+  const res = await page.request.get("/api/v1/board");
+  expect(res.ok()).toBeTruthy();
+  return res.json();
+}
+async function checkA11y(page: Page) {
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+}
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map((e) => e.message)).toEqual([]);
+});
+
+test("場域圖切換、鍵盤操作及回頁保留選池，不重取新鮮資料", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/api/v1/")) requests.push(path);
+  });
+  await page.goto("/");
+  await expect(page.locator("[data-pond-code]")).toHaveCount(72);
+  await expect(heading(page, "NR2-3")).toBeVisible();
+  await expect(page.locator(".trend-value")).toBeVisible();
+  await checkA11y(page);
+  const previous = requests.slice();
+  await link(page, "作業紀錄").click();
+  await expect(page.locator(".log-row").first()).toBeVisible();
+  await link(page, "場域總覽").click();
+  await expect(page.locator(".trend-value")).toBeVisible();
+  expect(requests.filter((k) => previous.includes(k))).toEqual(previous);
+  await pond(page, "NR2-4").focus();
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "NR2-4")).toBeVisible();
+  await button(page, "安南試驗場").click();
+  await dialog(page)
+    .getByRole("button", { name: /花蓮場/ })
+    .click();
+  await expect(page.locator("[data-pond-code]")).toHaveCount(20);
+  await expect(heading(page, "12E-1")).toBeVisible();
+  await button(page, "花蓮場").click();
+  await dialog(page)
+    .getByRole("button", { name: /安南試驗場/ })
+    .click();
+  await expect(heading(page, "NR2-4")).toBeVisible();
+});
+
+test("虛擬列表逐頁讀取，保留捲動位置、查詢條件與快取", async ({ page }) => {
+  let count = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/events")) count++;
+  });
+  await page.goto("/records");
+  const win = page.locator(".log-window");
+  const rows = page.locator(".log-row");
+  await expect(rows.first()).toBeVisible();
+  await win.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect.poll(() => count).toBeGreaterThan(1);
+  await expect(page.locator(".log-meta output")).toHaveText(/已載入/);
+  expect(await rows.count()).toBeLessThan(45);
+  await win.evaluate((el) => {
+    el.scrollTop = 1120;
+  });
+  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(1120);
+  const requests = count;
+  await link(page, "場域總覽").click();
+  await expect(heading(page, "NR2-3")).toBeVisible();
+  await link(page, "作業紀錄").click();
+  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(1120);
+  expect(count).toBe(requests);
+  const search = page.getByPlaceholder("池號、家系、批次或內容");
+  await search.fill("NR2-3");
+  await expect(rows.first().locator("strong")).toHaveText("NR2-3");
+  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(0);
+  await link(page, "批次追溯").click();
+  await expect(heading(page, "群體去向")).toBeVisible();
+  await checkA11y(page);
+  await link(page, "作業紀錄").click();
+  await expect(search).toHaveValue("NR2-3");
+});
+
+test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "測水質").click();
+  const dlg = dialog(page);
+  const temperature = dlg.locator('[name="temperature"]');
+  await temperature.fill("26.48");
+  await dlg.getByLabel("備註").fill("現地複測 E2E");
+  await close(page);
+  await link(page, "池期報表").click();
+  await expect(heading(page, "養殖趨勢")).toBeVisible();
+  await link(page, "場域總覽").click();
+  await button(page, "測水質").click();
+  await expect(temperature).toHaveValue("26.48");
+  await button(dlg, "儲存紀錄").click();
+  await expect(dlg).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".readings strong").first()).toHaveText("26.48");
+  await link(page, "作業紀錄").click();
+  const record = page.locator(".log-row").filter({ hasText: "現地複測 E2E" });
+  await record.first().click();
+  await dlg.getByRole("button", { name: /作業照片/ }).click();
+  const bytes = await page.screenshot({ clip: { x: 15, y: 15, width: 100, height: 80 } });
+  await dlg.getByLabel("拍攝視角").selectOption("top");
+  await dlg.getByLabel("照片註解").fill("合成測試影像");
+  await dlg
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "test.png", mimeType: "image/png", buffer: bytes });
+  await button(dlg, "附加照片").click();
+  await dlg.getByRole("button", { name: /檢視上方照片/ }).click();
+  const image = dlg.getByRole("img", { name: "合成測試影像" });
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(100);
+  await button(dlg, "更正紀錄").click();
+  await temperature.fill("25.6");
+  await dlg.getByLabel("更正原因").fill("核對溫度計 E2E");
+  await button(dlg, "儲存更正").click();
+  await expect(dlg).toHaveCount(0);
+  await expect(page.locator(".log-row").filter({ hasText: "核對溫度計 E2E" })).toHaveCount(1);
+  await expect(record).toHaveCount(0);
+  await page.getByLabel("含更正前版本").check();
+  await expect(record).toHaveCount(1);
+  await record.click();
+  await expect(dlg.getByText(/已被更正/)).toBeVisible();
+  await dlg.getByRole("button", { name: /作業照片/ }).click();
+  await expect(dlg.getByRole("button", { name: /檢視上方照片/ })).toBeVisible();
+  await expect(button(dlg, "附加照片")).toHaveCount(0);
+});
+
+test("兩位人員同時新增，過期表單需核對才可重送", async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  for (const [p, value] of [
+    [page, "7.52"],
+    [other, "7.62"],
+  ] as const) {
+    await button(p, "測水質").click();
+    await dialog(p).locator('[name="ph"]').fill(value);
+    await dialog(p)
+      .getByLabel("備註")
+      .fill("併發測試 " + value);
+  }
+  await button(dialog(page), "儲存紀錄").click();
+  await expect(dialog(page)).toHaveCount(0);
+  const response = other.waitForResponse(
+    (r) => r.url().endsWith("/water") && r.request().method() === "POST",
+  );
+  await button(dialog(other), "儲存紀錄").click();
+  expect((await response).status()).toBe(409);
+  await expect(dialog(other).locator('[name="ph"]')).toHaveValue("7.62");
+  await button(dialog(other), "已核對，使用最新版本").click();
+  await expect(dialog(other).locator('[name="ph"]')).toHaveValue("7.62");
+  await button(dialog(other), "儲存紀錄").click();
+  await expect(dialog(other)).toHaveCount(0);
+  const list = await page.request.get("/api/v1/events?pond=NR2-3");
+  const events: { items: Event[] } = await list.json();
+  expect(events.items.filter((x) => x.note?.startsWith("併發測試 "))).toHaveLength(2);
+  await other.close();
+});
+
+test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "批次巡池").click();
+  const dlg = dialog(page);
+  await dlg.getByLabel("NR2-1 水溫").fill("27.9");
+  await dlg.getByLabel("NR2-2 水溫").fill("0");
+  await button(dlg, "核對 2 池").click();
+  await button(dlg, "確認送出").click();
+  await expect(dlg).toHaveCount(0);
+  const data = await board(page);
+  expect(data.ponds.find((p) => p.code === "NR2-1")?.water?.temperature).toBe(27.9);
+  expect(data.ponds.find((p) => p.code === "NR2-2")?.water?.temperature).toBe(0);
+});
+
+test("跨場差額與分池核實，餘數不會被逕列死亡", async ({ page }) => {
+  await page.goto("/transfers");
+  await button(page, "簽收與分池").first().click();
+  const dlg = dialog(page);
+  await dlg.locator('[name="received"]').fill("22796");
+  await expect(dlg.getByText(/實收少 4 尾/)).toBeVisible();
+  await dlg.locator('[name="explanation"]').fill("到場重新估算");
+  const dest = dlg.locator(".target-row");
+  await expect(dest.first().locator("select")).toHaveValue("");
+  await dest.first().locator("select").selectOption("12A-2");
+  await dest.first().locator("input").fill("12000");
+  await button(dlg, "確認簽收").click();
+  await expect(dlg.getByRole("alert")).toContainText(/已分配/);
+  await button(dlg, "再分一池").click();
+  await dest.nth(1).locator("select").selectOption("12F-2");
+  await button(dlg, "末池填入餘數").click();
+  await expect(dest.nth(1).locator("input")).toHaveValue("10796");
+  await button(dlg, "確認簽收").click();
+  await expect(dlg).toHaveCount(0);
+  await expect(page.getByText(/到場重新估算/)).toBeVisible();
+  const data = await board(page);
+  const s = data.shipments.find((x) => x.explanation === "到場重新估算");
+  expect(s).toMatchObject({ sent: 22800, received: 22796 });
+  for (const [code, n] of [
+    ["12A-2", 12000],
+    ["12F-2", 10796],
+  ] as const) {
+    expect(data.ponds.find((p) => p.code === code)?.holdings).toMatchObject([
+      { batchId: s?.batchId, count: n },
+    ]);
+  }
+});
+
+test("回看不提供寫入，查閱池期後可下載 CSV 與 JSON", async ({ page }) => {
+  await page.goto("/history");
+  await expect(page.locator("[data-pond-code]")).toHaveCount(72);
+  await expect(button(page, "新增紀錄")).toHaveCount(0);
+  await button(page, "前一天").click();
+  await expect(page.getByText("8 天前")).toBeVisible();
+  await button(page, "查看當時池期的完整報表").click();
+  await expect(heading(page, "養殖趨勢")).toBeVisible();
+  await page.getByLabel("報表月份").fill(new Date(Date.now() + 28800000).toISOString().slice(0, 7));
+  for (const name of ["下載 CSV", "JSON"]) {
+    const pending = page.waitForEvent("download");
+    await button(page, name).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toContain("示範_");
+    const text = await readFile(await file.path(), "utf8");
+    expect(text).toContain("NR2-3");
+    if (name === "JSON") expect(JSON.parse(text)).toMatchObject({ site: "annan", demo: true });
+    else expect(text).toContain("均重");
+  }
+});
+
+test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await pond(page, "NR2-3").click();
+  await expect(heading(page, "NR2-3 池況")).toBeVisible();
+  await button(dialog(page), "測水質").click();
+  await expect(dialog(page).locator('[name="temperature"]')).toBeVisible();
+  await dialog(page).locator('[name="temperature"]').fill("26.2");
+  await page.keyboard.press("Escape");
+  await expect(heading(page, "NR2-3 池況")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button(page, "開啟導覽").click();
+  await dialog(page).getByRole("link", { name: "池期報表" }).click();
+  await expect(heading(page, "養殖趨勢")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
+  await checkA11y(page);
+});
+
+test("池位標籤只含場別池號，別名解析與失效池號", async ({ page }) => {
+  await page.goto("/p/hualien/E1");
+  await expect(heading(page, "12E-1")).toBeVisible();
+  await button(page, "池位連結與 QR Code").click();
+  const dlg = dialog(page);
+  await expect(dlg.getByLabel("池位連結")).toHaveValue(/\/p\/hualien\/12E-1$/);
+  const download = page.waitForEvent("download");
+  await button(dlg, "下載標籤").click();
+  const svg = await readFile(await (await download).path(), "utf8");
+  expect(svg).toContain("12E-1");
+  expect(svg).toContain("<path");
+  await page.goto("/p/annan/D1");
+  await expect(heading(page, "D1")).toBeVisible();
+  await page.goto("/p/annan/SP3");
+  await expect(heading(page, "無法識別池位")).toBeVisible();
+});
+
+test("登出或授權失效後隔離草稿及已快取的查詢", async ({ page }) => {
+  // Simulate a gateway. The Go suite separately exercises the real credential store.
+  const allowed = new Set(["one", "two"]);
+  let n = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const r = route.request();
+    const key = r.headers().authorization?.replace(/^Bearer /, "") ?? "";
+    if (!allowed.has(key))
+      return route.fulfill({ status: 401, contentType: "text/plain", body: "請先登入" });
+    if (r.url().endsWith("/session"))
+      return route.fulfill({ json: { name: key, role: "operator", demo: false } });
+    if (r.url().endsWith("/board")) n++;
+    return route.continue();
+  });
+  await page.goto("/");
+  async function login(key: string) {
+    await page.getByLabel("存取金鑰").fill(key);
+    await button(page, "登入").click();
+  }
+  await login("invalid");
+  await expect(page.getByRole("alert")).toHaveText("金鑰無效或已停用");
+  await login("one");
+  await button(page, "測水質").click();
+  await dialog(page).locator('[name="ph"]').fill("7.82");
+  await close(page);
+  await button(page, "帳號與資料來源").click();
+  await button(dialog(page), "登出").click();
+  await login("two");
+  await button(page, "測水質").click();
+  await expect(dialog(page).locator('[name="ph"]')).toHaveValue("");
+  expect(n).toBe(2);
+  await close(page);
+  allowed.delete("two");
+  await button(page, "重新同步資料").click();
+  await expect(heading(page, "登入草蝦場務")).toBeVisible();
+  await login("one");
+  await expect(heading(page, "NR2-3")).toBeVisible();
+  expect(n).toBe(3);
+});
+
+test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/breeding");
+  const dlg = dialog(page);
+  const field = (label: string) =>
+    dlg.locator("label").filter({ hasText: label }).locator("input,select,textarea").first();
+  const action = (name: string) => button(page, name).click();
+  const submit = async (name = "確認登記") => {
+    await button(dlg, name).click();
+    await expect(dlg).toHaveCount(0);
+  };
+  await action("上眼標");
+  await field("來源缸").selectOption("MT1-2");
+  await field("性別").selectOption("F");
+  await dlg.getByPlaceholder("輸入眼標編號").fill("demo-lab-01");
+  await field("個體體重").fill("42.1");
+  await close(page, "稍後繼續");
+  await link(page, "作業紀錄").click();
+  await expect(page.locator(".log-row").first()).toBeVisible();
+  await link(page, "種蝦與繁殖").click();
+  await action("繼續填寫");
+  await expect(field("個體體重")).toHaveValue("42.1");
+  await submit();
+  await page.getByPlaceholder("搜尋眼標、缸號或家系").fill("DEMO-LAB-01");
+  await action("移缸");
+  await field("目的缸").selectOption("M2");
+  await submit();
+  await action("登記觀測");
+  await field("卵巢階段").fill("0");
+  await field("個體體重").fill("59.4");
+  await submit();
+  for (const attempt of [1, 2]) {
+    await action("移出待產");
+    await field("產卵桶").selectOption("SP5");
+    await submit();
+    if (attempt === 1) {
+      await action("未產回缸");
+      await submit("未產回缸");
+    }
+  }
+  await action("登記產卵");
+  await field("卵數").fill("560");
+  await field("受精率").fill("92.4");
+  await field("交配方式").selectOption({ label: "自然交配" });
+  await submit();
+  await action("回原缸");
+  await submit();
+  await action("確認孵化");
+  await field("N2 估計尾數").fill("480");
+  await field("N2 暫置位置").fill("測試暫置桶");
+  await submit();
+  await action("分配育苗缸");
+  await field("子代家系").fill("分缸測試");
+  await field("子代代數").fill("F1");
+  await field("N5 總尾數").fill("400");
+  await field("育苗缸 1").selectOption("LR1");
+  await field("分配尾數 1").fill("230");
+  await button(dlg, "增加育苗缸").click();
+  await field("育苗缸 2").selectOption("LR2");
+  await field("分配尾數 2").fill("180");
+  await button(dlg, "確認登記").click();
+  await expect(dlg.getByRole("alert")).toContainText("分配尾數合計");
+  await field("分配尾數 2").fill("170");
+  await submit();
+  await expect(page.locator(".brood-history")).toContainText("分苗至 2 缸");
+  await expect(page.locator(".brood-history")).toContainText("未產回原缸");
+  const data = await board(page);
+  const batch = data.batches.find((x) => x.family === "分缸測試");
+  expect(batch).toMatchObject({ generation: "F1", mother: "DEMO-LAB-01", n5: 400 });
+  expect(
+    data.ponds.find((p) => p.code === "LR1")?.holdings.find((h) => h.batchId === batch?.id)?.count,
+  ).toBe(230);
+  expect(
+    data.ponds.find((p) => p.code === "LR2")?.holdings.find((h) => h.batchId === batch?.id)?.count,
+  ).toBe(170);
+});
+
+test("間捕不得提前清池，同日清池再開保留兩期", async ({ page }) => {
+  test.setTimeout(50_000);
+  await page.goto("/p/annan/NR1-4");
+  await expect(heading(page, "NR1-4")).toBeVisible();
+  const dlg = dialog(page);
+  const set = (name: string, value: string) => dlg.locator('[name="' + name + '"]').fill(value);
+  async function save() {
+    await button(dlg, "儲存紀錄").click();
+    await expect(dlg).toHaveCount(0);
+  }
+  async function stock(name: string) {
+    await button(page, "登記放養").click();
+    await set("name", name);
+    await set("count", "150");
+    await save();
+  }
+  async function harvest(n: string) {
+    await button(page, "其他作業").click();
+    await button(dlg, "間捕與收成").click();
+    await set("count", n);
+    await set("meanWeightG", "15.78");
+    await set("destination", "合成資料");
+    await save();
+  }
+  async function prepareClosure() {
+    await button(page, "其他作業").click();
+    await dlg.getByRole("button", { name: /池況與清池/ }).click();
+    await dlg.locator('[name="action"]').selectOption("close");
+    await set("explain", "測試封存");
+    await dlg.getByRole("checkbox").check();
+  }
+  await stock("測試同日開養甲");
+  await harvest("20");
+  await prepareClosure();
+  await button(dlg, "儲存紀錄").click();
+  await expect(dlg.getByRole("alert")).toBeVisible();
+  await close(page);
+  await harvest("130");
+  await prepareClosure();
+  // The previous closure form was filled while twenty had been removed.
+  // A fresh review is required after entering the remaining harvest.
+  await button(dlg, "已核對，使用最新版本").click();
+  await save();
+  await stock("測試同日開養乙");
+  await button(page, "池期報表").click();
+  await expect(
+    page.getByLabel("養殖期").locator("option").filter({ hasText: "已封存" }),
+  ).toHaveCount(1);
+  const date = new Date(Date.now() + 28800000).toISOString().slice(0, 7);
+  const report = await page.request.get("/api/v1/month/annan?month=" + date);
+  expect(report.ok()).toBeTruthy();
+  const month: import("../apps/dashboard/src/api/types").MonthReport = await report.json();
+  const periods = month.rows.filter((r) => r.pond === "NR1-4");
+  expect(periods).toHaveLength(2);
+  expect(periods.find((r) => r.status === "closed")).toMatchObject({
+    harvested: 150,
+    closingCount: 0,
+  });
+  expect(periods.find((r) => r.status === "active")).toMatchObject({
+    stocked: 150,
+    closingCount: 150,
+  });
+  await button(page, "全場月結").click();
+  await expect(page.getByRole("heading", { name: "全場月結" })).toBeVisible();
+});
+
+test("從作業紀錄篩選後，新增會沿用指定的場別與池位", async ({ page }) => {
+  await page.goto("/records");
+  await page.getByRole("combobox", { name: "場別", exact: true }).selectOption("hualien");
+  await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12A-1");
+  await button(page, "新增紀錄").click();
+  await expect(dialog(page).getByLabel("登記池缸")).toHaveValue("12A-1");
+  await expect(dialog(page)).toContainText("花蓮場");
+});
