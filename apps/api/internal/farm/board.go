@@ -62,13 +62,19 @@ type Board struct {
 }
 
 func read[T any](ctx context.Context, s *Store, fn func(*sql.Tx) (T, error)) (T, error) {
+	var zero T
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		var v T
-		return v, err
+		return zero, err
 	}
 	defer tx.Rollback()
-	return fn(tx)
+	v, err := fn(tx)
+	// Navigation can cancel the request between Next and Scan. database/sql
+	// may close the rows or roll back the transaction before Scan returns.
+	if cause := ctx.Err(); cause != nil {
+		return zero, cause
+	}
+	return v, err
 }
 func each(tx *sql.Tx, q string, fn func(*sql.Rows) error, args ...any) error {
 	rows, err := tx.Query(q, args...)
