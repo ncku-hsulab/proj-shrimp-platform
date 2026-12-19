@@ -524,7 +524,7 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
           </div>
           {["close", "disable"].includes(f.action) && (
             <label className="span choice">
-              <input type="checkbox" required />
+              <input key={d.when + f.action} type="checkbox" required />
               已核對池號和實際作業日期（今天為 {today()}）
             </label>
           )}

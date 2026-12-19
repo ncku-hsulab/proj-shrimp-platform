@@ -22,7 +22,7 @@ import type { Pond } from "@/api/types";
 import { useApp, type EditRequest, type EditorKind } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { sites, statusNames, writable } from "@/lib/farm";
-import { localInput } from "@/lib/time";
+import { ActivityTime } from "./ActivityTime";
 import { isZeroReceipt } from "@/features/exchange/shipment";
 import { newDraft, serialize, type Draft } from "./draft";
 import { FeedTime } from "./FeedTime";
@@ -286,15 +286,16 @@ function RecordForm({
             change={(v) => change("when", v)}
           />
         ) : (
-          <Field label="實際發生時間（台北）" className="span" required>
-            <input
-              type="datetime-local"
-              required
-              value={draft.when}
-              max={localInput()}
-              onChange={(e) => change("when", e.target.value)}
-            />
-          </Field>
+          <ActivityTime
+            value={draft.when}
+            latestAt={
+              ["stock", "harvest", "move", "lifecycle"].includes(kind) &&
+              draft.values.action !== "enable"
+                ? current?.latestAt
+                : undefined
+            }
+            change={(value) => change("when", value)}
+          />
         )}
         <OperationFields
           draft={draft}

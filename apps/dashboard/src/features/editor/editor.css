@@ -97,3 +97,17 @@
     padding-inline: 10px;
   }
 }
+
+.time-order {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.time-order > output {
+  flex: 1 1 19em;
+}
+.time-order button {
+  min-height: 38px;
+}

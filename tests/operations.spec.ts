@@ -420,6 +420,10 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
 
 test("間捕不得提前清池，同日清池再開保留兩期", async ({ page }) => {
   test.setTimeout(50_000);
+  // Use consecutive minutes inside the same day, even across the Taipei
+  // midnight boundary. Reviewing a draft must not move its timestamp.
+  const began = Math.floor((Date.now() - 120_000) / 300_000) * 300_000;
+  await page.clock.setFixedTime(new Date(began));
   await page.goto("/p/annan/NR1-4");
   await expect(heading(page, "NR1-4")).toBeVisible();
   const dlg = dialog(page);
@@ -455,18 +459,30 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
   await button(dlg, "儲存紀錄").click();
   await expect(dlg.getByRole("alert")).toBeVisible();
   await close(page);
+  await page.clock.setFixedTime(new Date(began + 60_000));
   await harvest("130");
   await prepareClosure();
   // The previous closure form was filled while twenty had been removed.
   // A fresh review is required after entering the remaining harvest.
+  const time = dlg.locator('input[type="datetime-local"]');
+  const before = await time.inputValue();
   await button(dlg, "已核對，使用最新版本").click();
+  await expect(time).toHaveValue(before);
+  await expect(time).toHaveAttribute("aria-invalid", "true");
+  await expect(dlg.getByRole("status")).toContainText("本池最近作業");
+  await button(dlg, "儲存紀錄").click();
+  await expect(dlg).toBeVisible();
+  await button(dlg, "使用現在時間").click();
+  await expect(time).not.toHaveValue(before);
+  await expect(dlg.getByRole("checkbox")).not.toBeChecked();
+  await dlg.getByRole("checkbox").check();
   await save();
   await stock("測試同日開養乙");
   await button(page, "池期報表").click();
   await expect(
     page.getByLabel("養殖期").locator("option").filter({ hasText: "已封存" }),
   ).toHaveCount(1);
-  const date = new Date(Date.now() + 28800000).toISOString().slice(0, 7);
+  const date = new Date(began + 28800000).toISOString().slice(0, 7);
   const report = await page.request.get("/api/v1/month/annan?month=" + date);
   expect(report.ok()).toBeTruthy();
   const month: import("../apps/dashboard/src/api/types").MonthReport = await report.json();
