@@ -8,8 +8,12 @@ import { useWorkspaceState, useWorkspaceRef } from "@/app/state";
 import { frame as sceneSize } from "@/features/map/projection";
 import { SitePlan } from "@/features/map/SitePlan";
 import { extent, labelOffset } from "./locator";
+import { useMapPosition } from "./useMapPosition";
 import { useMapPan } from "./useMapPan";
 import { limitZoom, useMapPinch } from "./useMapPinch";
+
+const narrowView = () =>
+  matchMedia("(max-width:600px), (max-width:960px) and (max-height:540px)").matches;
 
 function zoneBounds(node: HTMLElement, area: string) {
   const group = Array.from(node.querySelectorAll<SVGGElement>("[data-pond-code]")).filter(
@@ -42,7 +46,6 @@ export function MapFrame({
   const previousRef = useWorkspaceRef("planSelection-" + scope, selected.code);
   const lastRequest = useRef(0);
   const [zoom, setZoom] = useWorkspaceState("planZoom-" + scope, 1);
-  const positionRef = useWorkspaceRef("planPosition-" + scope, { x: 0, y: 0 });
   const initialViewRef = useWorkspaceRef("initialArea-" + scope, false);
   const [preview, showPreview] = useState("");
   const hovered = preview ? ponds.find((p) => p.code === preview) : undefined;
@@ -69,12 +72,7 @@ export function MapFrame({
   useMapPinch(frame, surface, zoom, setZoom, setZone);
   const customZoom = zoom > 1 && !zone;
 
-  useLayoutEffect(() => {
-    const el = frame.current;
-    if (!el) return;
-    el.scrollLeft = positionRef.current.x;
-    el.scrollTop = positionRef.current.y;
-  }, [positionRef]);
+  useMapPosition(frame, surface, scope, zoom);
 
   useLayoutEffect(() => {
     const el = frame.current;
@@ -93,7 +91,7 @@ export function MapFrame({
     targetZoom.current = 0;
     if (!initialViewRef.current) {
       initialViewRef.current = true;
-      if (relief && matchMedia("(max-width:600px)").matches) {
+      if (relief && narrowView()) {
         const zoneBox = zoneBounds(el, selected.zone);
         if (zoneBox) {
           const ratio =
@@ -168,9 +166,10 @@ export function MapFrame({
             sheet.offsetTop +
             (group ? (group.top + group.bottom) / 2 - bounds.top : y) -
             el.clientHeight / 2,
-          behavior: matchMedia("(prefers-reduced-motion: reduce), (max-width:600px)").matches
-            ? "instant"
-            : "smooth",
+          behavior:
+            narrowView() || matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
         });
       }
     }
@@ -242,10 +241,6 @@ export function MapFrame({
             showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
         }}
         onBlurCapture={() => showPreview("")}
-
-        onScroll={(e) => {
-          positionRef.current = { x: e.currentTarget.scrollLeft, y: e.currentTarget.scrollTop };
-        }}
       >
         <div
           className="plan-stage"
@@ -283,9 +278,7 @@ export function MapFrame({
             className="icon-btn"
             title="定位所選池"
             aria-label="定位所選池"
-            onClick={() =>
-              change(Math.max(zoom, matchMedia("(max-width:600px)").matches ? 3 : 1.75))
-            }
+            onClick={() => change(Math.max(zoom, narrowView() ? 3 : 1.75))}
           >
             <LocateFixed size={18} />
           </Button>

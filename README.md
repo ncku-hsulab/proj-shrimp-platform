@@ -6,6 +6,8 @@
 
 在[雙色工作區](docs/design.md)用時間軸回看兩場。手機可[加入主畫面](docs/pwa.md)。有海水的區域可先[印紙單再回掃](docs/paper.md)，回到乾區才需使用裝置。
 
+![安南試驗場與 NR2-3 即時池況，合成資料示意](docs/field.png)
+
 ## 在本機開啟
 
 使用 [.node-version](.node-version) 的 Node.js、[package.json](package.json) 指定的 pnpm 和 [go.mod](apps/api/go.mod) 的 Go 版本。

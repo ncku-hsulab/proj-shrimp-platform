@@ -8,7 +8,7 @@
   --inspector-width: clamp(278px, 21.6vw, 343px);
   display: flex;
   height: calc(100dvh - var(--topbar) - var(--tabs));
-  min-height: 568px;
+  min-height: 418px;
 }
 .field-detail {
   width: var(--inspector-width);

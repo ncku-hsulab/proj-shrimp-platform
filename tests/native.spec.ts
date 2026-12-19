@@ -57,6 +57,58 @@ test.describe("單手場務", () => {
     await expect(page.locator(".plan-scroll")).not.toHaveAttribute("data-zoomed", "true");
     expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   });
+  test("直橫切換錨定檢疫室，橫向池況與回看不落入導覽列", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".pond-switcher").tap();
+    const input = page.getByRole("searchbox");
+    await input.fill("D6");
+    await input.press("Enter");
+    const pond = page.locator('[data-pond-code="D6"]');
+    await expect(pond).toHaveAttribute("aria-pressed", "true");
+    await expect(pond).toBeInViewport({ ratio: 0.9 });
+    const start = await pond.boundingBox();
+    if (!start) throw new Error("找不到 D6");
+    const checkFrame = async () => {
+      await expect(page.locator(".ruler-track")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator(".peek-data")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator(".peek-expand")).toContainText("D6");
+      expect(
+        await page.evaluate(() => {
+          const strip = document.querySelector(".pond-peek")!;
+          const tabs = document.querySelector(".tab-bar")!;
+          return (
+            strip.scrollHeight <= strip.clientHeight + 1 &&
+            strip.getBoundingClientRect().bottom <= tabs.getBoundingClientRect().top + 1 &&
+            document.documentElement.scrollHeight <= innerHeight + 1 &&
+            document.documentElement.scrollWidth <= innerWidth + 1
+          );
+        }),
+      ).toBe(true);
+    };
+    for (const [width, height] of [
+      [844, 390],
+      [568, 320],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(pond).toBeInViewport({ ratio: 0.8 });
+      await checkFrame();
+    }
+    await expect
+      .poll(async () => {
+        const back = await pond.boundingBox();
+        return back ? Math.hypot(start.x - back.x, start.y - back.y) : Infinity;
+      })
+      .toBeLessThan(2);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.locator(".time-link").tap();
+    await expect(page.locator("#handheld-title .return-live")).toBeVisible();
+    await expect(page.locator(".replay .plan-scroll")).toBeVisible();
+    await checkFrame();
+    await page.locator(".return-live").tap();
+    await expect(pond).toBeInViewport({ ratio: 0.8 });
+  });
+
   test("搜尋選擇池號後登記跟隨，切入紙單不留下原抽屜", async ({ page }) => {
     await page.goto("/");
     const search = page.getByRole("button", { name: "搜尋池號或批次" });

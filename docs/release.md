@@ -6,11 +6,13 @@
 
 送到 `main` 的 PR 與直接推送都會啟動以下三項工作。同一個 PR 有新提交時取消前一輪。只有 Markdown 或 `docs/` 異動時略過自動執行，仍可手動驗證。
 
-| 並行工作 | 檢查內容                                                                           | 重用項目                                                                                            |
-| -------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Go       | gofmt、模組一致性、vet、Staticcheck、測試和競態檢查                                | Go 依賴與編譯快取。競態檢查使用 `go.mod` 加 `go.sum` 的快取鍵，與一般建置分開                       |
-| React    | oxfmt、oxlint、TypeScript 和 Vitest                                                | 依 `pnpm-lock.yaml` 快取 pnpm store，每次安裝都核對鎖檔                                             |
-| 整合     | 由 Go 重新產生 API 型別與命令，檢查差異，編譯前端，啟動隔離的 Go 服務跑 Playwright | 同一台 runner 使用剛建好的 `dist/client`，直接測試該版網頁。安裝 Chromium headless shell 與編譯並行 |
+| 並行工作 | 檢查內容                                                                           | 重用項目                                                                                      |
+| -------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Go       | gofmt、模組一致性、vet、Staticcheck、測試和競態檢查                                | Go 依賴與編譯快取。競態檢查使用 `go.mod` 加 `go.sum` 的快取鍵，與一般建置分開                 |
+| React    | oxfmt、oxlint、TypeScript 和 Vitest                                                | 依 `pnpm-lock.yaml` 快取 pnpm store，每次安裝都核對鎖檔                                       |
+| 整合     | 由 Go 重新產生 API 型別與命令，檢查差異，編譯前端，啟動隔離的 Go 服務跑 Playwright | 三組並行，各自用獨立記憶體資料庫和一個瀏覽器工作程序。安裝 Chromium headless shell 與編譯並行 |
+
+CI 將瀏覽器情境依測試數分三組，由不同的 runner 同時執行。這會多花兩次環境準備與建置時間，換取較短的等待。每組都檢查完整合約與產物，使用同一個安裝鎖檔。沒有共用測試資料庫，也不把舊版前端當作快取重用。保留失敗的畫面三天。若需查看操作軌跡，在本機重跑對應組別，例如 `pnpm test:e2e --fully-parallel --workers=1 --shard=2/3`，保留預設的失敗追蹤檔。
 
 [Playwright 的 CI 指引](https://playwright.dev/docs/ci#caching-browsers)提到，還原整套瀏覽器的時間可能接近重新下載。這裡只裝 [headless shell](https://playwright.dev/docs/browsers#chromium-headless-shell)。手動打包另用 [BuildKit 的 GitHub Actions 快取](https://docs.docker.com/build/cache/backends/gha/)，把套件安裝和實際原始碼分層。
 

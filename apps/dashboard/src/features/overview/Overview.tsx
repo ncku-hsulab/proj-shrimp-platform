@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useDeferredValue,
-  useMemo,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
 import {
   LayoutGrid,
   List,
@@ -18,7 +11,7 @@ import {
   AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
-import { createPortal } from "react-dom";
+import { HandheldTitle } from "@/app/HandheldTitle";
 import { FindTrigger, Lookup } from "./Lookup";
 import { useCompact } from "@/hooks/useCompact";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
@@ -67,14 +60,6 @@ const views = [
   },
 ] as const;
 
-const navSlot = () => document.getElementById("handheld-title");
-function watchNav(update: () => void) {
-  const observer = new MutationObserver(update);
-  const header = document.querySelector(".masthead");
-  if (header) observer.observe(header, { childList: true });
-  return () => observer.disconnect();
-}
-
 export function Overview() {
   const { board, site, selected, select } = useApp();
   const [pinned, pin] = useWorkspaceState("pinPond", true);
@@ -90,7 +75,6 @@ export function Overview() {
   const [request, locate] = useState(0);
   const [find, setFind] = useState(false);
   const compact = useCompact();
-  const slot = useSyncExternalStore(watchNav, navSlot, () => null);
   const [filters, showFilters] = useState(false);
   const [fromLabel, consume] = useWorkspaceState("phoneDetail", false);
   const [phoneDetail, setPhoneDetail] = useState(fromLabel);
@@ -191,15 +175,12 @@ export function Overview() {
   return (
     <>
       <div className="field-workspace" data-inspector={pinned || undefined}>
-        {compact &&
-          slot &&
-          createPortal(
-            <>
-              {title}
-              {view !== "list" && lookup}
-            </>,
-            slot,
-          )}
+        {compact && (
+          <HandheldTitle>
+            {title}
+            {view !== "list" && lookup}
+          </HandheldTitle>
+        )}
         {!compact && pinned && (
           <div className="field-detail" data-scroll-restoration-id="current-pond">
             <div className="find-pond">

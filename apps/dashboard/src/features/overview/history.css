@@ -179,3 +179,31 @@
     min-width: 32px;
   }
 }
+
+#handheld-title .replay-top {
+  gap: 6px;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+#handheld-title .return-live {
+  min-height: 42px;
+}
+@media (max-width: 450px) {
+  #handheld-title .return-live span span {
+    display: none;
+  }
+  #handheld-title .replay-top .segments button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 372px) {
+  #handheld-title .return-live {
+    min-width: 36px;
+    justify-content: center;
+  }
+  #handheld-title .return-live span {
+    display: none;
+  }
+}

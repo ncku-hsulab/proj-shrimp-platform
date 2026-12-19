@@ -53,7 +53,7 @@
 @media (max-width: 960px) {
   .field-workspace {
     --edge: clamp(16px, 4.8vw, 30px);
-    min-height: 460px;
+    min-height: 365px;
     flex-direction: column;
     margin-bottom: var(--tabs);
   }

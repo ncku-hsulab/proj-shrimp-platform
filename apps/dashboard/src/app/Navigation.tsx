@@ -133,7 +133,7 @@ export function Navigation({ logout }: { logout: () => void }) {
       <a className="skip-link" href="#content">
         跳到主要內容
       </a>
-      <header className="masthead" data-field={current === "/" || undefined}>
+      <header className="masthead" data-field={active === "/" || undefined}>
         <button
           aria-label={expanded ? "收合導覽" : "展開導覽"}
           type="button"
@@ -149,7 +149,7 @@ export function Navigation({ logout }: { logout: () => void }) {
           </span>
           <span>草蝦場務</span>
         </Link>
-        {current === "/" && <div id="handheld-title" />}
+        {active === "/" && <div id="handheld-title" />}
         {currentTitle && (
           <span className="path-title">
             <ChevronRight size={13} />

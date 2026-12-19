@@ -17,6 +17,7 @@ import { useCompact } from "@/hooks/useCompact";
 import { dayCount, localSecond, defaultSnapshot, timestamp, today } from "@/lib/time";
 import { latestReadings } from "@/lib/water";
 import { statusNames } from "@/lib/farm";
+import { HandheldTitle } from "@/app/HandheldTitle";
 import { SitePicker } from "@/components/FarmControls";
 import { Problem, Loading } from "@/components/States";
 import { AtTime } from "./AtTime";
@@ -91,6 +92,22 @@ export function History() {
   const days = Math.max(0, dayCount(time));
   const shown = (snapshot?.at ?? time).slice(0, 19).replace("T", " ");
   const info = snapshot && prior ? <AtTime prior={prior} snapshot={snapshot} /> : null;
+  const toolbar = (
+    <div className="replay-top">
+      <button
+        className="return-live"
+        aria-label="回到即時總覽"
+        type="button"
+        onClick={() => void navigate({ to: "/" })}
+      >
+        <ArrowLeft size={17} />
+        <span>
+          回到即時<span>總覽</span>
+        </span>
+      </button>
+      {compact ? <SitePicker /> : <span className="read-only">唯讀 · 台北時間</span>}
+    </div>
+  );
   return (
     <div className="field-workspace replay">
       {!compact && (
@@ -103,15 +120,7 @@ export function History() {
         </div>
       )}
       <section className="field-canvas" aria-label="歷史場域" aria-busy={query.isFetching}>
-        <div className="replay-top">
-          <button className="return-live" type="button" onClick={() => void navigate({ to: "/" })}>
-            <ArrowLeft size={17} />
-            <span>
-              回到即時<span>總覽</span>
-            </span>
-          </button>
-          {compact ? <SitePicker /> : <span className="read-only">唯讀 · 台北時間</span>}
-        </div>
+        {compact ? <HandheldTitle>{toolbar}</HandheldTitle> : toolbar}
         <div className="plan-head">
           <div className="time-selector">
             <Button

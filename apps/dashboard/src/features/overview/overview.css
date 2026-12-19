@@ -1,6 +1,7 @@
 @import "./inspector.css";
 @import "./canvas.css";
 @import "./compact.css";
+@import "./landscape.css";
 .event-line {
   min-width: 0;
   width: 100%;
