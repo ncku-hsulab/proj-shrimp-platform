@@ -1,5 +1,6 @@
 import { memo, useCallback, useId, useState, type KeyboardEvent } from "react";
 import { adjacentPond, planViewBox, pondLayout, type PlanSite, type PondSlot } from "./geometry";
+import { Deck, projection, reliefBox, Tank, upright } from "./Relief";
 import "./plan.css";
 
 export interface PondMarker {
@@ -10,6 +11,7 @@ export interface PondMarker {
 
 export interface SitePlanProps {
   site: PlanSite;
+  relief?: boolean;
   ponds: readonly PondMarker[];
   selected: string;
   onSelect: (code: string) => void;
@@ -23,7 +25,15 @@ const statusName = {
   unknown: "未同步",
 };
 
-const Drawing = memo(function Drawing({ site, id }: { site: PlanSite; id: string }) {
+const Drawing = memo(function Drawing({
+  site,
+  id,
+  relief,
+}: {
+  site: PlanSite;
+  id: string;
+  relief: boolean;
+}) {
   return (
     <g aria-hidden="true" pointerEvents="none">
       <defs>
@@ -54,7 +64,11 @@ const Drawing = memo(function Drawing({ site, id }: { site: PlanSite; id: string
           <path d="M-57 -32 A65 65 0 0 1 -5 -65" stroke="white" strokeWidth="3" />
         </g>
       </defs>
-      <rect x="0" y="80" width="1800" height="1268" fill={`url(#${id}-grid)`} />
+      {relief ? (
+        <Deck id={id} />
+      ) : (
+        <rect x="0" y="80" width="1800" height="1268" fill={`url(#${id}-grid)`} />
+      )}
       {site === "annan" ? <Annan /> : <Hualien />}
     </g>
   );
@@ -229,6 +243,7 @@ function Hualien() {
 
 const Pond = memo(function Pond({
   slot,
+  relief,
   status,
   attention,
   selected,
@@ -239,6 +254,7 @@ const Pond = memo(function Pond({
   onKeyDown,
 }: {
   slot: PondSlot;
+  relief: boolean;
   status: keyof typeof statusName;
   attention: boolean;
   selected: boolean;
@@ -268,6 +284,7 @@ const Pond = memo(function Pond({
       aria-label={label}
       aria-pressed={selected}
       data-pond-code={code}
+      data-zone={zone}
       data-status={status}
       data-attention={attention || undefined}
       tabIndex={tabStop ? 0 : -1}
@@ -280,10 +297,17 @@ const Pond = memo(function Pond({
       onKeyDown={(event) => onKeyDown(event, slot)}
     >
       <title>{label}</title>
-      <rect {...shape(4)} className="plan-indicator" />
-      <rect {...shape(0)} className="plan-surface" />
-      {wet && <rect {...shape(-2)} className="plan-reflection" fill={`url(#${id}-sheen)`} />}
+      {relief ? (
+        <Tank slot={slot} wet={wet} water={status === "active" && !attention} id={id} />
+      ) : (
+        <rect {...shape(0)} className="plan-surface" />
+      )}
+      <rect {...shape(relief ? 3 : 4)} className="plan-indicator" />
+      {wet && !relief && (
+        <rect {...shape(-2)} className="plan-reflection" fill={`url(#${id}-sheen)`} />
+      )}
       {wet &&
+        !relief &&
         height > 100 &&
         (wide ? (
           <path
@@ -298,7 +322,8 @@ const Pond = memo(function Pond({
       )}
       <text
         className="plan-code"
-        fontSize={fontSize}
+        transform={relief ? upright : undefined}
+        fontSize={relief && height > 110 ? 33 : fontSize}
         y="0.35em"
         textLength={width < 75 && code.length > 4 ? width - 12 : undefined}
         lengthAdjust="spacingAndGlyphs"
@@ -317,10 +342,11 @@ const Pond = memo(function Pond({
   );
 });
 
-export function SitePlan({ site, ponds, selected, onSelect }: SitePlanProps) {
+export function SitePlan({ site, ponds, selected, onSelect, relief = false }: SitePlanProps) {
   const id = useId();
   const [focused, setFocused] = useState("");
   const slots = pondLayout[site];
+  const point = slots.find((p) => p.code === selected);
   const markers = new Map(ponds.map((pond) => [pond.code, pond]));
   const tabStop = slots.find((slot) => slot.code === (focused || selected)) ?? slots[0];
 
@@ -350,24 +376,39 @@ export function SitePlan({ site, ponds, selected, onSelect }: SitePlanProps) {
       role="group"
       className="site-plan"
       data-site={site}
-      viewBox={planViewBox}
+      viewBox={relief ? reliefBox : planViewBox}
+      data-relief={relief || undefined}
       aria-label={`${site === "annan" ? "安南試驗場" : "花蓮場"}池位圖，方向鍵移動，Enter 或空白鍵選取`}
     >
-      <Drawing site={site} id={id} />
-      {slots.map((slot) => (
-        <Pond
-          key={slot.code}
-          slot={slot}
-          status={markers.get(slot.code)?.status ?? "unknown"}
-          attention={markers.get(slot.code)?.attention ?? false}
-          selected={slot.code === selected}
-          tabStop={tabStop === slot}
-          id={id}
-          onSelect={onSelect}
-          onFocus={setFocused}
-          onKeyDown={move}
-        />
-      ))}
+      <g transform={relief ? projection : undefined}>
+        <Drawing site={site} id={id} relief={relief} />
+        {slots.map((slot) => (
+          <Pond
+            key={slot.code}
+            slot={slot}
+            relief={relief}
+            status={markers.get(slot.code)?.status ?? "unknown"}
+            attention={markers.get(slot.code)?.attention ?? false}
+            selected={slot.code === selected}
+            tabStop={tabStop === slot}
+            id={id}
+            onSelect={onSelect}
+            onFocus={setFocused}
+            onKeyDown={move}
+          />
+        ))}
+        {relief && point && (
+          <g
+            className="selected-beacon"
+            aria-hidden="true"
+            pointerEvents="none"
+            transform={"translate(" + point.x + " " + point.y + ") " + upright}
+          >
+            <circle r={point.height > 100 ? 27 : 18} fill="#a31f34" stroke="#fff" strokeWidth={4} />
+            <circle r={7} fill="#fff" />
+          </g>
+        )}
+      </g>
     </svg>
   );
 }

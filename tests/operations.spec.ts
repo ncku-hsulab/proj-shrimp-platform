@@ -21,6 +21,11 @@ async function board(page: Page): Promise<Board> {
   return res.json();
 }
 async function checkA11y(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".dialog, .dialog-veil")].every(
+      (node) => getComputedStyle(node).opacity === "1",
+    ),
+  );
   const report = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -185,6 +190,10 @@ test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
   await dlg.getByLabel("NR2-1 水溫").fill("27.9");
   await dlg.getByLabel("NR2-2 水溫").fill("0");
   await button(dlg, "核對 2 池").click();
+  await expect(button(dlg, "確認送出")).toBeVisible();
+  for (const check of await dlg.getByRole("checkbox", { name: /另記一筆/ }).all()) {
+    await check.check();
+  }
   await button(dlg, "確認送出").click();
   await expect(dlg).toHaveCount(0);
   const data = await board(page);
@@ -258,7 +267,7 @@ test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => 
   await expect(heading(page, "NR2-3 池況")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await button(page, "開啟導覽").click();
+  await page.getByRole("button", { name: /開啟導覽/ }).click();
   await dialog(page).getByRole("link", { name: "池期報表" }).click();
   await expect(heading(page, "養殖趨勢")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);

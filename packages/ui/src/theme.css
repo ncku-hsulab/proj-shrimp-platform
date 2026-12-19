@@ -6,27 +6,27 @@
   --gold: #8c6e4a;
   --brand-dark: #83182c;
   --brand-wash: #fcf0f1;
-  --ink: #25272d;
-  --muted: #626873;
-  --line: #e1e4e6;
-  --border: #d1d6d9;
+  --ink: #1a2528;
+  --muted: #58676b;
+  --line: #e7eaea;
+  --border: #d7dfe0;
   --paper: #fff;
-  --canvas: #f6f7f7;
-  --tint: #f2f4f4;
+  --canvas: #f6f8f8;
+  --tint: #f2f5f5;
   --teal: #08736b;
   --positive: #08675d;
   --seafoam: #e2f4ee;
   --amber: #96550d;
-  --radius: 12px;
+  --radius: 16px;
   --shade: 0 1px 3px #26232808, 0 2px 8px #26232803;
   --focus: 0 0 0 3px #a31f342e;
-  --fast: 150ms ease-out;
+  --fast: 165ms cubic-bezier(0.22, 1, 0.36, 1);
   --font:
     "Manrope Variable", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei",
     sans-serif;
-  font: 14px/1.55 var(--font);
+  font: 15px/1.6 var(--font);
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--paper);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -37,8 +37,7 @@
   box-sizing: border-box;
 }
 html {
-  scroll-padding-top: 80px;
-  scrollbar-gutter: stable;
+  scroll-padding-block: 16px calc(var(--tabs, 0px) + 16px);
 }
 body,
 h1,
@@ -65,8 +64,8 @@ h4 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(23px, 2vw, 29px);
-  letter-spacing: -0.035em;
+  font-size: clamp(28px, 2.32vw, 39px);
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 18px;
@@ -116,8 +115,8 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 select,
 textarea {
   border: 1px solid var(--border);
-  border-radius: 8px;
-  min-height: 40px;
+  border-radius: 11px;
+  min-height: 44px;
   background: var(--paper);
   padding: 8px 11px;
   width: 100%;
@@ -199,10 +198,10 @@ svg.lucide {
   line-height: 1.4;
   font-weight: 650;
   white-space: nowrap;
-  border-radius: 8px;
+  border-radius: 13px;
   border: 1px solid transparent;
-  padding: 9px 15px;
-  min-height: 40px;
+  padding: 10px 17px;
+  min-height: 43px;
   transition:
     color var(--fast),
     background var(--fast),
@@ -214,20 +213,16 @@ svg.lucide {
   padding: 6px 11px;
   font-size: 13px;
   gap: 5px;
-  border-radius: 7px;
+  border-radius: 10px;
 }
 .btn.secondary {
-  border-color: var(--border);
-  background: var(--paper);
-  box-shadow: var(--shade);
+  background: var(--tint);
 }
 .btn.primary,
 .btn.danger {
   background: var(--brand);
   color: white;
-  box-shadow:
-    inset 0 -1px 1px #40071033,
-    0 1px 2px #420a1514;
+  box-shadow: 0 3px 8px -4px #5e0d1e50;
 }
 .btn.danger {
   background: #a31d24;
@@ -265,7 +260,8 @@ svg.lucide {
   display: grid;
   place-items: center;
   z-index: 60;
-  background: rgb(23 19 27 / 39%);
+  background: rgb(20 31 35 / 30%);
+  backdrop-filter: blur(5px);
   padding: 24px;
   overflow-y: auto;
 }
@@ -277,7 +273,7 @@ svg.lucide {
   max-height: calc(100dvh - 48px);
   width: min(548px, 100%);
   background: var(--paper);
-  border-radius: 16px;
+  border-radius: 23px;
   box-shadow:
     0 24px 90px #100b1636,
     0 3px 9px #100b160d;
@@ -298,6 +294,13 @@ svg.lucide {
 .dialog-head {
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
+}
+.dialog-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dialog-head h2 {
+  overflow-wrap: anywhere;
 }
 .dialog-head p {
   color: var(--muted);
@@ -377,7 +380,7 @@ svg.lucide {
     padding: 0;
   }
   .dialog {
-    border-radius: 18px 18px 0 0;
+    border-radius: 25px 25px 0 0;
     max-height: 94dvh;
   }
   .dialog-head,
@@ -411,5 +414,31 @@ svg.lucide {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+.sheet-grip {
+  display: none;
+}
+@media (max-width: 600px) {
+  .sheet-grip {
+    display: grid;
+    place-items: center;
+    height: 24px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  .sheet-grip::after {
+    content: "";
+    border-radius: 4px;
+    width: 40px;
+    height: 4px;
+    background: #c8d2d2;
+  }
+  .dialog-head {
+    padding-top: 0;
+    min-height: 50px;
+  }
+  .dialog-body:last-child {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 }

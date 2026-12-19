@@ -34,11 +34,31 @@ type Metrics struct {
 	LatestADG      *float64      `json:"latestAdg,omitempty" doc:"最近一次同批同性別群每日平均增重 g/日"`
 	EstimatedCount *int          `json:"estimatedCount,omitempty" doc:"最近一次全池推估尾數"`
 	EstimateDate   string        `json:"estimateDate,omitempty" format:"date"`
+	FCRBasis       *FCRBasis     `json:"fcrBasis,omitempty" doc:"前後月全池估值與投料區間，缺值不以零替代"`
 	FCR            *float64      `json:"fcr,omitempty" doc:"前後月末次秤重日間，已登記投料量除以估計增重"`
 	FCRReason      string        `json:"fcrReason,omitempty"`
 	FCRMissingDays int           `json:"fcrMissingDays" doc:"投料區間內缺少數據的天數"`
 	FCRStart       string        `json:"fcrStart,omitempty" format:"date" doc:"不含此日"`
 	FCREnd         string        `json:"fcrEnd,omitempty" format:"date" doc:"含此日"`
+}
+
+// FCRPoint describes the eligible whole-pond observations for one month.
+// A count may come from an earlier observation than the final weighing.
+type FCRPoint struct {
+	LastWeightDate string   `json:"lastWeightDate,omitempty" format:"date" doc:"該月最後有效全池秤重日"`
+	MeanWeightG    *float64 `json:"meanWeightG,omitempty" doc:"該月可比秤重的平均值 g／尾"`
+	EstimatedCount *int     `json:"estimatedCount,omitempty" doc:"同一存量期間可用的全池推估尾數"`
+	EstimateDate   string   `json:"estimateDate,omitempty" format:"date" doc:"實際推估日，可沿用上一月同一存量期間的數值"`
+	BiomassG       *float64 `json:"biomassG,omitempty" doc:"月均重乘推估尾數，單位 g"`
+}
+
+type FCRBasis struct {
+	Previous       FCRPoint `json:"previous"`
+	Current        FCRPoint `json:"current"`
+	GainG          *float64 `json:"gainG,omitempty" doc:"可比兩月的全池推估重量變化 g"`
+	OfferedG       *float64 `json:"offeredG,omitempty" doc:"兩次末次秤重日之間已知實投重量 g，前日不含、後日含"`
+	CompleteDays   int      `json:"completeDays" doc:"有完整重量或明確停餌的作業日數"`
+	IncompleteDays int      `json:"incompleteDays" doc:"缺全部或部分實投重量的作業日數"`
 }
 
 type GrowthPoint struct {
@@ -152,9 +172,10 @@ func (t massTally) report(day *FeedDay) error {
 }
 
 type feedBucket struct {
-	day   FeedDay
-	mass  massTally
-	slots map[int]bool
+	lastOfferRevision int // physical inventory at the last nonzero offer, even on an overnight shift
+	day               FeedDay
+	mass              massTally
+	slots             map[int]bool
 }
 
 // stockRevision changes in effective event order, even within one Taipei day.
@@ -248,6 +269,9 @@ func Measure(site, month string, records []MetricInput) (Metrics, error) {
 				b.day.Meals++
 			}
 			b.mass.add(*f)
+			if slices.ContainsFunc(f.Lines, func(line FeedLine) bool { return line.Offered != nil && *line.Offered > 0 }) {
+				b.lastOfferRevision = stockRevision
+			}
 			if strings.HasPrefix(day, month) {
 				totals.add(*f)
 			}
@@ -316,7 +340,16 @@ type biomassPoint struct {
 
 // A count-only update may follow the weighing, but it must not cross a
 // stock change. Fall back at most one month and never to another batch.
-func (point biomassPoint) estimate(samples []weighing) int {
+func (point biomassPoint) details(samples []weighing) FCRPoint {
+	var result FCRPoint
+	if point.weights == 0 {
+		return result
+	}
+	result.MeanWeightG = &point.mean
+	result.LastWeightDate = point.date
+	if point.date == "" {
+		return result
+	}
 	month, _ := time.Parse("2006-01", point.date[:7])
 	from := month.AddDate(0, -1, 0).Format(time.DateOnly)
 	until := month.AddDate(0, 1, 0).Format(time.DateOnly)
@@ -330,9 +363,50 @@ func (point biomassPoint) estimate(samples []weighing) int {
 		if point.batch != "" && p.BatchID != "" && p.BatchID != point.batch {
 			continue
 		}
-		return *p.EstimatedCount
+		result.EstimatedCount, result.EstimateDate = p.EstimatedCount, p.Date
+		grams := point.mean * float64(*p.EstimatedCount)
+		if !outOfRange(&grams, math.MaxFloat64) {
+			result.BiomassG = &grams
+		}
+		break
 	}
-	return 0
+	return result
+}
+
+// The numerator contains every known gram. A day with only some entries
+// completed contributes its measured amount but still counts as incomplete.
+func (basis *FCRBasis) feedWindow(feed map[string]*feedBucket, lastRevision int) string {
+	begin, _ := time.Parse(time.DateOnly, basis.Previous.LastWeightDate)
+	end, _ := time.Parse(time.DateOnly, basis.Current.LastWeightDate)
+	var crossedStock, otherUnits bool
+	// Iterate dates in order for reproducible floating-point sums.
+	for d := begin.AddDate(0, 0, 1); !d.After(end); d = d.AddDate(0, 0, 1) {
+		b := feed[d.Format(time.DateOnly)]
+		if b == nil {
+			basis.IncompleteDays++
+			continue
+		}
+		crossedStock = crossedStock || b.lastOfferRevision > lastRevision
+		otherUnits = otherUnits || b.day.OtherUnits
+		addGrams(&basis.OfferedG, b.day.OfferedG, 1)
+		if b.day.MissingOffers > 0 || b.day.OfferedG == nil || b.day.OtherUnits {
+			basis.IncompleteDays++
+		} else {
+			basis.CompleteDays++
+		}
+	}
+	switch {
+	case outOfRange(basis.OfferedG, math.MaxFloat64):
+		basis.OfferedG = nil
+		return "區間投料合計超出數值範圍"
+	case crossedStock:
+		return "跨夜投料前已有存量異動，無法比對全池增重"
+	case otherUnits:
+		return "區間含非重量餌料，無法換算 FCR"
+	case basis.OfferedG == nil:
+		return "兩次秤重間沒有實投量或停餌紀錄"
+	}
+	return ""
 }
 
 // For the Hualien ledger the last weighing dates define the feed interval,
@@ -376,6 +450,10 @@ func (m *Metrics) monthlyFCR(samples []weighing, feed map[string]*feedBucket, mo
 			}
 		}
 	}
+	basis := &FCRBasis{Previous: first.details(samples), Current: last.details(samples)}
+	if first.weights > 0 || last.weights > 0 {
+		m.FCRBasis = basis
+	}
 	if first.date == "" || last.date == "" {
 		if first.date == "" && first.partialWeight || last.date == "" && last.partialWeight {
 			return "只有部分批次或性別的秤重，無法比對全池增重"
@@ -383,6 +461,8 @@ func (m *Metrics) monthlyFCR(samples []weighing, feed map[string]*feedBucket, mo
 		return "前月或本月缺少有效秤重"
 	}
 	m.FCRStart, m.FCREnd = first.date, last.date
+	feedReason := basis.feedWindow(feed, last.stockRevision)
+	m.FCRMissingDays = basis.IncompleteDays
 	if first.batch != "" && last.batch != "" && first.batch != last.batch {
 		return "前月與本月批次不同"
 	}
@@ -392,39 +472,22 @@ func (m *Metrics) monthlyFCR(samples []weighing, feed map[string]*feedBucket, mo
 	if movementDays[last.date] > last.stockRevision {
 		return "末次秤重當日另有存量異動，日投料無法分攤"
 	}
-	firstCount := first.estimate(samples)
-	lastCount := last.estimate(samples)
-	if firstCount <= 0 || lastCount <= 0 {
+	a, b := basis.Previous, basis.Current
+	if a.EstimatedCount == nil || b.EstimatedCount == nil || *a.EstimatedCount <= 0 || *b.EstimatedCount <= 0 {
 		return "缺少可比對的全池推估尾數"
 	}
-	gain := last.mean*float64(lastCount) - first.mean*float64(firstCount)
-	if gain <= 0 || math.IsInf(gain, 0) || math.IsNaN(gain) {
+	if a.BiomassG == nil || b.BiomassG == nil {
+		return "全池推估重量超出數值範圍"
+	}
+	gain := *b.BiomassG - *a.BiomassG
+	basis.GainG = &gain
+	if gain <= 0 {
 		return "全池推估重量未增加或無法計算"
 	}
-	var grams float64
-	days := 0
-	// Iterate dates in order for reproducible floating-point sums.
-	begin, _ := time.Parse(time.DateOnly, first.date)
-	end, _ := time.Parse(time.DateOnly, last.date)
-	for d := begin.AddDate(0, 0, 1); !d.After(end); d = d.AddDate(0, 0, 1) {
-		b := feed[d.Format(time.DateOnly)]
-		if b == nil {
-			continue
-		}
-		if b.day.OtherUnits {
-			return "區間含非重量餌料，無法換算 FCR"
-		}
-		if b.day.MissingOffers > 0 || b.day.OfferedG == nil {
-			continue
-		}
-		days++
-		grams += *b.day.OfferedG
+	if feedReason != "" {
+		return feedReason
 	}
-	m.FCRMissingDays = calendarDays(first.date, last.date) - days
-	if days == 0 {
-		return "兩次秤重間沒有實投量或停餌紀錄"
-	}
-	value := grams / gain
+	value := *basis.OfferedG / gain
 	if math.IsInf(value, 0) || math.IsNaN(value) {
 		return "FCR 超出數值範圍"
 	}

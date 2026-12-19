@@ -6,7 +6,8 @@ import { Button, Field } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
-import { dayCount, localInput, timestamp, today, formatTime } from "@/lib/time";
+import { dayCount, localSecond, defaultSnapshot, timestamp, today, formatTime } from "@/lib/time";
+import { formatPH } from "@/lib/water";
 import { balance, fmt, getBatch, statusNames } from "@/lib/farm";
 import { SitePicker, Status } from "@/components/FarmControls";
 import { Problem, Loading } from "@/components/States";
@@ -14,12 +15,12 @@ import { MapFrame } from "./MapFrame";
 import "./overview.css";
 
 function relative(days: number, anchor = new Date()) {
-  return localInput(new Date(anchor.getTime() - 86400000 * days));
+  return localSecond(new Date(anchor.getTime() - 86400000 * days));
 }
 export function History() {
   const navigate = useNavigate();
   const { site, select, selected, queries, board } = useApp();
-  const [time, change] = useWorkspaceState("snapshotTime", () => relative(7));
+  const [time, change] = useWorkspaceState("snapshotTime", defaultSnapshot);
   const [draft, setDraft] = useState(time);
   const [pending, setPending] = useState(false);
   const aside = useRef<HTMLDivElement>(null);
@@ -27,7 +28,7 @@ export function History() {
   const query = useQuery(queries.history(site, timestamp(time)));
   const snapshot = query.data;
   const prior = snapshot?.ponds.find((p) => p.code === selected.code);
-  const now = localInput();
+  const now = localSecond();
   function focus(value: string) {
     if (value && value <= now) {
       change(value);
@@ -45,7 +46,7 @@ export function History() {
       <div className="page-head">
         <div>
           <h1>場域回看</h1>
-          <p>只讀 · 依作業發生時間重建，採用目前有效的更正版本。</p>
+          <p>唯讀 · 依發生時間重建，採用最新更正。</p>
         </div>
         <div className="actions">
           <SitePicker />
@@ -66,6 +67,7 @@ export function History() {
           <input
             type="datetime-local"
             name="at"
+            step={1}
             value={draft}
             required
             max={now}
@@ -122,7 +124,7 @@ export function History() {
           <section className="panel overview-primary">
             <div className="plan-head">
               <h2>
-                <Clock3 size={18} /> {snapshot.at.slice(0, 16).replace("T", " ")}
+                <Clock3 size={18} /> {snapshot.at.slice(0, 19).replace("T", " ")}
               </h2>
               <div className="legend">
                 {(["active", "empty", "holding", "disabled"] as const).map((status) => (
@@ -133,7 +135,7 @@ export function History() {
                 ))}
               </div>
             </div>
-            <MapFrame key={site} ponds={snapshot.ponds} pick={choose}>
+            <MapFrame history key={site} ponds={snapshot.ponds} pick={choose}>
               <span>回看所選時刻 · 歷史資料只供查閱</span>
             </MapFrame>
           </section>
@@ -176,7 +178,7 @@ export function History() {
                 <dt>溶氧</dt>
                 <dd>{fmt(prior.water?.oxygen)} mg/L</dd>
                 <dt>pH</dt>
-                <dd>{fmt(prior.water?.ph)}</dd>
+                <dd>{formatPH(prior.water)}</dd>
               </dl>
             </div>
             <div className="pond-section stack">

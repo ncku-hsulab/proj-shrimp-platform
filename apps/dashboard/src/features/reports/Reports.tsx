@@ -1,10 +1,21 @@
-import { WorkbookButton } from "@/components/WorkbookButton";
-import { reportSheets } from "./exports";
+import { ExportTools } from "@/components/ExportTools";
+import { FeedCalendar } from "./FeedCalendar";
+import { FcrBasis } from "./FcrBasis";
+import { ReportActions } from "./ReportActions";
+
+import {
+  frequent,
+  others,
+  feedingSeries,
+  measurementSeries,
+  metrics,
+  type Chart,
+} from "./reportSeries";
 import { growthSeries } from "@/lib/growth";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarRange } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ChevronRight, Download, FileJson, Printer } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Printer } from "lucide-react";
 import { Button, Field, Trend } from "@ui";
 import type { Board, Metrics, Reading } from "@/api/types";
 import { useApp } from "@/app/context";
@@ -14,19 +25,9 @@ import { fmt, getBatch, sexNames, sites, statusNames } from "@/lib/farm";
 import { currentMonth, shortDate } from "@/lib/time";
 import { Segments, SitePicker } from "@/components/FarmControls";
 import { Loading, Empty, Problem } from "@/components/States";
-import { saveCsv, saveJson } from "@/lib/download";
+
 import { EventLine } from "@/features/ledger/EventLine";
 import "./reports.css";
-
-const metrics = {
-  weight: { label: "均重", unit: "g／尾" },
-  feed: { label: "投料", unit: "g" },
-  temperature: { label: "水溫", unit: "°C" },
-  oxygen: { label: "溶氧", unit: "mg/L" },
-  ph: { label: "pH", unit: "pH" },
-  salinity: { label: "鹽度", unit: "ppt" },
-};
-type Chart = keyof typeof metrics;
 
 export function Reports() {
   const { board, user, queries, site, select, selected: p } = useApp();
@@ -55,68 +56,35 @@ export function Reports() {
   }
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-heading export-heading">
         <div>
           <h1>池期報表</h1>
           <p>
-            {sites[site]} · {p.code}　{month || "整期"}　
+            {sites[site]} · {p.code}　{month || "整期"} ·
             {current
               ? current.openedAt.slice(0, 10) + " 至 " + (current.closedAt?.slice(0, 10) ?? "目前")
               : ""}
           </p>
         </div>
-        <div className="actions no-print">
-          <Button
-            onClick={() => {
-              if (month) setSiteMonth(month);
-              void navigate({ to: "/month" });
-            }}
-          >
-            <CalendarRange size={16} />
-            全場月結
-          </Button>
+        <ExportTools
+          extra={
+            <Button
+              onClick={() => {
+                if (month) setSiteMonth(month);
+                void navigate({ to: "/month" });
+              }}
+            >
+              <CalendarRange size={16} />
+              全場月結
+            </Button>
+          }
+        >
           <Button disabled={!current} onClick={() => window.print()}>
             <Printer size={16} />
             列印
           </Button>
-          <Button
-            disabled={!current}
-            onClick={() =>
-              saveJson(title, {
-                site,
-                pond: p.code,
-                period: current,
-                month,
-                metrics: detail?.metrics,
-                water: detail?.water,
-                generatedAt: new Date().toISOString(),
-                demo: user.demo,
-              })
-            }
-          >
-            <FileJson size={16} />
-            JSON
-          </Button>
-          <WorkbookButton
-            name={title}
-            disabled={!current}
-            sheets={() => (detail ? reportSheets(detail, board, p, month, user.demo) : [])}
-          />
-          <Button
-            variant="primary"
-            disabled={!current}
-            onClick={() => {
-              if (detail)
-                saveCsv(
-                  title,
-                  reportSheets(detail, board, p, month, user.demo).flatMap((s) => [...s.rows, []]),
-                );
-            }}
-          >
-            <Download size={16} />
-            下載 CSV
-          </Button>
-        </div>
+          <ReportActions detail={detail} pond={p} month={month} title={title} />
+        </ExportTools>
       </div>
       <section className="panel refiner toolbar inset no-print">
         <SitePicker onSwitch={() => setCycle("")} />
@@ -156,8 +124,8 @@ export function Reports() {
             onChange={(e) => setMonth(e.target.value)}
           />
         </Field>
-        <Button variant={month ? "secondary" : "ghost"} onClick={() => setMonth("")}>
-          整期
+        <Button variant="secondary" onClick={() => setMonth(month ? "" : currentMonth())}>
+          {month ? "整期" : "本月"}
         </Button>
       </section>
       {query.error ? (
@@ -183,6 +151,16 @@ export function Reports() {
             </div>
           )}
           <Summary m={detail.metrics} />
+          <FcrBasis metrics={detail.metrics} />
+          {month && (
+            <FeedCalendar
+              key={current.id + "/" + month}
+              month={month}
+              cycle={current}
+              pond={p}
+              feeding={detail.metrics.feeding}
+            />
+          )}
           <ReportTrends m={detail.metrics} water={detail.water} board={board} />
           <section className="panel">
             <div className="section-head wrap">
@@ -343,22 +321,8 @@ function ReportTrends({ m, water, board }: { m: Metrics; water: Reading[]; board
     chart === "weight"
       ? growthSeries(board, m.growth)
       : chart === "feed"
-        ? [
-            {
-              name: "實投重量",
-              points: m.feeding.map((x) => ({
-                date: x.date,
-                value: x.offeredG ?? null,
-                note: x.stopped ? "停餌" : undefined,
-              })),
-            },
-          ]
-        : [
-            {
-              name: metrics[chart].label,
-              points: water.map((x) => ({ date: x.at, value: x.data[chart] ?? null })),
-            },
-          ];
+        ? feedingSeries(m.feeding)
+        : measurementSeries(water, chart);
   return (
     <section className="panel">
       <div className="section-head wrap">
@@ -368,11 +332,25 @@ function ReportTrends({ m, water, board }: { m: Metrics; water: Reading[]; board
             name="報表趨勢"
             value={chart}
             choose={setChart}
-            items={(Object.keys(metrics) as Chart[]).map((k) => ({
+            items={frequent.map((k) => ({
               value: k,
               label: metrics[k].label,
             }))}
           />
+          <select
+            aria-label="其他水質指標"
+            value={others.includes(chart) ? chart : ""}
+            onChange={(e) => setChart(e.target.value as Chart)}
+          >
+            <option disabled value="">
+              其他水質
+            </option>
+            {others.map((k) => (
+              <option key={k} value={k}>
+                {metrics[k].label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       <div className="inset">
@@ -380,6 +358,7 @@ function ReportTrends({ m, water, board }: { m: Metrics; water: Reading[]; board
           <Trend
             series={series}
             height={236}
+            decimals={chart === "tan" || chart === "nitrite" ? 5 : 3}
             label={"池期" + metrics[chart].label}
             unit={metrics[chart].unit}
           />

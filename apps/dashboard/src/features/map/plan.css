@@ -185,3 +185,69 @@
     stroke: Highlight;
   }
 }
+.site-plan[data-relief] {
+  --plan-air: #fbfcf9;
+  --plan-holding: #80bcef;
+  --plan-attention: #ffbf5b;
+  --plan-structure: #a6bdb8;
+  background: transparent;
+  overflow: visible;
+}
+.site-plan[data-relief] .plan-room {
+  fill: #fff;
+  fill-opacity: 0.66;
+}
+.site-plan[data-relief] .plan-service {
+  fill: #e1eae6;
+}
+.site-plan[data-relief] .plan-wall {
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(1px -4px 0 #faffff) drop-shadow(-3px 5px 3px #20433f36);
+}
+.site-plan[data-relief] .plan-label {
+  fill: #364f4f;
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.07em;
+}
+.site-plan[data-relief] .plan-auxiliary {
+  font-size: 23px;
+  font-weight: 550;
+  fill: #617673;
+}
+.site-plan[data-relief] .plan-pond {
+  --pond-ink: #143937;
+}
+.site-plan[data-relief] .plan-pond[data-status="empty"] {
+  --pond-ink: #576b69;
+}
+.site-plan[data-relief] .plan-code {
+  font-family: var(--font);
+  font-weight: 790;
+  letter-spacing: -0.01em;
+}
+.site-plan[data-relief] .plan-pond[data-status="active"] .plan-code {
+  fill: #0b403e;
+}
+.site-plan[data-relief] .plan-pond[data-attention] .plan-code {
+  fill: #512c06;
+}
+.site-plan[data-relief] .plan-flag {
+  fill: #c06100;
+  stroke-width: 3px;
+}
+.site-plan[data-relief] .plan-pond[aria-pressed="true"] .plan-indicator {
+  stroke: #b51e3c;
+  stroke-width: 7;
+}
+.site-plan[data-relief] .plan-pond[aria-pressed="true"] .plan-code {
+  display: none;
+}
+.site-plan[data-relief] .plan-pond:focus-visible .plan-indicator {
+  stroke: #1b52b2;
+}
+.site-plan .deck-shadow {
+  filter: blur(21px);
+}

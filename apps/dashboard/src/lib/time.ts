@@ -1,6 +1,10 @@
 const offset = 8 * 60 * 60_000;
+export function localSecond(date = new Date()) {
+  return new Date(date.getTime() + offset).toISOString().slice(0, 19);
+}
+export const defaultSnapshot = () => localSecond(new Date(Date.now() - 7 * 86400000));
 export function localInput(date = new Date()) {
-  return new Date(date.getTime() + offset).toISOString().slice(0, 16);
+  return localSecond(date).slice(0, 16);
 }
 export function timestamp(local: string) {
   return local.length === 16 ? local + ":00+08:00" : local + "+08:00";

@@ -74,6 +74,20 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
               </dd>
             </>
           )}
+          {pond && !e.replacedBy && (
+            <>
+              <dt>當時全場</dt>
+              <dd>
+                <button
+                  className="inline-link"
+                  type="button"
+                  onClick={() => visit(() => jump.snapshot(pond, e.at))}
+                >
+                  回看 {e.at.slice(11, 19)} 的場況 <ArrowUpRight size={15} />
+                </button>
+              </dd>
+            </>
+          )}
           {batch && e.batchId ? (
             <>
               <dt>批次</dt>

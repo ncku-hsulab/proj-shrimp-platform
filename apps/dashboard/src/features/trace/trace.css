@@ -1,12 +1,12 @@
 .trace-grid {
   display: grid;
   grid-template-columns: clamp(270px, 23vw, 340px) minmax(0, 1fr);
-  gap: 20px;
+  gap: 36px;
   align-items: start;
 }
 .batch-list {
   position: sticky;
-  top: 96px;
+  top: 16px;
 }
 .batch-list .segments button {
   flex: 1;
@@ -51,7 +51,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px 22px;
-  padding: 18px 22px;
+  padding: 14px 0;
 }
 .trace-meta dt,
 .destinations span {
@@ -67,7 +67,7 @@
   font-size: 15px;
 }
 .trace-chart {
-  padding: 17px 22px 20px;
+  padding: 17px 0 20px;
 }
 .trace-chart .fine {
   margin-top: 12px;
@@ -81,10 +81,8 @@
   justify-content: space-between;
   gap: 12px;
   text-align: left;
-  background: #f6f8f8;
-  border: 1px solid var(--line);
-  padding: 13px;
-  border-radius: 9px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
 }
 .destinations button:hover {
   border-color: #bccac7;
@@ -104,7 +102,7 @@
 }
 .trace-steps {
   list-style: none;
-  padding: 0 20px;
+  padding: 0;
 }
 .trace-steps li {
   position: relative;
@@ -166,12 +164,13 @@
   }
   .trace-chart,
   .trace-meta {
-    padding: 14px;
+    padding-block: 12px;
   }
   .batch-menu::-webkit-scrollbar {
     height: 5px;
   }
-  .trace-steps {
-    padding: 0 16px;
+  .batch-list .inset {
+    padding-top: 0;
+    gap: 10px;
   }
 }

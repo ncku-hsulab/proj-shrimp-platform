@@ -40,7 +40,7 @@ export function Batches() {
   if (!ranked.length)
     return (
       <>
-        <div className="page-head">
+        <div className="page-head compact-heading">
           <h1>批次追溯</h1>
         </div>
         <div className="panel">
@@ -50,10 +50,10 @@ export function Batches() {
     );
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-heading">
         <div>
           <h1>批次追溯</h1>
-          <p>從親本、育苗到兩場分養，查閱每次移出與實收。</p>
+          <p>查詢親本、育苗與跨場分養紀錄。</p>
         </div>
         {chosen && (
           <div className="actions">
@@ -62,6 +62,8 @@ export function Batches() {
               相關紀錄
             </Button>
             <Button
+              className="condense"
+              title="匯出履歷"
               disabled={!trace.data}
               onClick={() =>
                 saveJson((user.demo ? "示範_" : "") + "批次_" + chosen.name, {
@@ -73,7 +75,7 @@ export function Batches() {
               }
             >
               <Download size={16} />
-              匯出履歷
+              <span>匯出履歷</span>
             </Button>
           </div>
         )}

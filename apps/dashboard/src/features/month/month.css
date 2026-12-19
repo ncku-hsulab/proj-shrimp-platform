@@ -45,6 +45,7 @@
   border-radius: 0;
   max-height: clamp(350px, 60dvh, 860px);
   scrollbar-gutter: stable;
+  container-type: inline-size;
 }
 .month-table {
   font-size: 14px;
@@ -138,6 +139,35 @@
   max-width: 260px;
   margin-left: auto;
 }
+.month-sample {
+  margin-left: auto;
+  max-width: 185px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.month-check {
+  min-height: 34px;
+  padding-inline: 8px 0;
+  font-size: 13px;
+}
+.month-check[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.month-table .month-detail > td:first-child {
+  position: static;
+  padding: 0;
+  box-shadow: none;
+  white-space: normal;
+  background: var(--tint);
+}
+/* Keep the expanded calculation visible even when the user scrolls to
+   the rightmost column in a narrow table. */
+.month-detail-inner {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  padding: 14px clamp(10px, 2cqi, 20px);
+}
 .month-stock td:last-child {
   font-weight: 750;
   background: #f6faf9;
@@ -181,22 +211,11 @@
   }
 }
 @media (max-width: 650px) {
-  .month-page-head {
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .month-page-head p {
-    font-size: 13px;
-  }
-  .month-exports .btn {
-    font-size: 13px;
-    padding-inline: 9px;
-  }
   .month-toolbar {
     display: grid;
     grid-template-columns: minmax(146px, 1.25fr) minmax(99px, 1fr);
     gap: 9px;
-    padding: 12px;
+    padding: 0;
   }
   .month-toolbar .segments,
   .month-toolbar .search,
@@ -236,6 +255,7 @@
     border-left: 1px solid var(--line);
   }
   .month-stats > div:nth-child(odd) {
+    padding-left: 0;
     border-left: none;
   }
   .month-stats > div:last-child {
@@ -270,6 +290,12 @@
   .month-table tbody th svg {
     display: none;
   }
+  .month-fcr {
+    min-width: 135px;
+  }
+  .month-check {
+    min-height: 40px;
+  }
   .month-table th,
   .month-table td {
     padding-inline: 10px;
@@ -285,19 +311,5 @@
     padding: 6px;
     flex: auto;
     font-size: 12px;
-  }
-}
-@media (max-width: 380px) {
-  .month-exports {
-    width: 100%;
-    gap: 6px;
-  }
-  .month-exports .btn {
-    flex: 1;
-    padding: 8px 5px;
-    gap: 4px;
-  }
-  .month-exports .btn svg {
-    display: none;
   }
 }

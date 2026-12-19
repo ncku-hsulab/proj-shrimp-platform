@@ -197,6 +197,7 @@ function Legend({ data, unit }: { data: Data; unit: string }) {
 // and dense series keep their true positions without one DOM node per reading.
 const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale }) {
   const { left, right, bottom, x, y } = axes;
+  const shade = useId();
   return (
     <>
       {axes.ticks.map((tick, i) => (
@@ -220,6 +221,9 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
       ))}
       {data.lines.map(({ color, readings }, i) => {
         let path = "";
+        let area = "";
+        const shaded = data.lines.length === 1;
+        let startX = 0;
         const dense = readings.length * 12 > right - left;
         const marks = readings.map(({ time, value }, j) => {
           if (value === null) return null;
@@ -227,6 +231,14 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
           const px = x(time),
             py = y(value);
           path += `${start ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
+          if (shaded) {
+            if (start) startX = px;
+            area += (start ? "M" : "L") + px.toFixed(2) + " " + py.toFixed(2);
+            const next = readings[j + 1];
+            if (next?.value == null || next.time === time) {
+              area += "L" + px.toFixed(2) + " " + bottom + "H" + startX.toFixed(2) + "Z";
+            }
+          }
           if (dense && !start && readings[j + 1]?.value != null && readings[j + 1]?.time !== time)
             return null;
           return <SymbolMark key={j} index={i} x={px} y={py} />;
@@ -240,6 +252,17 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
             strokeLinecap="round"
             fill="white"
           >
+            {shaded && (
+              <>
+                <defs>
+                  <linearGradient id={shade} x2="0" y2="1">
+                    <stop stopColor={color} stopOpacity=".18" />
+                    <stop offset="1" stopColor={color} stopOpacity=".015" />
+                  </linearGradient>
+                </defs>
+                <path d={area} stroke="none" fill={"url(#" + shade + ")"} />
+              </>
+            )}
             <path d={path} fill="none" strokeWidth="2.25" className="trend-curve" />
             {marks}
           </g>

@@ -9,6 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { Gate } from "@/app/Gate";
+import { PwaProvider } from "@/app/pwa";
 import type { Services } from "@/api/queries";
 import "@fontsource-variable/manrope";
 import "../../../../packages/ui/src/theme.css";
@@ -19,10 +20,19 @@ export const Route = createRootRouteWithContext<Services>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#ffffff" },
+      { name: "theme-color", content: "#A31F34" },
+      { name: "application-name", content: "草蝦場務" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "草蝦場務" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "草蝦場務 · 成大跨場養殖管理" },
     ],
-    links: [{ rel: "icon", href: "/brand.svg", type: "image/svg+xml" }],
+    links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", href: "/brand.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+    ],
   }),
   shellComponent: Document,
   component: Root,
@@ -59,9 +69,11 @@ function Root() {
   return (
     <QueryClientProvider client={services.client}>
       <MotionConfig reducedMotion="user">
-        <Gate services={services}>
-          <Outlet />
-        </Gate>
+        <PwaProvider>
+          <Gate services={services}>
+            <Outlet />
+          </Gate>
+        </PwaProvider>
       </MotionConfig>
     </QueryClientProvider>
   );

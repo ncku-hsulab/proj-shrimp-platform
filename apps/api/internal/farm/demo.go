@@ -203,7 +203,7 @@ func (d *fixture) populate() {
 				if focus {
 					batch = lot
 				}
-				d.add(p.Site, p.Code, batch, ago+2*time.Hour, Payload{Observation: &Observation{Sample: &Sample{SampleCount: number(20), TotalWeightG: number(avg * 20), EstimatedCount: &est}}})
+				d.add(p.Site, p.Code, batch, ago+2*time.Hour, Payload{Observation: &Observation{Sample: &Sample{SampleCount: number(20), TotalWeightG: number(avg * 20), EstimatedCount: &est, FeedCode: "育成 3 號"}}})
 			}
 		}
 		if p.Code == "NR3-4" || p.Code == "12B-1" || p.Code == "MT1-4" {

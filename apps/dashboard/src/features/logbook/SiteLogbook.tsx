@@ -60,10 +60,10 @@ export function SiteLogbook() {
   }
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-heading">
         <div>
           <h1>場務交班</h1>
-          <p>記錄全場工作、設備與備餌。開啟原單，接續上一班的處理進度。</p>
+          <p>接續上一班的工作，追蹤設備與備餌庫存。</p>
         </div>
         <div className="actions">
           <WorkbookButton
@@ -101,14 +101,10 @@ export function SiteLogbook() {
             />
           </Field>
           <div className="grow">
-            <SearchBox
-              value={search}
-              onChange={setSearch}
-              placeholder="搜尋主旨、設備、批號或回覆"
-            />
+            <SearchBox value={search} onChange={setSearch} placeholder="搜尋主旨、設備或批號" />
           </div>
           {(tab === "all" || tab === "open") && (
-            <Field label="工作類別">
+            <Field className="work-kind-filter" label="工作類別">
               <select value={filter} onChange={(e) => setFilter(e.target.value)}>
                 <option value="">所有類別</option>
                 {Object.entries(categories).map(([k, v]) => (

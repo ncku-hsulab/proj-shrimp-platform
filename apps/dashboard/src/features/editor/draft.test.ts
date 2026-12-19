@@ -111,3 +111,33 @@ describe("record corrections and drafts", () => {
     });
   });
 });
+
+describe("從投料月曆補登", () => {
+  it("保留安南的上月作業日，實際時間和餐次請使用者填寫", () => {
+    const request = { pond, feedDay: "2024-02-29" };
+    const draft = newDraft(request, "feed");
+    draft.values.stopped = "true";
+    expect(draft.when).toBe("2024-02-29T");
+    expect(draft.values.meal).toBe("");
+    expect(() => serialize("feed", draft, request, board)).toThrow(/投餵時間/);
+    draft.when = "2024-03-01T00:36";
+    expect(() => serialize("feed", draft, request, board)).toThrow(/餐次/);
+    draft.values.meal = "4";
+    const saved = serialize("feed", draft, request, board);
+    expect(saved.entry.at).toBe("2024-03-01T00:36:00+08:00");
+    expect(saved.command.data).toMatchObject({ day: "2024-02-29", meal: 4, stopped: true });
+  });
+  it("花蓮只能送出選定日期的日總量", () => {
+    const request = { pond: { ...pond, site: "hualien" as const }, feedDay: "2024-12-31" };
+    const draft = newDraft(request, "feed");
+    draft.values.stopped = "true";
+    draft.when = "2025-01-01T15:30";
+    expect(() => serialize("feed", draft, request, { ...board, ponds: [request.pond] })).toThrow(
+      /投餵時間/,
+    );
+    draft.when = "2024-12-31T15:30";
+    expect(
+      serialize("feed", draft, request, { ...board, ponds: [request.pond] }).command.data,
+    ).toMatchObject({ mode: "daily", stopped: true });
+  });
+});

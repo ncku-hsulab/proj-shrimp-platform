@@ -2,10 +2,11 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Button, Field } from "@ui";
-import { ChevronRight, Download, Plus, RotateCcw } from "lucide-react";
+import { ChevronRight, Download, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { EventFilter } from "@/api/client";
+import { collectEvents } from "@/api/export";
 import type { Event } from "@/api/types";
 import { getBatch, kinds, sites, writable } from "@/lib/farm";
 import { formatTime, today } from "@/lib/time";
@@ -18,7 +19,11 @@ import "./ledger.css";
 export function Records() {
   const { board, api, queries, selected, edit, user, site, notice } = useApp();
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log", {});
+  const [expanded, setExpanded] = useWorkspaceState("logFiltersVisible", false);
+  const filters = [filter.site, filter.pond, filter.kind, filter.from, filter.to].filter(Boolean);
   const [exporting, setExporting] = useState(false);
+  const activeExport = useRef<AbortController | null>(null);
+  useEffect(() => () => activeExport.current?.abort(), []);
   const target = filter.pond
     ? board.ponds.find((p) => p.code === filter.pond && (!filter.site || p.site === filter.site))
     : filter.site && filter.site !== site
@@ -59,15 +64,14 @@ export function Records() {
     if (scroll.current) scroll.current.scrollTop = 0;
   }
   async function exportCsv() {
+    if (activeExport.current) return;
+    const controller = new AbortController();
+    activeExport.current = controller;
+    const session = api.signal();
     setExporting(true);
     try {
-      const all: Event[] = [];
-      let before: string | undefined;
-      do {
-        const page = await api.events({ ...filter, limit: 300, before });
-        all.push(...page.items);
-        before = page.next;
-      } while (before);
+      const all = await collectEvents(api, filter, controller.signal);
+      if (session.aborted || controller.signal.aborted) return;
       saveCsv((user.demo ? "示範_" : "") + "場務紀錄_" + today(), [
         [
           "發生時間",
@@ -104,22 +108,30 @@ export function Records() {
       ]);
       notice("已匯出 " + all.length + " 筆作業");
     } catch (e) {
-      notice(e instanceof Error ? e.message : "匯出失敗");
+      if (!session.aborted && !controller.signal.aborted)
+        notice(e instanceof Error ? e.message : "匯出失敗");
     } finally {
+      activeExport.current = null;
       setExporting(false);
     }
   }
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-heading">
         <div>
           <h1>作業紀錄</h1>
-          <p>依實際發生時間排列，可回查登記時間、來源與修訂。</p>
+          <p>按發生時間排序，可查來源與更正紀錄。</p>
         </div>
         <div className="actions">
-          <Button onClick={exportCsv} disabled={!rows.length} loading={exporting}>
+          <Button
+            className="condense"
+            title="匯出篩選結果"
+            onClick={exportCsv}
+            disabled={!rows.length}
+            loading={exporting}
+          >
             <Download size={16} />
-            匯出篩選結果
+            <span>匯出篩選結果</span>
           </Button>
           {canEnter && (
             <Button variant="primary" onClick={() => edit({ pond: target })}>
@@ -138,66 +150,90 @@ export function Records() {
               onChange={(v) => update({ search: v })}
             />
           </div>
-          <Field label="場別">
-            <select
-              value={filter.site ?? ""}
-              onChange={(e) =>
-                update({
-                  site: (e.target.value || undefined) as EventFilter["site"],
-                  pond: undefined,
-                  cycle: undefined,
-                })
-              }
-            >
-              <option value="">兩場</option>
-              {Object.entries(sites).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="池缸">
-            <select
-              value={filter.pond ?? ""}
-              onChange={(e) => update({ pond: e.target.value, cycle: undefined })}
-            >
-              <option value="">全部池位</option>
-              {board.ponds
-                .filter((p) => !filter.site || p.site === filter.site)
-                .map((p) => (
-                  <option key={p.code}>{p.code}</option>
+          <Button
+            className="filter-toggle"
+            aria-expanded={expanded}
+            aria-controls="record-filters"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <SlidersHorizontal size={16} />
+            篩選{filters.length ? " " + filters.length : ""}
+          </Button>
+          <div id="record-filters" className="filter-fields" data-expanded={expanded}>
+            <Field label="場別">
+              <select
+                value={filter.site ?? ""}
+                onChange={(e) =>
+                  update({
+                    site: (e.target.value || undefined) as EventFilter["site"],
+                    pond: undefined,
+                    cycle: undefined,
+                  })
+                }
+              >
+                <option value="">兩場</option>
+                {Object.entries(sites).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
                 ))}
-            </select>
-          </Field>
-          <Field label="類別">
-            <select value={filter.kind ?? ""} onChange={(e) => update({ kind: e.target.value })}>
-              <option value="">全部作業</option>
-              {Object.entries(kinds).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="起日">
-            <input
-              type="date"
-              max={filter.to || today()}
-              value={filter.from ?? ""}
-              onChange={(e) => update({ from: e.target.value })}
-            />
-          </Field>
-          <Field label="迄日">
-            <input
-              type="date"
-              min={filter.from}
-              max={today()}
-              value={filter.to ?? ""}
-              onChange={(e) => update({ to: e.target.value })}
-            />
-          </Field>
+              </select>
+            </Field>
+            <Field label="池缸">
+              <select
+                value={filter.pond ?? ""}
+                onChange={(e) => update({ pond: e.target.value, cycle: undefined })}
+              >
+                <option value="">全部池位</option>
+                {board.ponds
+                  .filter((p) => !filter.site || p.site === filter.site)
+                  .map((p) => (
+                    <option key={p.code}>{p.code}</option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="類別">
+              <select value={filter.kind ?? ""} onChange={(e) => update({ kind: e.target.value })}>
+                <option value="">全部作業</option>
+                {Object.entries(kinds).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="起日">
+              <input
+                type="date"
+                max={filter.to || today()}
+                value={filter.from ?? ""}
+                onChange={(e) => update({ from: e.target.value })}
+              />
+            </Field>
+            <Field label="迄日">
+              <input
+                type="date"
+                min={filter.from}
+                max={today()}
+                value={filter.to ?? ""}
+                onChange={(e) => update({ to: e.target.value })}
+              />
+            </Field>
+          </div>
         </div>
+        {!expanded && filters.length > 0 && (
+          <p className="filter-selection fine">
+            {[
+              filter.site && sites[filter.site],
+              filter.pond,
+              filter.kind && kinds[filter.kind as keyof typeof kinds],
+              filter.from && filter.from + " 起",
+              filter.to && filter.to + " 止",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         <div className="log-meta split wrap">
           <div className="row wrap">
             <label className="choice">

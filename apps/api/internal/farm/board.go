@@ -46,6 +46,7 @@ type Shipment struct {
 	Explanation string   `json:"explanation,omitempty"`
 	Sender      string   `json:"sender"`
 	Receiver    string   `json:"receiver,omitempty"`
+	SentStage   string   `json:"sentStage,omitempty" doc:"送方於移出時登記的階段，未登記則留空"`
 	Note        string   `json:"note,omitempty"`
 	Basis       string   `json:"basis"`
 	Sex         string   `json:"sex"`
@@ -166,12 +167,14 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 		if err != nil {
 			return b, err
 		}
-		err = each(tx, `SELECT s.id,s.source,s.target,s.pond,s.batch_id,s.at,s.sent,s.received,s.arrived_at,s.explanation,s.sender,s.receiver,s.note,s.basis,s.sex,COALESCE(e.payload,'{}')
-  FROM shipments s LEFT JOIN events e ON s.receipt=e.id ORDER BY s.arrived_at='' DESC,s.at DESC`, func(r *sql.Rows) error {
+		err = each(tx, `SELECT s.id,s.source,s.target,s.pond,s.batch_id,s.at,s.sent,s.received,s.arrived_at,s.explanation,s.sender,s.receiver,s.note,s.basis,s.sex,
+  COALESCE(json_extract(dispatch.payload,'$.move.stage'),''),COALESCE(e.payload,'{}')
+  FROM shipments s JOIN events dispatch ON dispatch.id=s.id LEFT JOIN events e ON s.receipt=e.id
+  ORDER BY s.arrived_at='' DESC,s.at DESC`, func(r *sql.Rows) error {
 			var x Shipment
 			var raw string
 			var data Payload
-			if err := r.Scan(&x.ID, &x.Source, &x.Target, &x.Pond, &x.BatchID, &x.At, &x.Sent, &x.Received, &x.ArrivedAt, &x.Explanation, &x.Sender, &x.Receiver, &x.Note, &x.Basis, &x.Sex, &raw); err != nil {
+			if err := r.Scan(&x.ID, &x.Source, &x.Target, &x.Pond, &x.BatchID, &x.At, &x.Sent, &x.Received, &x.ArrivedAt, &x.Explanation, &x.Sender, &x.Receiver, &x.Note, &x.Basis, &x.Sex, &x.SentStage, &raw); err != nil {
 				return err
 			}
 			if err := json.Unmarshal([]byte(raw), &data); err != nil {
@@ -396,16 +399,22 @@ func cycleInputs(tx *sql.Tx, cycle, month, through string, visit func(cycleEvent
 		query += " AND e.at<=?"
 		args = append(args, through)
 	}
+	var next string
 	if month != "" {
 		start, err := time.Parse("2006-01", month)
 		if err != nil {
 			return nil, errors.New("月份請填寫 YYYY-MM")
 		}
 		previous := start.AddDate(0, -1, 0).Format(time.DateOnly)
-		next := start.AddDate(0, 1, 0).Format(time.DateOnly)
+		next = start.AddDate(0, 1, 0).Format(time.DateOnly)
+		// An Annan overnight meal may land on the first day of the
+		// following month. Fetch that day's inventory changes to detect
+		// a different population at feeding, not to change month-end stock.
+		afterShift := start.AddDate(0, 1, 1).Format(time.DateOnly)
 		query += ` AND ((e.kind='feed' AND e.slot>=? AND e.slot<?)
-      OR (e.kind<>'feed' AND e.at<? AND (e.kind NOT IN ('water','check') OR e.at>=?)))`
-		args = append(args, previous, next, next, start.Format(time.DateOnly))
+      OR (e.kind<>'feed' AND e.at<? AND (e.kind NOT IN ('water','check') OR e.at>=?))
+      OR (e.site='annan' AND e.kind IN ('stock','move','receive','harvest','brood') AND e.at>=? AND e.at<?))`
+		args = append(args, previous, next, next, start.Format(time.DateOnly), next, afterShift)
 	}
 	query += " ORDER BY e.at," + effectiveSeq("e")
 	var series []MetricInput
@@ -447,7 +456,9 @@ func cycleInputs(tx *sql.Tx, cycle, month, through string, visit func(cycleEvent
 			v.Observation = *v.body.Observation
 			v.PartialBatch = v.BatchID != "" && len(balances) > 1
 		}
-		visit(v)
+		if next == "" || v.at < next || v.Observation.Feed != nil {
+			visit(v)
+		}
 		if v.StockChange || v.Observation.Sample != nil || v.Observation.Feed != nil || v.Observation.Check != nil {
 			series = append(series, v.MetricInput)
 		}

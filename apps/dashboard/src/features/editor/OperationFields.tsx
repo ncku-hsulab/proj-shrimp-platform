@@ -18,6 +18,7 @@ import {
   waterKinds,
 } from "@/lib/farm";
 import { today } from "@/lib/time";
+import { acceptsShipment, isZeroReceipt, shipmentFacts } from "@/features/exchange/shipment";
 
 type EditorProps = {
   draft: Draft;
@@ -123,13 +124,17 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
           {p.site === "annan" ? (
             <>
               {input("meal", "餐次", "int", true)}
-              <Input
-                {...controls}
-                name="day"
-                label="作業日"
-                type="date"
-                hint="留空沿用當日，跨夜可選前一日"
-              />
+              {request.feedDay ? (
+                <p className="fine">作業日 {request.feedDay}</p>
+              ) : (
+                <Input
+                  {...controls}
+                  name="day"
+                  label="作業日"
+                  type="date"
+                  hint="留空沿用當日，跨夜可選前一日"
+                />
+              )}
             </>
           ) : (
             <p className="span hint">花蓮按日記總量。混料可加多個品項，請分別填實投量。</p>
@@ -419,16 +424,22 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
     }
     case "receive": {
       const difference = Number(f.received) - (shipment?.sent ?? 0);
+      const zero = isZeroReceipt(f.received);
+      const canAllocate = board.ponds.some((candidate) => acceptsShipment(candidate, p.site));
+      const batch = getBatch(board, shipment?.batchId);
       return (
         <>
           {shipment && (
             <div className="hint span">
-              {sites[shipment.source]} {shipment.pond} · {getBatch(board, shipment.batchId)?.name} ·
-              送出 {fmt(shipment.sent)} 尾
+              {sites[shipment.source]} {shipment.pond} · {batch?.name} · 送出 {fmt(shipment.sent)}{" "}
+              尾<div>{shipmentFacts(batch, shipment)}</div>
             </div>
           )}
           {input("received", "實收尾數", "int", true)}
           {basis}
+          {!zero &&
+            canAllocate &&
+            input("receivedStage", "到池階段", "text", false, "未觀察可留空")}
           {f.received && difference !== 0 && (
             <div className="span warning">
               實收{difference > 0 ? "多" : "少"} {fmt(Math.abs(difference))}{" "}
@@ -443,8 +454,12 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
             required={!!f.received && difference !== 0}
             placeholder="尚不確定可填「待核」"
           />
-          {f.received === "0" ? (
+          {zero ? (
             <p className="span hint">零實收只保留交接單，不會變更池況。</p>
+          ) : !canAllocate ? (
+            <p className="span warning">
+              收方目前無可分配的池位。若有實收請先核對池況，確實未收到才填 0 並註明原因。
+            </p>
           ) : (
             <Targets
               received

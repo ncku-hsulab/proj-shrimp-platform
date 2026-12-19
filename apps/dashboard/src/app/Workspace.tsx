@@ -102,7 +102,7 @@ export function Workspace({
       {(!online || boardQuery.isError) && (
         <div aria-live="polite" className="offline">
           <CloudOff size={16} />
-          目前顯示上次取得的資料。連線恢復後將背景更新。
+          目前顯示上次取得的資料。連線恢復後會更新，未送出的作業請重新送出。
           <button type="button" onClick={() => void boardQuery.refetch()}>
             重試
           </button>

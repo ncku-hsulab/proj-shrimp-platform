@@ -17,6 +17,7 @@ import { Segments, SearchBox } from "@/components/FarmControls";
 import { Empty } from "@/components/States";
 import { useJump } from "@/hooks/useJump";
 import type { Shipment } from "@/api/types";
+import { shipmentFacts } from "./shipment";
 import "./exchange.css";
 
 type Stage = "all" | "waiting" | "received" | "difference";
@@ -40,6 +41,10 @@ export function Transfers() {
         const text = [
           b?.name,
           b?.family,
+          b?.generation,
+          b?.mother,
+          v.sentStage,
+          v.receipt?.receivedStage,
           v.pond,
           v.sender,
           sites[v.source],
@@ -62,10 +67,10 @@ export function Transfers() {
   const waiting = board.shipments.filter((s) => s.received === undefined).length;
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-heading">
         <div>
           <h1>跨場交接</h1>
-          <p>送方記移出尾數，收方確認實收後再分池。兩筆數字都會保留。</p>
+          <p>送方登記移出尾數，收方核對實收後分池。</p>
         </div>
         {user.role !== "viewer" && (
           <Button variant="primary" onClick={() => setSend(true)}>
@@ -86,7 +91,7 @@ export function Transfers() {
             { value: "difference", label: "有差額" },
           ]}
         />
-        <SearchBox value={search} onChange={setSearch} placeholder="搜尋池位、批次或登記人" />
+        <SearchBox value={search} onChange={setSearch} placeholder="搜尋池位、批次、眼標或登記人" />
       </div>
       <div className="stack exchange-list">
         {shipments.map((s) => (
@@ -139,21 +144,12 @@ export function Transfers() {
 function ShipmentView({ shipment: s }: { shipment: Shipment }) {
   const { board, user, edit } = useApp();
   const jump = useJump();
-  const [issue, setIssue] = useState("");
   const batch = getBatch(board, s.batchId);
   const pending = s.received === undefined;
   const difference = (s.received ?? s.sent) - s.sent;
-  function accept() {
-    const options = board.ponds.filter(
-      (p) => p.site === s.target && (p.status === "active" || p.status === "empty"),
-    );
-    const pond = options.find((p) => p.status === "empty") ?? options[0];
-    if (!pond) {
-      setIssue("收方目前無可接收池位");
-      return;
-    }
-    edit({ pond, kind: "receive", shipment: s });
-  }
+  // The shared editor uses the site's physical inventory as context only.
+  // No destination is preselected, even when there is exactly one empty pond.
+  const siteContext = board.ponds.find((p) => p.site === s.target);
   return (
     <article className="panel shipment">
       <div className="ship-head split wrap">
@@ -195,8 +191,11 @@ function ShipmentView({ shipment: s }: { shipment: Shipment }) {
         </div>
         <div className="ship-side">
           {pending ? (
-            writable(user, s.target) ? (
-              <Button onClick={accept} variant="primary">
+            writable(user, s.target) && siteContext ? (
+              <Button
+                onClick={() => edit({ pond: siteContext, kind: "receive", shipment: s })}
+                variant="primary"
+              >
                 <PackageCheck size={17} />
                 簽收與分池
               </Button>
@@ -214,23 +213,22 @@ function ShipmentView({ shipment: s }: { shipment: Shipment }) {
           )}
         </div>
       </div>
-      {s.note || s.explanation || s.receipt?.destinations.length || issue ? (
-        <div className="ship-foot">
-          {s.receipt?.destinations.map((row, i) => (
-            <button
-              key={i}
-              className="inline-link"
-              type="button"
-              onClick={() => jump.pond(s.target, row.pond)}
-            >
-              {row.pond} · {fmt(row.count)} 尾 <ArrowUpRight size={14} />
-            </button>
-          ))}
-          {s.note && <span>送方備註　{s.note}</span>}
-          {s.explanation && <span>差額說明　{s.explanation}</span>}
-          {issue && <span role="alert">{issue}</span>}
-        </div>
-      ) : null}
+      <div className="ship-foot">
+        <span>{shipmentFacts(batch, s)}</span>
+        {s.receipt?.receivedStage && <span>到池階段 {s.receipt.receivedStage}</span>}
+        {s.receipt?.destinations.map((row, i) => (
+          <button
+            key={i}
+            className="inline-link"
+            type="button"
+            onClick={() => jump.pond(s.target, row.pond)}
+          >
+            {row.pond} · {fmt(row.count)} 尾 <ArrowUpRight size={14} />
+          </button>
+        ))}
+        {s.note && <span>送方備註　{s.note}</span>}
+        {s.explanation && <span>差額說明　{s.explanation}</span>}
+      </div>
     </article>
   );
 }

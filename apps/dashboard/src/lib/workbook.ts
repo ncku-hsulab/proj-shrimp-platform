@@ -143,9 +143,11 @@ function worksheet({ name, rows }: Sheet) {
   </worksheet>`;
 }
 
-export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
+export async function workbookBlob(sheets: Sheet[], signal?: AbortSignal): Promise<Blob> {
+  signal?.throwIfAborted();
   if (!sheets.length) throw new Error("請至少選擇一張工作表");
   const { zipSync } = await import("fflate");
+  signal?.throwIfAborted();
   const parts: Record<string, Uint8Array> = {};
   const encoder = new TextEncoder();
   const add = (path: string, body: string) => {
@@ -155,7 +157,18 @@ export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
   const links: string[] = [];
   const names: string[] = [];
   const types: string[] = [];
-  sheets.forEach((sheet, index) => {
+  // Give navigation and sign-out handlers a turn during large exports, and
+  // once more after synchronous compression before the browser starts saving.
+  let lastYield = performance.now();
+  const yieldIfBusy = async () => {
+    if (!signal) return;
+    if (performance.now() - lastYield > 16) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      lastYield = performance.now();
+    }
+    signal.throwIfAborted();
+  };
+  for (const [index, sheet] of sheets.entries()) {
     const id = index + 1;
     const path = `worksheets/sheet${id}.xml`;
     add("xl/" + path, worksheet(sheet));
@@ -164,7 +177,8 @@ export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
     );
     links.push(`<Relationship Id="rId${id}" Type="${rel}/worksheet" Target="${path}"/>`);
     types.push(`<Override PartName="/xl/${path}" ContentType="${mime}.worksheet+xml"/>`);
-  });
+    await yieldIfBusy();
+  }
   add(
     "[Content_Types].xml",
     `<Types xmlns="${pkg}/content-types">
@@ -190,11 +204,18 @@ export async function workbookBlob(sheets: Sheet[]): Promise<Blob> {
     <Relationship Id="styles" Type="${rel}/styles" Target="styles.xml"/>${links.join("")}</Relationships>`,
   );
   add("xl/styles.xml", styles);
-  return new Blob([zipSync(parts, { level: 6 })], { type: mime + ".sheet" });
+  const file = new Blob([zipSync(parts, { level: 6 })], { type: mime + ".sheet" });
+  await yieldIfBusy();
+  return file;
 }
 
-export async function saveWorkbook(name: string, sheets: Sheet[]): Promise<void> {
-  const file = await workbookBlob(sheets);
+export async function saveWorkbook(
+  name: string,
+  sheets: Sheet[],
+  signal?: AbortSignal,
+): Promise<void> {
+  const file = await workbookBlob(sheets, signal);
+  signal?.throwIfAborted();
   const filename = name
     .replace(/\.xlsx$/i, "")
     .replace(/[<>:"/\\|?*\p{Cc}]/gu, "-")

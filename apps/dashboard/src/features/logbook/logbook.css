@@ -2,7 +2,7 @@
   overflow: hidden;
 }
 .work-controls {
-  padding: 0 20px 18px;
+  padding: 0 0 18px;
   gap: 12px;
 }
 .work-row {
@@ -124,7 +124,7 @@
   .work-row {
     grid-template-columns: 1fr auto;
     gap: 6px 12px;
-    padding: 16px 17px;
+    padding: 16px 0;
   }
   .work-row.work-labels,
   .work-row > svg {
@@ -166,14 +166,16 @@
     margin-left: 5px;
   }
   .work-controls {
-    padding: 0 15px 14px;
+    padding: 0 0 14px;
+    gap: 8px;
   }
   .work-controls .segments {
-    flex-wrap: wrap;
+    width: 100%;
   }
   .work-controls .segments button {
     font-size: 12px;
-    padding: 6px 8px;
+    padding: 6px 1px;
+    flex: auto;
   }
   .work-table {
     max-height: none;
@@ -181,5 +183,52 @@
   .output-stats {
     grid-template-columns: repeat(3, 1fr);
     padding: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .work-panel .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .work-panel .toolbar .segments {
+    width: 100%;
+  }
+  .work-panel .toolbar .segments button {
+    flex: 1;
+    padding: 5px;
+  }
+  .work-panel .toolbar .field,
+  .work-panel .toolbar .grow {
+    min-width: 0;
+  }
+  .work-panel .toolbar .field:has(input) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .work-panel .toolbar input[type="month"] {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .work-panel .toolbar .grow:not(:has(+ .work-kind-filter)) {
+    grid-column: 1/-1;
+  }
+  .work-panel .toolbar .field {
+    gap: 2px;
+  }
+  .work-panel .toolbar .field label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .work-panel .toolbar {
+    grid-template-columns: minmax(144px, 1fr) minmax(136px, 1fr);
+  }
+  .work-panel .toolbar .segments button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .work-panel .toolbar .field:has(input) input {
+    font-size: 13px;
+    padding: 3px;
   }
 }

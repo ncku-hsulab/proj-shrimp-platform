@@ -3,6 +3,7 @@ import type { Allocation, Board, Entry, FeedLine, Holding, Pond } from "@/api/ty
 import type { EditRequest, EditorKind } from "@/app/context";
 import { localInput, timestamp } from "@/lib/time";
 import { holdingKey, makeEntry } from "@/lib/farm";
+import { acceptsShipment } from "@/features/exchange/shipment";
 
 export type Fields = Record<string, string>;
 export type Portion = { pond: string; count: string; sex: "" | Holding["sex"]; version: number };
@@ -35,13 +36,30 @@ function fields(data: object): Fields {
 export function newDraft(req: EditRequest, kind: EditorKind): Draft {
   const { pond: p, event: e } = req;
   const when = e ? localInput(new Date(e.at)) : localInput();
+  if (kind === "receive" && req.shipment) {
+    return {
+      entry: {
+        id: crypto.randomUUID(),
+        site: req.shipment.target,
+        pond: "",
+        version: 0,
+        at: timestamp(when),
+      },
+      when,
+      values: { basis: "estimated", received: "" },
+      lines: [],
+      stages: [],
+      destinations: [blankPortion()],
+    };
+  }
   const entry = makeEntry(p, timestamp(when));
   const obs = e?.data.observation;
   const item = obs?.water ?? obs?.sample ?? obs?.feed ?? obs?.check ?? obs?.journal ?? e?.data.lab;
   const values: Fields = {
     kind: kind === "journal" ? "operation" : "routine",
     mode: p.site === "hualien" ? "daily" : "meal",
-    meal: String(p.todayFeeds + 1),
+    meal: req.feedDay ? "" : String(p.todayFeeds + 1),
+    day: req.feedDay ?? "",
     reason: req.send ? "send" : "transfer",
     basis: "counted",
     sex: "mixed",
@@ -60,15 +78,11 @@ export function newDraft(req: EditRequest, kind: EditorKind): Draft {
     entry.batchId = e.batchId;
     values.batch = e.batchId ?? "";
   }
-  if (kind === "receive") {
-    values.basis = "estimated";
-    values.received = "";
-  }
   const dest = blankPortion();
   const lines = obs?.feed?.lines?.map(fields);
   return {
     entry,
-    when,
+    when: req.feedDay ? req.feedDay + "T" : when,
     values,
     lines: lines?.length ? lines : [emptyFeed()],
     stages: obs?.check?.stages?.map(fields) ?? [{ stage: "", percent: "" }],
@@ -154,6 +168,42 @@ export function serialize(
     req.event && localInput(new Date(req.event.at)) === d.when ? req.event.at : timestamp(d.when);
   const entry: Entry = { ...d.entry, at, note: txt("note") };
   const { pond } = req;
+  if (kind === "receive") {
+    const shipment = req.shipment;
+    if (!shipment || shipment.target !== entry.site || shipment.target !== pond.site)
+      throw new Error("請核對交接單與收方場別");
+    const received = required(f.received, "實收尾數");
+    if (!Number.isSafeInteger(received) || received > 1e9)
+      throw new Error("實收尾數請填不超過十億的非負整數");
+    if (received !== shipment.sent && !txt("explanation"))
+      throw new Error("請填寫差額說明，不明可填待核");
+    const options = board.ponds.filter((p) => acceptsShipment(p, entry.site));
+    if (received > 0 && !options.length) throw new Error("收方目前無可分配的池位，請先核對池況");
+    const destinations = received === 0 ? [] : allocate(d.destinations, received);
+    if (destinations.some((v) => !options.some((p) => p.code === v.pond)))
+      throw new Error("目的池已無法接收，請重新核對");
+    const receivedStage = received === 0 ? undefined : txt("receivedStage");
+    if (receivedStage && Array.from(receivedStage).length > 24)
+      throw new Error("到池階段請填寫 24 字以內");
+    const first = destinations[0];
+    entry.pond = first?.pond ?? "";
+    entry.cycleId = options.find((p) => p.code === first?.pond)?.cycleId;
+    entry.version = first?.version ?? 0;
+    return {
+      entry,
+      command: {
+        kind,
+        data: {
+          shipmentId: shipment.id,
+          received,
+          receivedStage,
+          basis: basis(),
+          destinations,
+          explanation: txt("explanation"),
+        },
+      },
+    };
+  }
   const active = board.ponds.find((p) => p.site === entry.site && p.code === entry.pond);
   if (!active) throw new Error("請重新選擇池位");
   if (kind === "sample" || kind === "check" || kind === "lab") entry.batchId = txt("batch");
@@ -186,6 +236,16 @@ export function serialize(
     }
     case "feed": {
       const meal = pond.site === "annan";
+      if (req.feedDay) {
+        const elapsed = Date.parse(d.when.slice(0, 10)) - Date.parse(req.feedDay);
+        if (
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.when) ||
+          d.when > localInput() ||
+          (elapsed !== 0 && (!meal || elapsed !== 86400000)) ||
+          f.day !== req.feedDay
+        )
+          throw new Error("請核對投餵時間與作業日");
+      }
       const stopped = f.stopped === "true";
       command = {
         kind,
@@ -307,27 +367,6 @@ export function serialize(
             reason === "send" || reason === "loss"
               ? undefined
               : allocate(d.destinations, count(), reason === "separate"),
-        },
-      };
-      break;
-    }
-    case "receive": {
-      const received = required(f.received, "實收尾數");
-      if (!req.shipment) throw new Error("找不到交接單");
-      const destinations = received === 0 ? [] : allocate(d.destinations, received);
-      entry.pond = destinations[0]?.pond ?? "";
-      entry.cycleId = board.ponds.find(
-        (p) => p.site === entry.site && p.code === entry.pond,
-      )?.cycleId;
-      entry.version = destinations[0]?.version ?? 0;
-      command = {
-        kind,
-        data: {
-          shipmentId: req.shipment.id,
-          received,
-          basis: basis(),
-          destinations,
-          explanation: txt("explanation"),
         },
       };
       break;

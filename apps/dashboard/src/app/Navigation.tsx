@@ -10,7 +10,8 @@ import {
   Dna,
   ExternalLink,
   MapPinned,
-  Menu,
+  Ellipsis,
+  Plus,
   RefreshCcw,
   Shrimp,
   SquareArrowOutUpRight,
@@ -18,99 +19,133 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button, Dialog } from "@ui";
+import { InstallApp } from "./pwa";
 import { useApp } from "./context";
-import { sites } from "@/lib/farm";
+import { sites, writable } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
+import "@/styles/navigation.css";
 
 const nav = [
-  { to: "/", label: "場域總覽", Icon: MapPinned },
-  { to: "/records", label: "作業紀錄", Icon: ClipboardList },
-  { to: "/logbook", label: "場務交班", Icon: NotebookTabs },
-  { to: "/batches", label: "批次追溯", Icon: Dna },
-  { to: "/transfers", label: "跨場交接", Icon: ArrowLeftRight },
-  { to: "/breeding", label: "種蝦與繁殖", Icon: Shrimp },
-  { to: "/reports", label: "池期報表", Icon: ChartNoAxesCombined },
+  { to: "/", label: "場域總覽", short: "場域", Icon: MapPinned },
+  { to: "/records", label: "作業紀錄", short: "紀錄", Icon: ClipboardList },
+  { to: "/logbook", label: "場務交班", short: "場務", Icon: NotebookTabs },
+  { to: "/batches", label: "批次追溯", short: "批次", Icon: Dna },
+  { to: "/transfers", label: "跨場交接", short: "交接", Icon: ArrowLeftRight },
+  { to: "/breeding", label: "種蝦與繁殖", short: "種蝦", Icon: Shrimp },
+  { to: "/reports", label: "池期報表", short: "報表", Icon: ChartNoAxesCombined },
 ] as const;
 
 export function Navigation({ logout, updating }: { logout: () => void; updating: boolean }) {
-  const { client, user, board } = useApp();
+  const { client, user, board, selected, site, edit } = useApp();
   const current = useRouterState({ select: (s) => s.location.pathname });
-  const active = current === "/month" ? "/reports" : current;
+  const active = current === "/month" ? "/reports" : current === "/history" ? "/" : current;
   const [profile, setProfile] = useState(false);
   const [menu, setMenu] = useState(false);
   const pending = board.shipments.filter((s) => s.received === undefined).length;
-  const items = nav.map(({ to, label, Icon }) => (
-    <Link
-      key={to}
-      to={to}
-      activeOptions={{ exact: true }}
-      className={"nav-link" + (active === to ? " active" : "")}
-      onClick={() => setMenu(false)}
-    >
-      <Icon size={17} />
-      <span>{label}</span>
-      {to === "/transfers" && pending > 0 && (
-        <span className="count" aria-label={pending + " 筆待簽收"}>
-          {pending}
-        </span>
-      )}
-      {active === to && (
-        <motion.span
-          layoutId={menu ? "nav-mobile" : "nav"}
-          className="nav-current"
-          transition={{ duration: 0.19 }}
-        />
-      )}
-    </Link>
-  ));
+  function navItem(item: (typeof nav)[number], mode: "rail" | "tabs" | "menu") {
+    const { to, label, Icon, short } = item;
+    const selected = active === to;
+    return (
+      <Link
+        key={to}
+        to={to}
+        aria-label={
+          to === "/transfers" && pending > 0 ? label + " " + pending + " 筆待簽收" : label
+        }
+        title={label}
+        activeOptions={{ exact: true }}
+        className={"nav-link" + (selected ? " active" : "")}
+        onClick={() => setMenu(false)}
+      >
+        {selected && mode !== "menu" && (
+          <motion.span
+            layoutId={"nav-" + mode}
+            className="nav-current"
+            transition={{ type: "spring", stiffness: 440, damping: 38 }}
+          />
+        )}
+        <Icon size={mode === "rail" ? 22 : 23} />
+        <span>{mode === "tabs" ? short : label}</span>
+        {to === "/transfers" && pending > 0 && (
+          <span className="count" aria-label={pending + " 筆待簽收"}>
+            {pending}
+          </span>
+        )}
+      </Link>
+    );
+  }
+  const mobileTabs = [nav[0], nav[1], nav[2]];
+  const moreActive = !mobileTabs.some(({ to }) => to === active);
   return (
     <>
       <a className="skip-link" href="#content">
         跳到主要內容
       </a>
       <header className="masthead">
-        <div className="mast-inner">
-          <Button
-            className="icon-btn nav-toggle"
-            variant="ghost"
-            aria-label="開啟導覽"
-            onClick={() => setMenu(true)}
+        <Link className="logo" to="/" aria-label="草蝦場務首頁" title="草蝦場務">
+          <img src="/brand.svg" width="44" height="44" alt="" />
+          <span>草蝦場務</span>
+        </Link>
+        <nav aria-label="主導覽" className="rail-nav">
+          {nav.map((item) => navItem(item, "rail"))}
+        </nav>
+        <div className="account-area">
+          <button
+            className="sync-key"
+            type="button"
+            onClick={() => void client.invalidateQueries()}
+            aria-label="重新同步資料"
+            title="重新同步資料"
           >
-            <Menu size={22} />
-          </Button>
-          <Link className="logo" to="/">
-            <img src="/brand.svg" width="41" height="41" alt="" />
-            <span>
-              草蝦場務<small>NCKU AQUACULTURE</small>
+            <RefreshCcw className={updating ? "spin" : undefined} size={18} />
+          </button>
+          <button
+            className="account"
+            type="button"
+            onClick={() => setProfile(true)}
+            title={user.name}
+            aria-label={user.demo ? "示範資料 · 帳號與資料來源" : "帳號與資料來源"}
+          >
+            <span className="avatar">
+              <UserRound size={19} />
             </span>
-          </Link>
-          <nav aria-label="主導覽">{items}</nav>
-          <div className="account-area">
-            <button
-              className="sync-key"
-              type="button"
-              onClick={() => void client.invalidateQueries()}
-              aria-label="重新同步資料"
-              title={`更新於 ${formatTime(board.now)}`}
-            >
-              <RefreshCcw className={updating ? "spin" : undefined} size={15} />
-            </button>
-            <button
-              type="button"
-              className="account"
-              onClick={() => setProfile(true)}
-              aria-label={user.demo ? "示範資料 · 帳號與資料來源" : "帳號與資料來源"}
-            >
-              {user.demo && <span>示範資料</span>}
-              <span className="avatar">
-                <UserRound size={17} />
-              </span>
-            </button>
-          </div>
+            {user.demo && <span>示範資料</span>}
+          </button>
         </div>
       </header>
+      <nav className="tab-bar" aria-label="行動導覽">
+        {navItem(nav[0], "tabs")}
+        {navItem(nav[1], "tabs")}
+        {writable(user, site) && current !== "/history" ? (
+          <button
+            type="button"
+            className="quick-entry"
+            aria-label="快速新增池位紀錄"
+            onClick={() => edit({ pond: selected })}
+          >
+            <Plus size={25} />
+          </button>
+        ) : (
+          navItem(nav[6], "tabs")
+        )}
+        {navItem(nav[2], "tabs")}
+        <button
+          type="button"
+          className={"nav-link more-tab" + (moreActive ? " active" : "")}
+          aria-label={"更多" + (pending ? " " + pending + " 筆待簽收" : "") + "，開啟導覽"}
+          onClick={() => setMenu(true)}
+        >
+          <Ellipsis size={23} />
+          <span>更多</span>
+          {pending > 0 && (
+            <span className="count" aria-label={pending + " 筆待簽收"}>
+              {pending}
+            </span>
+          )}
+        </button>
+      </nav>
       <Dialog title="場務導覽" open={menu} onOpenChange={setMenu}>
-        <nav className="drawer-nav">{menu && items}</nav>
+        <nav className="drawer-nav">{menu && nav.map((item) => navItem(item, "menu"))}</nav>
       </Dialog>
       <Dialog
         title={user.name}
@@ -144,6 +179,7 @@ export function Navigation({ logout, updating }: { logout: () => void; updating:
           <p className="muted">
             資料版本 {board.revision}　更新於 {formatTime(board.now)}（台北）
           </p>
+          <InstallApp />
           <div className="help-links">
             <a
               href="https://github.com/ncku-hsulab/proj-shrimp-platform/blob/main/docs/guide.md"

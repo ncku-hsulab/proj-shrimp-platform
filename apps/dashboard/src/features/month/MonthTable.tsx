@@ -1,19 +1,21 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import {
   flexRender,
   getCoreRowModel,
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ExpandedState,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown } from "lucide-react";
 import type { MonthRow } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
-import { fmt } from "@/lib/farm";
-import { names, statuses, type View } from "./summary";
+import { fmt, sexNames } from "@/lib/farm";
+import { FcrValues } from "@/features/reports/FcrBasis";
+import { names, sampleBatch, statuses, type View } from "./summary";
 
 type Column = ColumnDef<MonthRow>;
 type Numeric = {
@@ -36,57 +38,96 @@ const movements: Column[] = [
   quantity("closingCount", "期末帳列"),
 ];
 
-const growth: Column[] = [
-  {
-    accessorKey: "offeredG",
-    header: "實投 g",
-    cell: ({ row: { original: r } }) => (
-      <>
-        {fmt(r.offeredG, 3)}
-        {r.feedReason && <small>{r.feedReason}</small>}
-      </>
-    ),
-  },
-  {
-    accessorKey: "feedDays",
-    header: "投料日／在養日",
-    cell: ({ row: { original: r } }) => (
-      <>
-        {r.feedDays} / {r.activeDays}
-        {r.missingFeedDays > 0 && <small className="month-gap">缺 {r.missingFeedDays} 天</small>}
-      </>
-    ),
-  },
-  quantity("latestWeightG", "均重 g／尾", 3),
-  quantity("latestAdg", "日增重 g／日", 3),
-  {
-    accessorKey: "estimatedCount",
-    header: "推估尾數",
-    cell: ({ row: { original: r } }) => (
-      <>
-        {fmt(r.estimatedCount)}
-        {r.estimateDate && <small>{r.estimateDate}</small>}
-      </>
-    ),
-  },
-  {
-    accessorKey: "fcr",
-    header: "飼料轉換率 FCR",
-    cell: ({ row: { original: r } }) => (
-      <div className="month-fcr">
-        {fmt(r.fcr, 3)}
-        {r.fcrReason ? (
-          <small>{r.fcrReason}</small>
-        ) : (
-          <small>
-            {r.fcrStart?.slice(5)} 次日起至 {r.fcrEnd?.slice(5)}
-          </small>
-        )}
-        {r.fcrMissingDays > 0 && <small className="month-gap">區間缺 {r.fcrMissingDays} 天</small>}
-      </div>
-    ),
-  },
-];
+function growth(batches: Map<string, string>): Column[] {
+  return [
+    {
+      accessorKey: "offeredG",
+      header: "實投 g",
+      cell: ({ row: { original: r } }) => (
+        <>
+          {fmt(r.offeredG, 3)}
+          {r.feedReason && <small>{r.feedReason}</small>}
+        </>
+      ),
+    },
+    {
+      accessorKey: "feedDays",
+      header: "投料日／在養日",
+      cell: ({ row: { original: r } }) => (
+        <>
+          {r.feedDays} / {r.activeDays}
+          {r.missingFeedDays > 0 && <small className="month-gap">缺 {r.missingFeedDays} 天</small>}
+        </>
+      ),
+    },
+    {
+      accessorKey: "latestWeightG",
+      header: "最近均重 g／尾",
+      cell: ({ row: { original: r } }) => (
+        <div className="month-sample">
+          {fmt(r.latestWeightG, 3)}
+          {r.latestSample && (
+            <small>
+              {r.latestSample.date}
+              <br />
+              {sampleBatch(r, batches)} · {sexNames[r.latestSample.sex]}
+            </small>
+          )}
+        </div>
+      ),
+    },
+    quantity("latestAdg", "日增重 g／日", 3),
+    {
+      accessorKey: "estimatedCount",
+      header: "推估尾數",
+      cell: ({ row: { original: r } }) => (
+        <>
+          {fmt(r.estimatedCount)}
+          {r.estimateDate && <small>{r.estimateDate}</small>}
+        </>
+      ),
+    },
+    {
+      accessorKey: "fcr",
+      header: "飼料轉換率 FCR",
+      cell: ({ row }) => {
+        const r = row.original;
+        const expanded = row.getCanExpand() && row.getIsExpanded();
+        return (
+          <div className="month-fcr">
+            {fmt(r.fcr, 3)}
+            {row.getCanExpand() && (
+              <button
+                type="button"
+                className="inline-link month-check"
+                aria-expanded={expanded}
+                aria-controls={expanded ? "fcr-" + row.id : undefined}
+                aria-label={
+                  r.pond +
+                  " " +
+                  r.cycle.openedAt.slice(0, 16).replace("T", " ") +
+                  " 開養 · 核對 FCR"
+                }
+                onClick={row.getToggleExpandedHandler()}
+              >
+                核對 <ChevronDown size={13} aria-hidden="true" />
+              </button>
+            )}
+            {r.fcrReason && !expanded && <small>{r.fcrReason}</small>}
+            {!r.fcrReason && r.fcrStart && r.fcrEnd && (
+              <small>
+                {r.fcrStart.slice(5)} 次日起至 {r.fcrEnd.slice(5)}
+              </small>
+            )}
+            {r.fcrMissingDays > 0 && (
+              <small className="month-gap">區間缺 {r.fcrMissingDays} 天</small>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+}
 
 function coverage(batches: Map<string, string>): Column[] {
   return [
@@ -111,6 +152,10 @@ export function MonthTable({ rows, month, view, batches }: Props) {
   const { site, board } = useApp();
   const jump = useJump();
   const [sorting, setSorting] = useWorkspaceState<SortingState>("monthSort/" + view, []);
+  const [expanded, setExpanded] = useWorkspaceState<ExpandedState>(
+    "monthExpand/" + site + "/" + month,
+    {},
+  );
   const ponds = useMemo(
     () => new Map(board.ponds.filter((p) => p.site === site).map((p) => [p.code, p])),
     [board.ponds, site],
@@ -118,7 +163,7 @@ export function MonthTable({ rows, month, view, batches }: Props) {
   const columns = useMemo<Column[]>(
     () => [
       { accessorKey: "pond", header: "池位與池期", sortingFn: "alphanumeric" },
-      ...(view === "growth" ? growth : view === "stock" ? movements : coverage(batches)),
+      ...(view === "growth" ? growth(batches) : view === "stock" ? movements : coverage(batches)),
     ],
     [batches, view],
   );
@@ -129,8 +174,11 @@ export function MonthTable({ rows, month, view, batches }: Props) {
     columns,
     data: rows,
     getRowId: (r) => r.cycle.id,
-    state: { sorting },
+    getRowCanExpand: (row) => view === "growth" && !!row.original.fcrBasis,
+    state: { sorting, expanded },
     onSortingChange: setSorting,
+    onExpandedChange: setExpanded,
+    autoResetExpanded: false,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     defaultColumn: { sortUndefined: "last" },
@@ -174,37 +222,48 @@ export function MonthTable({ rows, month, view, batches }: Props) {
             const opened = r.cycle.openedAt.slice(0, 16).replace("T", " ");
             const closed = r.cycle.closedAt?.slice(0, 16).replace("T", " ");
             return (
-              <tr key={row.id}>
-                {row.getVisibleCells().map((cell) =>
-                  cell.column.id === "pond" ? (
-                    <th key={cell.id} scope="row">
-                      <div>
-                        <button
-                          type="button"
-                          className="inline-link"
-                          disabled={!p}
-                          aria-label={r.pond + " " + opened + " 開養的池期報表"}
-                          onClick={() => {
-                            if (p) jump.report(p, r.cycle.id, month);
-                          }}
-                        >
-                          {r.pond}
-                          <ArrowUpRight size={14} aria-hidden="true" />
-                        </button>
-                        <span className={"chip " + r.status}>{statuses[r.status]}</span>
+              <Fragment key={row.id}>
+                <tr>
+                  {row.getVisibleCells().map((cell) =>
+                    cell.column.id === "pond" ? (
+                      <th key={cell.id} scope="row">
+                        <div>
+                          <button
+                            type="button"
+                            className="inline-link"
+                            disabled={!p}
+                            aria-label={r.pond + " " + opened + " 開養的池期報表"}
+                            onClick={() => {
+                              if (p) jump.report(p, r.cycle.id, month);
+                            }}
+                          >
+                            {r.pond}
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                          </button>
+                          <span className={"chip " + r.status}>{statuses[r.status]}</span>
+                        </div>
+                        <small title={opened + (closed ? " 至 " + closed : " 開養")}>
+                          {r.cycle.openedAt.slice(0, 10)}
+                          {closed ? " 至 " + closed.slice(5, 10) : " 開養"}
+                        </small>
+                      </th>
+                    ) : (
+                      <td key={cell.id}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ),
+                  )}
+                </tr>
+                {row.getCanExpand() && row.getIsExpanded() && (
+                  <tr className="month-detail">
+                    <td colSpan={row.getVisibleCells().length}>
+                      <div id={"fcr-" + row.id} className="month-detail-inner">
+                        <FcrValues metrics={{ ...r, month }} />
                       </div>
-                      <small title={opened + (closed ? " 至 " + closed : " 開養")}>
-                        {r.cycle.openedAt.slice(0, 10)}
-                        {closed ? " 至 " + closed.slice(5, 10) : " 開養"}
-                      </small>
-                    </th>
-                  ) : (
-                    <td key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
-                  ),
+                  </tr>
                 )}
-              </tr>
+              </Fragment>
             );
           })}
         </tbody>

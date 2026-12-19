@@ -312,6 +312,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rounds/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 rounds by site */
+        get: operations["get-api-v1-rounds-by-site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sample": {
         parameters: {
             query?: never;
@@ -813,6 +830,57 @@ export interface components {
             summary: string;
             supersedes?: string;
         };
+        FCRBasis: {
+            /**
+             * Format: int64
+             * @description 有完整重量或明確停餌的作業日數
+             */
+            completeDays: number;
+            current: components["schemas"]["FCRPoint"];
+            /**
+             * Format: double
+             * @description 可比兩月的全池推估重量變化 g
+             */
+            gainG?: number;
+            /**
+             * Format: int64
+             * @description 缺全部或部分實投重量的作業日數
+             */
+            incompleteDays: number;
+            /**
+             * Format: double
+             * @description 兩次末次秤重日之間已知實投重量 g，前日不含、後日含
+             */
+            offeredG?: number;
+            previous: components["schemas"]["FCRPoint"];
+        };
+        FCRPoint: {
+            /**
+             * Format: double
+             * @description 月均重乘推估尾數，單位 g
+             */
+            biomassG?: number;
+            /**
+             * Format: date
+             * @description 實際推估日，可沿用上一月同一存量期間的數值
+             */
+            estimateDate?: string;
+            /**
+             * Format: int64
+             * @description 同一存量期間可用的全池推估尾數
+             */
+            estimatedCount?: number;
+            /**
+             * Format: date
+             * @description 該月最後有效全池秤重日
+             */
+            lastWeightDate?: string;
+            /**
+             * Format: double
+             * @description 該月可比秤重的平均值 g／尾
+             */
+            meanWeightG?: number;
+        };
         Feed: {
             /**
              * Format: date
@@ -995,6 +1063,8 @@ export interface components {
              * @description 前後月末次秤重日間，已登記投料量除以估計增重
              */
             fcr?: number;
+            /** @description 前後月全池估值與投料區間，缺值不以零替代 */
+            fcrBasis?: components["schemas"]["FCRBasis"];
             /**
              * Format: date
              * @description 含此日
@@ -1068,6 +1138,8 @@ export interface components {
             site: "annan" | "hualien";
         };
         MonthRow: {
+            /** @description 本月在養作業日（台北日期，依日期升序） */
+            activeDates: string[];
             /**
              * Format: int64
              * @description 本期有在養存量或實際投料、停餌紀錄的作業日數，整日蓄養不計
@@ -1087,6 +1159,7 @@ export interface components {
             estimatedCount?: number;
             /** Format: double */
             fcr?: number;
+            fcrBasis?: components["schemas"]["FCRBasis"];
             /** Format: date */
             fcrEnd?: string;
             /** Format: int64 */
@@ -1107,6 +1180,8 @@ export interface components {
             harvested: number;
             /** Format: double */
             latestAdg?: number;
+            /** @description 最近一次均重對應的抽樣日期、批次與性別 */
+            latestSample?: components["schemas"]["SampleScope"];
             /** Format: double */
             latestWeightG?: number;
             /**
@@ -1277,6 +1352,8 @@ export interface components {
             explanation?: string;
             /** Format: int64 */
             received: number;
+            /** @description 收方實際觀察到的階段，零實收或未觀察請留空 */
+            receivedStage?: string;
             shipmentId: string;
         };
         Round: {
@@ -1286,6 +1363,31 @@ export interface components {
             entry: components["schemas"]["Entry"];
             feed?: components["schemas"]["Feed"];
             water?: components["schemas"]["Water"];
+        };
+        RoundReference: {
+            cycleId: string;
+            /** @description 當日有效人工紀錄及各類最新感測讀值 */
+            entries: components["schemas"]["Event"][];
+            /** @description 花蓮同池期同月可沿用的唯一抽樣料號 */
+            feedCode?: string;
+            /** @description 同月有多個料號或混料，需逐一確認 */
+            mixedCodes: boolean;
+            /** @description 同日同類其餘感測讀值數，不重複計入最新一筆 */
+            olderSensors?: {
+                [key: string]: number;
+            };
+            pond: string;
+            /** Format: date-time */
+            sampleAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        RoundReferences: {
+            /** Format: date */
+            date: string;
+            rows: components["schemas"]["RoundReference"][];
+            /** @enum {string} */
+            site: "annan" | "hualien";
         };
         RoundResult: {
             items: components["schemas"]["Saved"][];
@@ -1313,6 +1415,14 @@ export interface components {
              * @description 樣本總重 g
              */
             totalWeightG?: number;
+        };
+        SampleScope: {
+            /** @description 空白為整池抽樣 */
+            batchId?: string;
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            sex: "mixed" | "male" | "female";
         };
         Saved: {
             batchId?: string;
@@ -1347,6 +1457,8 @@ export interface components {
             sender: string;
             /** Format: int64 */
             sent: number;
+            /** @description 送方於移出時登記的階段，未登記則留空 */
+            sentStage?: string;
             sex: string;
             /** @enum {string} */
             source: "annan" | "hualien";
@@ -2791,6 +2903,39 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-rounds-by-site": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundReferences"];
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -22,42 +22,51 @@ type MonthReport struct {
 	Rows        []MonthRow `json:"rows" nullable:"false"`
 }
 
+type SampleScope struct {
+	Date    string `json:"date" format:"date"`
+	BatchID string `json:"batchId,omitempty" doc:"空白為整池抽樣"`
+	Sex     string `json:"sex" enum:"mixed,male,female"`
+}
+
 type MonthRow struct {
-	Pond             string   `json:"pond"`
-	Zone             string   `json:"zone"`
-	Cycle            Cycle    `json:"cycle"`
-	Status           string   `json:"status" enum:"active,holding,closed" doc:"本月底或資料截止時的池況"`
-	BatchIDs         []string `json:"batchIds" nullable:"false" doc:"本月有存量或異動的批次"`
-	OpeningCount     int      `json:"openingCount" doc:"月初前一刻帳列尾數，含眼標個體"`
-	ClosingCount     int      `json:"closingCount" doc:"截至本月底或清池的帳列尾數，含眼標個體"`
-	Stocked          int      `json:"stocked" doc:"新放養與新分苗尾數"`
-	MovedIn          int      `json:"movedIn" doc:"同場其他池移入尾數"`
-	MovedOut         int      `json:"movedOut" doc:"同場移至其他池尾數"`
-	Sent             int      `json:"sent" doc:"跨場寄出尾數"`
-	Received         int      `json:"received" doc:"跨場逐池分配實收尾數"`
-	Lost             int      `json:"lost" doc:"登記減損尾數，交接差額不推定為減損"`
-	Retired          int      `json:"retired" doc:"種蝦個體移除尾數"`
-	Harvested        int      `json:"harvested" doc:"間捕及收成尾數"`
-	ActiveDays       int      `json:"activeDays" doc:"本期有在養存量或實際投料、停餌紀錄的作業日數，整日蓄養不計"`
-	FeedDays         int      `json:"feedDays" doc:"有實投或停餌的作業日數"`
-	StoppedDays      int      `json:"stoppedDays" doc:"同一作業日所登各筆皆明確停餌"`
-	MissingFeedDays  int      `json:"missingFeedDays" doc:"尚無實投或停餌記錄的在養日數"`
-	MissingOffers    int      `json:"missingOffers"`
-	OtherUnits       bool     `json:"otherUnits"`
-	OfferedG         *float64 `json:"offeredG,omitempty" doc:"已知實投重量合計，不含非重量單位"`
-	FeedReason       string   `json:"feedReason,omitempty"`
-	WaterCount       int      `json:"waterCount" doc:"水質紀錄筆數，含複測和月檢"`
-	SensorWaterCount int      `json:"sensorWaterCount"`
-	SampleDays       int      `json:"sampleDays"`
-	LatestWeightG    *float64 `json:"latestWeightG,omitempty"`
-	LatestADG        *float64 `json:"latestAdg,omitempty"`
-	EstimatedCount   *int     `json:"estimatedCount,omitempty"`
-	EstimateDate     string   `json:"estimateDate,omitempty" format:"date"`
-	FCR              *float64 `json:"fcr,omitempty"`
-	FCRReason        string   `json:"fcrReason,omitempty"`
-	FCRStart         string   `json:"fcrStart,omitempty" format:"date"`
-	FCREnd           string   `json:"fcrEnd,omitempty" format:"date"`
-	FCRMissingDays   int      `json:"fcrMissingDays"`
+	Pond             string       `json:"pond"`
+	Zone             string       `json:"zone"`
+	Cycle            Cycle        `json:"cycle"`
+	Status           string       `json:"status" enum:"active,holding,closed" doc:"本月底或資料截止時的池況"`
+	BatchIDs         []string     `json:"batchIds" nullable:"false" doc:"本月有存量或異動的批次"`
+	OpeningCount     int          `json:"openingCount" doc:"月初前一刻帳列尾數，含眼標個體"`
+	ClosingCount     int          `json:"closingCount" doc:"截至本月底或清池的帳列尾數，含眼標個體"`
+	Stocked          int          `json:"stocked" doc:"新放養與新分苗尾數"`
+	MovedIn          int          `json:"movedIn" doc:"同場其他池移入尾數"`
+	MovedOut         int          `json:"movedOut" doc:"同場移至其他池尾數"`
+	Sent             int          `json:"sent" doc:"跨場寄出尾數"`
+	Received         int          `json:"received" doc:"跨場逐池分配實收尾數"`
+	Lost             int          `json:"lost" doc:"登記減損尾數，交接差額不推定為減損"`
+	Retired          int          `json:"retired" doc:"種蝦個體移除尾數"`
+	Harvested        int          `json:"harvested" doc:"間捕及收成尾數"`
+	ActiveDates      []string     `json:"activeDates" nullable:"false" doc:"本月在養作業日（台北日期，依日期升序）"`
+	ActiveDays       int          `json:"activeDays" doc:"本期有在養存量或實際投料、停餌紀錄的作業日數，整日蓄養不計"`
+	FeedDays         int          `json:"feedDays" doc:"有實投或停餌的作業日數"`
+	StoppedDays      int          `json:"stoppedDays" doc:"同一作業日所登各筆皆明確停餌"`
+	MissingFeedDays  int          `json:"missingFeedDays" doc:"尚無實投或停餌記錄的在養日數"`
+	MissingOffers    int          `json:"missingOffers"`
+	OtherUnits       bool         `json:"otherUnits"`
+	OfferedG         *float64     `json:"offeredG,omitempty" doc:"已知實投重量合計，不含非重量單位"`
+	FeedReason       string       `json:"feedReason,omitempty"`
+	WaterCount       int          `json:"waterCount" doc:"水質紀錄筆數，含複測和月檢"`
+	SensorWaterCount int          `json:"sensorWaterCount"`
+	SampleDays       int          `json:"sampleDays"`
+	LatestSample     *SampleScope `json:"latestSample,omitempty" doc:"最近一次均重對應的抽樣日期、批次與性別"`
+	LatestWeightG    *float64     `json:"latestWeightG,omitempty"`
+	LatestADG        *float64     `json:"latestAdg,omitempty"`
+	EstimatedCount   *int         `json:"estimatedCount,omitempty"`
+	EstimateDate     string       `json:"estimateDate,omitempty" format:"date"`
+	FCRBasis         *FCRBasis    `json:"fcrBasis,omitempty"`
+	FCR              *float64     `json:"fcr,omitempty"`
+	FCRReason        string       `json:"fcrReason,omitempty"`
+	FCRStart         string       `json:"fcrStart,omitempty" format:"date"`
+	FCREnd           string       `json:"fcrEnd,omitempty" format:"date"`
+	FCRMissingDays   int          `json:"fcrMissingDays"`
 }
 
 func (s *Store) Month(ctx context.Context, site, month string) (MonthReport, error) {
@@ -184,7 +193,12 @@ func (row *MonthRow) aggregate(tx *sql.Tx, site, month string, first, end time.T
 	if err != nil {
 		return err
 	}
-	row.ActiveDays, row.FeedDays = len(active), m.RecordedDays
+	row.ActiveDates = make([]string, 0, len(active))
+	for date := range active {
+		row.ActiveDates = append(row.ActiveDates, date)
+	}
+	slices.Sort(row.ActiveDates)
+	row.ActiveDays, row.FeedDays = len(row.ActiveDates), m.RecordedDays
 	row.MissingFeedDays = row.ActiveDays - row.FeedDays
 	row.MissingOffers, row.OtherUnits, row.OfferedG = m.MissingOffers, m.OtherUnits, m.OfferedG
 	for _, f := range m.Feeding {
@@ -205,7 +219,14 @@ func (row *MonthRow) aggregate(tx *sql.Tx, site, month string, first, end time.T
 		row.FeedReason = "尚未記錄實投或停餌"
 	}
 	row.SampleDays, row.LatestWeightG, row.LatestADG = m.SampleDays, m.LatestWeightG, m.LatestADG
+	for _, p := range slices.Backward(m.Growth) {
+		if p.WeightG != nil {
+			row.LatestSample = &SampleScope{Date: p.Date, BatchID: p.BatchID, Sex: p.Sex}
+			break
+		}
+	}
 	row.EstimatedCount, row.EstimateDate = m.EstimatedCount, m.EstimateDate
+	row.FCRBasis = m.FCRBasis
 	row.FCR, row.FCRReason, row.FCRMissingDays = m.FCR, m.FCRReason, m.FCRMissingDays
 	row.FCRStart, row.FCREnd = m.FCRStart, m.FCREnd
 	return nil

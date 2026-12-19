@@ -71,6 +71,12 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	huma.Get(api, "/api/v1/brood", func(ctx context.Context, _ *struct{}) (*Result[farm.BroodView], error) {
 		return response(db.Brood(ctx))
 	})
+	huma.Get(api, "/api/v1/rounds/{site}", func(ctx context.Context, q *struct {
+		Site string `path:"site" enum:"annan,hualien"`
+		Date string `query:"date" required:"true" format:"date"`
+	}) (*Result[farm.RoundReferences], error) {
+		return response(db.RoundReferences(ctx, q.Site, q.Date))
+	})
 	huma.Register(api, huma.Operation{OperationID: "save-round", Method: "POST", Path: "/api/v1/rounds", MaxBodyBytes: 524288, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct{ Body farm.Round }) (*Result[farm.RoundResult], error) {
 		return response(db.SaveRound(ctx, access.Current(ctx), q.Body))
 	})

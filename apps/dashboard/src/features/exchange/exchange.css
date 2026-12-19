@@ -63,11 +63,14 @@
   .ship-flow {
     grid-template-columns: 1fr 20px 1fr;
     gap: 14px 8px;
-    padding: 17px;
+    padding: 14px 0;
   }
-  .ship-head,
+  .ship-head {
+    padding: 13px 0;
+  }
   .ship-foot {
-    padding: 15px 16px;
+    padding: 12px 0;
+    background: transparent;
   }
   .ship-flow h3 {
     font-size: 13px;
@@ -88,7 +91,11 @@
   .exchange-tools .search {
     width: 100%;
   }
+  .exchange-tools .segments {
+    width: 100%;
+  }
   .exchange-tools .segments button {
+    flex: 1;
     padding-inline: 9px;
   }
 }

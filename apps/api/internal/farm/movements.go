@@ -31,11 +31,12 @@ type Movement struct {
 	MeanWeightG  *float64     `json:"meanWeightG,omitempty" exclusiveMinimum:"0"`
 }
 type Receipt struct {
-	ShipmentID   string       `json:"shipmentId" minLength:"1"`
-	Received     int          `json:"received" minimum:"0" maximum:"1000000000"`
-	Basis        string       `json:"basis" enum:"counted,estimated,weighed"`
-	Destinations []Allocation `json:"destinations" nullable:"false" maxItems:"50"`
-	Explanation  string       `json:"explanation,omitempty" maxLength:"800"`
+	ShipmentID    string       `json:"shipmentId" minLength:"1"`
+	Received      int          `json:"received" minimum:"0" maximum:"1000000000"`
+	ReceivedStage string       `json:"receivedStage,omitempty" maxLength:"24" doc:"收方實際觀察到的階段，零實收或未觀察請留空"`
+	Basis         string       `json:"basis" enum:"counted,estimated,weighed"`
+	Destinations  []Allocation `json:"destinations" nullable:"false" maxItems:"50"`
+	Explanation   string       `json:"explanation,omitempty" maxLength:"800"`
 }
 type Harvest struct {
 	Count       int      `json:"count" minimum:"1" maximum:"1000000000"`
@@ -153,6 +154,12 @@ func (c *Change) receive(tx *sql.Tx, r Receipt) (string, error) {
 	}
 	if r.Received < 0 || !validBasis(r.Basis) {
 		return "", errors.New("請核對實收量與計數方式")
+	}
+	if r.Received == 0 && r.ReceivedStage != "" {
+		return "", errors.New("零實收請勿填寫到池階段")
+	}
+	if textTooLong(24, r.ReceivedStage) || r.ReceivedStage != "" && strings.TrimSpace(r.ReceivedStage) == "" {
+		return "", errors.New("到池階段請留空或填寫 24 字以內的觀測")
 	}
 	if r.Received != sent && strings.TrimSpace(r.Explanation) == "" {
 		return "", errors.New("實收與送出有差異，請註明情況，不明可填待核")

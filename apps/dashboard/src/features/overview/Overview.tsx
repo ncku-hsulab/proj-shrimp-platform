@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useRef, useState, lazy, Suspense } from "react";
+import { useCallback, useDeferredValue, useMemo, useEffect, useState, lazy, Suspense } from "react";
 import {
   LayoutGrid,
   List,
@@ -6,9 +6,8 @@ import {
   Search,
   ArrowRight,
   ChevronDown,
-  MapPin,
+  Box,
   Check,
-  Clock3,
   AlertCircle,
   History,
   ClipboardCheck,
@@ -20,6 +19,7 @@ import { useWorkspaceState } from "@/app/state";
 import { matchesPond, sites, writable, statusNames } from "@/lib/farm";
 import { shortDate, formatTime } from "@/lib/time";
 import { SearchBox, Segments, Status } from "@/components/FarmControls";
+import { PondPeek } from "./PondPeek";
 import { MapFrame } from "./MapFrame";
 import { PondList } from "./PondList";
 import { PondPanel } from "./PondPanel";
@@ -33,8 +33,16 @@ const views = [
     value: "map",
     label: (
       <>
-        <LayoutGrid size={15} />
-        場域圖
+        <Box size={16} />
+        立體
+      </>
+    ),
+  },
+  {
+    value: "flat",
+    label: (
+      <>
+        <LayoutGrid size={15} /> 平面
       </>
     ),
   },
@@ -43,7 +51,7 @@ const views = [
     label: (
       <>
         <List size={16} />
-        池缸清單
+        清單
       </>
     ),
   },
@@ -53,17 +61,37 @@ export function Overview() {
   const { board, site, selected, select, user, edit, api, client, notice } = useApp();
   const [rounds, showRounds] = useState(false);
   const navigate = useNavigate();
-  const [view, setView] = useWorkspaceState<"map" | "list">("overviewView", "map");
+  const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
   const [status, setStatus] = useWorkspaceState<Pond["status"] | "attention" | "">(
     "overviewStatus-" + site,
     "",
   );
-  const [switching, setSwitching] = useWorkspaceState("sitesDialog", false);
-  const [find, setFind] = useWorkspaceState("pondDialog", false);
+  const [switching, setSwitching] = useState(false);
+  const [request, locate] = useState(0);
+  const [find, setFind] = useState(false);
   const [needle, setNeedle] = useWorkspaceState("pondSearch", "");
-  const [phoneDetail, setPhoneDetail] = useWorkspaceState("phoneDetail", false);
-  const panel = useRef<HTMLDivElement>(null);
+  const [fromLabel, consume] = useWorkspaceState("phoneDetail", false);
+  const [phoneDetail, setPhoneDetail] = useState(fromLabel);
+  useEffect(() => {
+    if (fromLabel) consume(false);
+  }, [fromLabel, consume]);
+  useEffect(() => {
+    function searchKeys(e: KeyboardEvent) {
+      if (
+        document.querySelector('[role="dialog"]') ||
+        !(e.target instanceof Element) ||
+        e.target.closest("input,select,textarea,[contenteditable]")
+      )
+        return;
+      if (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        setFind(true);
+      }
+    }
+    window.addEventListener("keydown", searchKeys);
+    return () => window.removeEventListener("keydown", searchKeys);
+  }, []);
   const ponds = useMemo(() => board.ponds.filter((p) => p.site === site), [board, site]);
   const pick = useCallback(
     (code: string) => {
@@ -90,6 +118,8 @@ export function Overview() {
     if (!p) return;
     select(p.site, p.code);
     setNeedle("");
+    if (view === "list") setView("map");
+    locate((value) => value + 1);
     setFind(false);
     if (matchMedia("(max-width:960px)").matches) setPhoneDetail(true);
   }
@@ -98,90 +128,123 @@ export function Overview() {
     name: k === "attention" ? "待追蹤" : statusNames[k],
     n: ponds.filter((p) => (k === "attention" ? p.attention : p.status === k)).length,
   }));
-  const caption = (
-    <>
-      <span>
-        <MapPin size={14} /> {ponds.length} 個池位{" "}
-        <span className="plan-name"> ·{site === "annan" ? "安南平面配置" : "花蓮池區配置"}</span>
-      </span>
-      <button
-        className="inline-link"
-        type="button"
-        onClick={() => panel.current?.scrollIntoView({ block: "start", behavior: "auto" })}
-      >
-        已選 {selected.code} <ArrowRight size={14} />
-      </button>
-    </>
-  );
+  const viewSwitch = <Segments name="場域檢視" value={view} items={views} choose={setView} />;
   return (
     <>
-      <div className="page-head overview-head">
-        <div className="row wrap">
-          <h1>
-            <button className="choose-site" type="button" onClick={() => setSwitching(true)}>
-              {sites[site]} <ChevronDown size={21} />
-            </button>
-          </h1>
-          <span className="sync-time">
-            <Clock3 size={14} /> {shortDate(board.now)}　{formatTime(board.now).slice(-5)} 更新
-          </span>
-        </div>
-        <div className="actions">
-          <Button
-            className="lookup"
-            aria-label="場域回看"
-            onClick={() => void navigate({ to: "/history" })}
+      <div className="field-workspace">
+        <section
+          className={"field-canvas" + (view === "list" ? " list-mode" : "")}
+          aria-label="場域工作區"
+        >
+          <svg
+            className="field-waves"
+            aria-hidden="true"
+            viewBox="0 0 1000 1000"
+            preserveAspectRatio="none"
           >
-            <History size={16} />
-            場域回看
-          </Button>
-          <Button aria-label="查找池缸" className="lookup" onClick={() => setFind(true)}>
-            <Search size={16} />
-            查找池缸
-          </Button>
-          {writable(user, site) && (
-            <Button aria-label="批次巡池" className="lookup" onClick={() => showRounds(true)}>
-              <ClipboardCheck size={16} />
-              批次巡池
-            </Button>
-          )}
-          {writable(user, site) && (
-            <Button variant="primary" onClick={() => edit({ pond: selected })}>
-              <Plus size={18} />
-              新增紀錄
-            </Button>
-          )}
-        </div>
-      </div>
-      <div className="overview-grid">
-        <section className="panel overview-primary">
-          <div className="plan-head">
-            <Segments name="場域檢視" value={view} items={views} choose={setView} />
-            <div className="legend">
-              {counts.map(({ key, name, n }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={view === "list" && status === key}
-                  onClick={() => {
-                    setStatus(status === key && view === "list" ? "" : key);
-                    setView("list");
-                    setFilter("");
-                  }}
-                >
-                  <i className={key} />
-                  {name}
-                  <strong>{n}</strong>
-                </button>
+            <defs>
+              <path id="contour" d="M-110 585C100 500 17 776 228 812S608 775 771 1065" />
+            </defs>
+            {Array.from({ length: 18 }, (_, i) => (
+              <use
+                key={i}
+                href="#contour"
+                transform={"translate(" + -i * 7 + " " + (35 + i * 10) + ")"}
+              />
+            ))}
+            <g transform="translate(1100 1030) rotate(180)">
+              {Array.from({ length: 14 }, (_, i) => (
+                <use
+                  key={i}
+                  href="#contour"
+                  transform={"translate(" + -i * 8 + " " + (65 + i * 11) + ")"}
+                />
               ))}
+            </g>
+          </svg>
+          <div className="field-head">
+            <div className="field-title">
+              <h1>
+                <button className="choose-site" type="button" onClick={() => setSwitching(true)}>
+                  {sites[site]} <ChevronDown size={20} />
+                </button>
+              </h1>
+              <span className="sync-time">
+                {ponds.length} 個池位 <i /> {shortDate(board.now)} {formatTime(board.now).slice(-5)}{" "}
+                更新
+              </span>
+            </div>
+            <div className="field-actions">
+              <Button
+                variant="ghost"
+                className="lookup"
+                aria-label="查找池缸"
+                title="查找池缸 ( / )"
+                onClick={() => setFind(true)}
+              >
+                <Search size={20} />
+              </Button>
+              <Button
+                variant="ghost"
+                className="lookup"
+                aria-label="場域回看"
+                title="場域回看"
+                onClick={() => void navigate({ to: "/history" })}
+              >
+                <History size={20} />
+              </Button>
+              {writable(user, site) && (
+                <Button
+                  className="rounds-action"
+                  aria-label="批次巡池"
+                  onClick={() => showRounds(true)}
+                >
+                  <ClipboardCheck size={17} />
+                  <span>批次巡池</span>
+                </Button>
+              )}
+              {writable(user, site) && (
+                <Button
+                  className="entry-action"
+                  variant="primary"
+                  onClick={() => edit({ pond: selected })}
+                >
+                  <Plus size={18} />
+                  新增紀錄
+                </Button>
+              )}
             </div>
           </div>
-          {view === "map" ? (
-            <MapFrame key={site} ponds={ponds} pick={pick}>
-              {caption}
+          <div className="legend">
+            {counts.map(({ key, name, n }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === "list" && status === key}
+                onClick={() => {
+                  setStatus(status === key && view === "list" ? "" : key);
+                  setView("list");
+                  setFilter("");
+                }}
+              >
+                <i className={key} />
+                {name}
+                <strong>{n}</strong>
+              </button>
+            ))}
+          </div>
+          {view !== "list" ? (
+            <MapFrame
+              request={request}
+              key={site + view}
+              relief={view === "map"}
+              ponds={ponds}
+              pick={pick}
+            >
+              {viewSwitch}
             </MapFrame>
           ) : (
-            <>
+            <div className="atlas-list">
               <div className="table-search">
                 <SearchBox
                   value={filter}
@@ -203,25 +266,25 @@ export function Overview() {
                     清除篩選
                   </Button>
                 )}
+                {viewSwitch}
               </div>
               <PondList ponds={list} pick={pick} />
-              <div className="plan-footer">{caption}</div>
-            </>
+            </div>
+          )}
+          {pending.length > 0 && (
+            <button
+              className="inbound-note"
+              type="button"
+              onClick={() => void navigate({ to: "/transfers" })}
+            >
+              <AlertCircle size={17} />有 {pending.length} 筆跨場送達待簽收 <ArrowRight size={15} />
+            </button>
           )}
         </section>
-        <div className="desktop-detail" ref={panel}>
+        <div className="field-detail" data-scroll-restoration-id="current-pond">
           <PondPanel />
         </div>
-
-        {pending.length > 0 && (
-          <button
-            className="inbound-note"
-            type="button"
-            onClick={() => void navigate({ to: "/transfers" })}
-          >
-            <AlertCircle size={17} />有 {pending.length} 筆跨場送達待簽收 <ArrowRight size={15} />
-          </button>
-        )}
+        <PondPeek expand={() => setPhoneDetail(true)} />
       </div>
       <Suspense fallback={null}>
         {rounds && (

@@ -17,7 +17,10 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.H
 	api := http.NewServeMux()
 	Register(api, db, demo)
 	router.Handle("/api/", access.Require(auth, compressJSON(api)))
-	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
+	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte("ok\n"))
+	})
 	if web != "" {
 		root := http.Dir(web)
 		files := http.FileServer(root)
@@ -31,6 +34,10 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.H
 			if strings.HasSuffix(name, ".gz") {
 				http.NotFound(w, r)
 				return
+			}
+			// Some local installations lack a .webmanifest MIME association.
+			if name == "/manifest.webmanifest" {
+				w.Header().Set("Content-Type", "application/manifest+json")
 			}
 			asset := strings.HasPrefix(name, "/assets/")
 			if asset {

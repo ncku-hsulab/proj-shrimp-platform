@@ -10,6 +10,7 @@ export type EditRequest = {
   event?: Event;
   shipment?: Shipment;
   send?: boolean;
+  feedDay?: string;
 };
 export type AppContext = Services & {
   user: Session;

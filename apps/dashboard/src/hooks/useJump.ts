@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { defaultSnapshot, localSecond } from "@/lib/time";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { Site, EventFilter } from "@/api/client";
@@ -7,6 +8,7 @@ import type { Pond } from "@/api/types";
 export function useJump() {
   const { select } = useApp();
   const navigate = useNavigate();
+  const [, setSnapshot] = useWorkspaceState("snapshotTime", defaultSnapshot);
   const [, setBatch] = useWorkspaceState("focusBatch", "");
   const [, setSearch] = useWorkspaceState("batchSearch", "");
   const [, setStage] = useWorkspaceState<"all" | "cross">("batchList", "all");
@@ -17,6 +19,11 @@ export function useJump() {
   const [, setCycle] = useWorkspaceState("reportCycle", "");
   const [, setView] = useWorkspaceState<"list" | "map">("overviewView", "map");
   return {
+    snapshot: (pond: Pond, at: string) => {
+      select(pond.site, pond.code);
+      setSnapshot(localSecond(new Date(at)));
+      void navigate({ to: "/history" });
+    },
     batch: (id: string) => {
       setSearch("");
       setStage("all");

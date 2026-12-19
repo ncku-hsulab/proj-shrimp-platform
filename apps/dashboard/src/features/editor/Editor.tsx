@@ -23,7 +23,9 @@ import { useApp, type EditRequest, type EditorKind } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { sites, statusNames, writable } from "@/lib/farm";
 import { localInput } from "@/lib/time";
+import { isZeroReceipt } from "@/features/exchange/shipment";
 import { newDraft, serialize, type Draft } from "./draft";
+import { FeedTime } from "./FeedTime";
 import { OperationFields } from "./OperationFields";
 import "./editor.css";
 
@@ -56,7 +58,7 @@ export default function Editor({ request, close }: Props) {
   const [kind, setKind] = useState(request.kind);
   const [pond, setPond] = useState(request.pond);
   const { board, user } = useApp();
-  const changeable = !request.event && !request.shipment;
+  const changeable = !request.event && !request.shipment && !request.feedDay;
   const title = kind ? (request.event ? "更正 · " : "") + operations[kind].name : "新增紀錄";
   const description = request.shipment
     ? sites[request.shipment.target]
@@ -152,7 +154,7 @@ function slotFor(req: EditRequest, kind: EditorKind) {
     req.shipment ? "" : req.pond.code,
     kind,
     req.send ? "send" : "",
-    req.event?.id ?? req.shipment?.id ?? "",
+    req.event?.id ?? req.shipment?.id ?? req.feedDay ?? "",
   ].join("/");
 }
 function RecordForm({
@@ -226,7 +228,7 @@ function RecordForm({
   );
   const periodChanged = kind !== "receive" && current?.cycleId !== draft.entry.cycleId;
   const hasDestinations =
-    (kind === "receive" && draft.values.received !== "0") ||
+    (kind === "receive" && !isZeroReceipt(draft.values.received)) ||
     (kind === "move" && !["loss", "send"].includes(draft.values.reason));
   const updatedDestinations = hasDestinations
     ? draft.destinations.filter(
@@ -240,14 +242,14 @@ function RecordForm({
     (current?.version !== draft.entry.version && kind !== "receive") ||
     updatedDestinations.length > 0;
   function review() {
-    if (!current || periodChanged) return;
+    if ((!current && kind !== "receive") || periodChanged) return;
     const latest = {
       ...draft,
-      entry: { ...draft.entry, version: current.version, id: crypto.randomUUID() },
+      entry: { ...draft.entry, version: current?.version ?? 0, id: crypto.randomUUID() },
       destinations: draft.destinations.map((d) => ({
         ...d,
         version:
-          board.ponds.find((p) => p.site === current.site && p.code === d.pond)?.version ?? 0,
+          board.ponds.find((p) => p.site === draft.entry.site && p.code === d.pond)?.version ?? 0,
       })),
     };
     setInitial(latest);
@@ -270,21 +272,30 @@ function RecordForm({
       <fieldset disabled={busy} className="form-grid editor-fields">
         {restored && (
           <div className="hint split span">
-            已恢復此池草稿
+            {kind === "receive" ? "已恢復這張交接單的草稿" : "已恢復此池草稿"}
             <button className="inline-link" type="button" onClick={reset}>
               清空重填
             </button>
           </div>
         )}
-        <Field label="實際發生時間（台北）" className="span" required>
-          <input
-            type="datetime-local"
-            required
+        {request.feedDay ? (
+          <FeedTime
+            day={request.feedDay}
             value={draft.when}
-            max={localInput()}
-            onChange={(e) => change("when", e.target.value)}
+            allowOvernight={request.pond.site === "annan"}
+            change={(v) => change("when", v)}
           />
-        </Field>
+        ) : (
+          <Field label="實際發生時間（台北）" className="span" required>
+            <input
+              type="datetime-local"
+              required
+              value={draft.when}
+              max={localInput()}
+              onChange={(e) => change("when", e.target.value)}
+            />
+          </Field>
+        )}
         <OperationFields
           draft={draft}
           kind={kind}

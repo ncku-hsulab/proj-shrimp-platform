@@ -1,20 +1,11 @@
 import { lazy, Suspense, useState } from "react";
+import { latestReadings } from "@/lib/water";
 import { growthSeries } from "@/lib/growth";
+import { QuickActions } from "./QuickActions";
 import { QrCode } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import {
-  ArrowUpRight,
-  ChevronRight,
-  Droplets,
-  Scale,
-  Utensils,
-  Plus,
-  NotebookPen,
-  MoveRight,
-  ArrowLeftRight,
-  Activity,
-} from "lucide-react";
+import { ArrowUpRight, ChevronRight, Plus, MoveRight, Activity } from "lucide-react";
 import { Button, Trend } from "@ui";
 import { useApp, type EditorKind } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -26,12 +17,6 @@ import { Problem, Empty } from "@/components/States";
 import { EventLine } from "@/features/ledger/EventLine";
 
 const PondLabel = lazy(() => import("./PondLabel"));
-const shortcuts = [
-  ["water", "測水質", Droplets],
-  ["feed", "投餵", Utensils],
-  ["sample", "秤重", Scale],
-  ["journal", "寫池誌", NotebookPen],
-] as const;
 const chartChoices = [
   { label: "均重", value: "weight" },
   { label: "水溫", value: "temp" },
@@ -49,6 +34,10 @@ export function PondPanel() {
   const active = p.status === "active",
     open = active || p.status === "holding";
   const action = (kind?: EditorKind) => edit({ pond: p, kind });
+  const water = latestReadings(
+    data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),
+  );
+  const mixedTimes = water.some((v) => v.at && v.at !== p.waterAt);
   const metric = data?.metrics;
   const readings =
     chart === "weight"
@@ -63,7 +52,7 @@ export function PondPanel() {
   const recent = readings?.findLast((v) => v.value !== null);
   const latestName = chartChoices.find((x) => x.value === chart)?.label;
   return (
-    <aside className="panel pond-panel" aria-label="池缸詳情">
+    <aside className="pond-panel" aria-label="池缸詳情">
       <Suspense fallback={null}>{label && <PondLabel close={() => show(false)} />}</Suspense>
       <div className="pond-id">
         <div className="split">
@@ -130,24 +119,7 @@ export function PondPanel() {
               )}
               {balance(p) === 0 && <div className="fine">帳面尾數已歸零，核對後可清池。</div>}
             </div>
-            {allowed && (
-              <div className="shortcuts">
-                {shortcuts
-                  .filter(([kind]) => active || kind === "water")
-                  .map(([kind, name, Icon]) => (
-                    <button type="button" key={kind} onClick={() => action(kind)}>
-                      <Icon size={19} />
-                      {name}
-                    </button>
-                  ))}
-                {!active && (
-                  <button type="button" onClick={() => action("lifecycle")}>
-                    <ArrowLeftRight size={19} />
-                    池況管理
-                  </button>
-                )}
-              </div>
-            )}
+            <QuickActions />
           </>
         )}
       </div>
@@ -159,29 +131,17 @@ export function PondPanel() {
               <span className="fine">{p.waterAt ? formatTime(p.waterAt) : "尚未量測"}</span>
             </div>
             <div className="readings">
-              <div>
-                <span>
-                  水溫 <small>°C</small>
-                </span>
-                <strong>{fmt(p.water?.temperature)}</strong>
-              </div>
-              <div>
-                <span>
-                  溶氧 <small>mg/L</small>
-                </span>
-                <strong>{fmt(p.water?.oxygen)}</strong>
-              </div>
-              <div>
-                <span>
-                  酸鹼值 <small>pH</small>
-                </span>
-                <strong>
-                  {p.water?.phMin !== undefined && p.water?.phMax !== undefined
-                    ? p.water.phMin + "–" + p.water.phMax
-                    : fmt(p.water?.ph)}
-                </strong>
-              </div>
+              {water.map((v) => (
+                <div key={v.name}>
+                  <span>
+                    {v.name} <small>{v.unit}</small>
+                  </span>
+                  <strong className={v.value.length > 6 ? "range" : undefined}>{v.value}</strong>
+                  {mixedTimes && <small>{v.at ? formatTime(v.at) : "未量測"}</small>}
+                </div>
+              ))}
             </div>
+            {p.water?.color && <p className="fine last-color">水色 · {p.water.color}</p>}
           </div>
           <div className="pond-section trend-section">
             <div className="split">
@@ -204,7 +164,8 @@ export function PondPanel() {
                       )}
                     </div>
                     <Trend
-                      height={139}
+                      height={156}
+                      decimals={chart === "weight" ? 3 : 2}
                       unit={unit}
                       label={p.code + " " + latestName + "變化"}
                       series={

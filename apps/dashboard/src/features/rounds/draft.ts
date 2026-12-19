@@ -38,7 +38,7 @@ export const groups: Record<Pond["site"], Cell[][]> = {
 };
 export const feedCells: Cell[] = ["code", "offered", "stopped"];
 type Values = Partial<Record<Cell, string>>;
-export type DraftRow = { entry: Entry; values: Values };
+export type DraftRow = { entry: Entry; values: Values; sampleAt?: string };
 export type Draft = { when: string; kind: Water["kind"]; rows: Record<string, DraftRow> };
 
 export function eligible(p: Pond, mode: Mode) {
@@ -62,7 +62,9 @@ export function editCell(draft: Draft, pond: Pond, key: Cell, value: string): Dr
   if (!value.trim()) delete values[key];
   if (!Object.keys(values).length) return removeRow(draft, pond.code);
   const entry = row?.entry ?? makeEntry(pond, timestamp(draft.when));
-  return { ...draft, rows: { ...draft.rows, [pond.code]: { entry, values } } };
+  const next: DraftRow = { entry, values };
+  if (key !== "code" && row?.sampleAt) next.sampleAt = row.sampleAt;
+  return { ...draft, rows: { ...draft.rows, [pond.code]: next } };
 }
 
 export function lockedReason(row: DraftRow, pond: Pond | undefined, mode: Mode) {
@@ -135,10 +137,10 @@ function parseWater(entry: Entry, values: Values, kind: Water["kind"]): Parsed {
   return { item: { entry, water } };
 }
 
-export function describeRow(values: Values): string {
+export function describeRow(values: Partial<Record<Cell, string | number>>): string {
   return (Object.keys(labels) as Cell[])
     .flatMap((key) => {
-      const text = values[key]?.trim();
+      const text = values[key]?.toString().trim();
       if (!text) return [];
       const [label, unit] = labels[key];
       return [key === "stopped" ? "本日停餌" : label + " " + text + (unit ? " " + unit : "")];
@@ -153,6 +155,7 @@ export function reviewRound(
   mode: Mode,
   draft: Draft,
   now = localInput(),
+  dailyEntries?: ReadonlySet<string>,
 ) {
   const at = timestamp(draft.when);
   const instant = new Date(at);
@@ -171,13 +174,16 @@ export function reviewRound(
     const code = row.entry.pond;
     const pond = ponds.get(code);
     const lock = lockedReason(row, pond, mode);
+    const duplicate =
+      mode === "feed" &&
+      !!pond &&
+      (dailyEntries?.has(code) || reported(pond, draft.when, board.now));
     const entry = { ...row.entry, at };
     let result: Parsed;
     if (lock) result = { error: lock };
     else if (pond?.openedAt && instant.getTime() < Date.parse(pond.openedAt))
       result = { error: "本次巡池早於本期開養時間" };
-    else if (mode === "feed" && pond && reported(pond, draft.when, board.now))
-      result = { error: "本日已登記，請到單池紀錄更正" };
+    else if (duplicate) result = { error: "本日已登記，請到單池紀錄更正" };
     else
       result =
         mode === "water" ? parseWater(entry, row.values, draft.kind) : parseFeed(entry, row.values);
@@ -185,7 +191,7 @@ export function reviewRound(
       code,
       summary: describeRow(row.values),
       problem: "error" in result ? result : undefined,
-      locked: !!lock,
+      locked: !!lock || duplicate,
     });
     if ("item" in result) items.push(result.item);
   }

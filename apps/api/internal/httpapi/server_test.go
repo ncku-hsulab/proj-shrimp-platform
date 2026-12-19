@@ -174,7 +174,7 @@ func TestDemoLoopbackAndSPARouting(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(web, "assets"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for name, contents := range map[string]string{"_shell.html": "<html>app</html>", "assets/app-123.js": "export default true"} {
+	for name, contents := range map[string]string{"_shell.html": "<html>app</html>", "manifest.webmanifest": "{}", "assets/app-123.js": "export default true"} {
 		if err := os.WriteFile(filepath.Join(web, name), []byte(contents), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -189,6 +189,10 @@ func TestDemoLoopbackAndSPARouting(t *testing.T) {
 		if !strings.Contains(r.Body.String(), "<html>") || r.Header().Get("Cache-Control") != "no-cache" {
 			t.Fatalf("shell path %s", path)
 		}
+	}
+	manifest := s.request("", "GET", "/manifest.webmanifest", nil, 200)
+	if manifest.Header().Get("Content-Type") != "application/manifest+json" || manifest.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatal("the install manifest must be served as a revalidated application manifest")
 	}
 	js := s.request("", "GET", "/assets/app-123.js", nil, 200)
 	if !strings.Contains(js.Header().Get("Cache-Control"), "immutable") {

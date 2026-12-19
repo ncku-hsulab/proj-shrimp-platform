@@ -312,3 +312,88 @@
     grid-row: 1;
   }
 }
+
+.rounds-existing,
+.rounds-adopt,
+.rounds-source {
+  display: block;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  min-height: 24px;
+  padding: 4px 0;
+}
+.rounds-source {
+  color: var(--muted);
+  font-weight: 500;
+}
+.rounds-existing:hover,
+.rounds-adopt:hover,
+.rounds-recheck > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rounds-check-status .inline-link {
+  margin-left: 8px;
+}
+.rounds-table tr.rounds-expanded > td {
+  padding: 0 8px 8px;
+  white-space: normal;
+  grid-column: 1 / -1;
+}
+.rounds-originals {
+  max-height: 200px;
+  overflow: auto;
+  padding: 3px 10px;
+  border-inline-start: 2px solid var(--line);
+  background: var(--tint);
+  color: var(--muted);
+  font-size: 13px;
+}
+.rounds-originals > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.rounds-originals > div + div {
+  border-top: 1px solid var(--line);
+}
+.rounds-originals time {
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+.rounds-originals > div > span {
+  flex: 1 1 205px;
+  overflow-wrap: anywhere;
+}
+.rounds-originals button {
+  min-height: 32px;
+}
+.rounds-recheck > summary {
+  cursor: pointer;
+  padding-block: 5px;
+  font-size: 13px;
+  color: var(--brand);
+}
+.rounds-confirm {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 34px;
+}
+@media (max-width: 600px) {
+  .rounds-existing,
+  .rounds-adopt,
+  .rounds-originals button {
+    min-height: 36px;
+  }
+  .rounds-originals > div {
+    gap: 0;
+  }
+}

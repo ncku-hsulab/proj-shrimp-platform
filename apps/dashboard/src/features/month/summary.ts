@@ -1,5 +1,5 @@
 import type { Board, MonthReport, MonthRow } from "@/api/types";
-import { norm, sites } from "@/lib/farm";
+import { norm, sexNames, sites } from "@/lib/farm";
 import type { Cell } from "@/lib/download";
 
 export const statuses = { active: "養殖中", holding: "蓄養中", closed: "已封存" };
@@ -38,6 +38,12 @@ export function names(row: MonthRow, batches: Map<string, string>) {
   return row.batchIds.map((id) => batches.get(id) ?? id).join("、");
 }
 
+export function sampleBatch(row: MonthRow, batches: Map<string, string>) {
+  if (!row.latestSample) return undefined;
+  const id = row.latestSample.batchId;
+  return id ? (batches.get(id) ?? id) : "整池";
+}
+
 export function matches(
   row: MonthRow,
   site: MonthReport["site"],
@@ -55,6 +61,43 @@ export function matches(
     norm(row.zone).includes(q) ||
     norm(names(row, batches)).includes(q)
   );
+}
+
+const basisHeaders = [
+  "FCR 前月末次秤重日",
+  "FCR 前月均重 g/尾",
+  "FCR 前月推估日",
+  "FCR 前月推估尾數",
+  "FCR 前月生物量 g",
+  "FCR 本月末次秤重日",
+  "FCR 本月均重 g/尾",
+  "FCR 本月推估日",
+  "FCR 本月推估尾數",
+  "FCR 本月生物量 g",
+  "FCR 區間推估增重 g",
+  "FCR 區間已知實投 g",
+  "FCR 完整日數",
+  "FCR 缺漏日數",
+];
+
+function basisValues(r: MonthRow): Cell[] {
+  return [
+    r.fcrBasis?.previous.lastWeightDate,
+    r.fcrBasis?.previous.meanWeightG,
+    r.fcrBasis?.previous.estimateDate,
+    r.fcrBasis?.previous.estimatedCount,
+    r.fcrBasis?.previous.biomassG,
+    r.fcrBasis?.current.lastWeightDate,
+    r.fcrBasis?.current.meanWeightG,
+    r.fcrBasis?.current.estimateDate,
+    r.fcrBasis?.current.estimatedCount,
+    r.fcrBasis?.current.biomassG,
+    r.fcrBasis?.gainG,
+    r.fcrBasis?.offeredG,
+    // The API can return one usable month before a feed interval exists.
+    r.fcrStart && r.fcrEnd ? r.fcrBasis?.completeDays : undefined,
+    r.fcrStart && r.fcrEnd ? r.fcrBasis?.incompleteDays : undefined,
+  ];
 }
 
 // Each row carries its own keys and cutoff. Repeated pond codes are separate
@@ -110,6 +153,11 @@ export function monthCsv(
       "FCR 迄日（含）",
       "FCR 缺日",
       "FCR 說明",
+      "最近均重秤重日",
+      "最近均重批次 ID",
+      "最近均重批次",
+      "最近均重性別",
+      ...basisHeaders,
     ],
     ...report.rows.map((r) => [
       demo,
@@ -156,12 +204,20 @@ export function monthCsv(
       r.fcrEnd,
       r.fcrMissingDays,
       r.fcrReason,
+      r.latestSample?.date,
+      r.latestSample?.batchId,
+      sampleBatch(r, batches),
+      r.latestSample && sexNames[r.latestSample.sex],
+      ...basisValues(r),
     ]),
   ];
 }
 
 export function monthJson(report: MonthReport, demo: boolean, batches: Map<string, string>) {
   const ids = new Set(report.rows.flatMap((row) => row.batchIds));
+  for (const row of report.rows) {
+    if (row.latestSample?.batchId) ids.add(row.latestSample.batchId);
+  }
   return {
     ...report,
     demo,
@@ -206,6 +262,43 @@ export function monthSheets(report: MonthReport, demo: boolean, batches: Map<str
           row.missingOffers,
           row.feedReason,
           row.cycle.id,
+        ]),
+      ],
+    });
+  }
+  if (report.rows.some((r) => r.fcrBasis)) {
+    sheets.push({
+      name: "FCR 核對",
+      rows: [
+        [
+          "示範資料",
+          "場別",
+          "月份",
+          "池號",
+          "池期 ID",
+          "開養時間",
+          "FCR",
+          "FCR 說明",
+          "FCR 起日（不含）",
+          "FCR 迄日（含）",
+          ...basisHeaders,
+          "資料截至（台北）",
+          "版本",
+        ],
+        ...report.rows.map((r) => [
+          demo,
+          sites[report.site],
+          report.month,
+          r.pond,
+          r.cycle.id,
+          r.cycle.openedAt,
+          r.fcr,
+          r.fcrReason,
+          r.fcrStart,
+          r.fcrEnd,
+          ...basisValues(r),
+          report.asOf,
+          report.revision,
         ]),
       ],
     });

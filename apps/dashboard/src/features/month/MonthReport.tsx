@@ -1,3 +1,4 @@
+import { ExportTools } from "@/components/ExportTools";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileJson } from "lucide-react";
@@ -56,7 +57,7 @@ export function MonthReport() {
   }
   return (
     <>
-      <div className="page-head month-page-head">
+      <div className="page-head compact-heading export-heading">
         <div>
           <h1>全場月結</h1>
           <p>
@@ -64,7 +65,7 @@ export function MonthReport() {
             {report && " · 資料截至 " + report.asOf.slice(0, 16).replace("T", " ") + "（台北）"}
           </p>
         </div>
-        <div className="actions month-exports">
+        <ExportTools>
           <Button
             disabled={!report}
             onClick={() => {
@@ -89,7 +90,7 @@ export function MonthReport() {
             <Download size={16} />
             全場 CSV
           </Button>
-        </div>
+        </ExportTools>
       </div>
       <div className="stack">
         <section className="panel toolbar inset month-toolbar">

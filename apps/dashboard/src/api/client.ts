@@ -50,11 +50,17 @@ function message(status: number, error?: ErrorModel) {
   }
   return error?.detail ?? "請確認欄位與目前池況";
 }
-async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>) {
+async function receive<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  signal: AbortSignal,
+) {
   let result;
   try {
     result = await call;
+    signal.throwIfAborted();
   } catch (error) {
+    if (error instanceof ApiError) throw error;
+    signal.throwIfAborted();
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "無法連線，請檢查網路後重試。尚未確認寫入結果。");
   }
@@ -73,14 +79,41 @@ export function createApi({
 }: { baseUrl?: string; fetch?: typeof globalThis.fetch } = {}) {
   const client = createClient<paths>({ baseUrl, fetch });
   let token = "";
+  let scope = new AbortController();
+  let unauthorized: ((checkingSession: boolean) => void) | undefined;
+
+  // The scope outlives an individual page but never crosses a login boundary.
+  function setToken(value: string) {
+    const previous = scope;
+    scope = new AbortController();
+    token = value.trim();
+    previous.abort();
+  }
+  function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>) {
+    return receive(call, scope.signal);
+  }
   client.use({
     onRequest({ request }) {
       if (token) request.headers.set("Authorization", "Bearer " + token);
+      const signal = AbortSignal.any([request.signal, scope.signal]);
+      signal.throwIfAborted();
+      return new Request(request, { signal });
+    },
+    onResponse({ request, response, schemaPath }) {
+      // An expired response from a previous login must never log out a new user.
+      request.signal.throwIfAborted();
+      if (response.status === 401) {
+        setToken("");
+        unauthorized?.(schemaPath === "/api/v1/session");
+        throw new ApiError(401, message(401));
+      }
     },
   });
   return {
-    setToken(value: string) {
-      token = value.trim();
+    setToken,
+    signal: () => scope.signal,
+    onUnauthorized(handler: (checkingSession: boolean) => void) {
+      unauthorized = handler;
     },
     session: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/session", { signal })),
     month: (site: Site, month: string, signal?: AbortSignal) =>
@@ -121,6 +154,13 @@ export function createApi({
     history: (site: Site, at: string, signal?: AbortSignal) =>
       unwrap(
         client.GET("/api/v1/history/{site}", { params: { path: { site }, query: { at } }, signal }),
+      ),
+    roundReferences: (site: Site, date: string, signal?: AbortSignal) =>
+      unwrap(
+        client.GET("/api/v1/rounds/{site}", {
+          params: { path: { site }, query: { date } },
+          signal,
+        }),
       ),
     rounds: (items: RoundItem[]) => unwrap(client.POST("/api/v1/rounds", { body: { items } })),
     photos: (id: string, signal?: AbortSignal) =>

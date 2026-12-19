@@ -107,13 +107,14 @@ func (s *Store) History(ctx context.Context, site, at string) (Snapshot, error) 
 // receipt, ends transit at its effective time without leaking arrival details.
 func historyPending(tx *sql.Tx, site, cutoff string) ([]Shipment, error) {
 	pending := []Shipment{}
-	err := each(tx, `SELECT s.id,s.source,s.pond,s.target,s.batch_id,s.sex,s.at,s.sent,s.basis,s.sender,s.note
+	err := each(tx, `SELECT s.id,s.source,s.pond,s.target,s.batch_id,s.sex,s.at,s.sent,s.basis,s.sender,s.note,
+		COALESCE(json_extract(e.payload,'$.move.stage'),'')
 		FROM shipments s JOIN events e ON e.id=s.id
 		WHERE (s.source=?1 OR s.target=?1) AND s.at<=?2 AND (s.arrived_at='' OR s.arrived_at>?2)
 		ORDER BY s.at,e.seq`, func(r *sql.Rows) error {
 		var x Shipment
 		if err := r.Scan(&x.ID, &x.Source, &x.Pond, &x.Target, &x.BatchID, &x.Sex, &x.At,
-			&x.Sent, &x.Basis, &x.Sender, &x.Note); err != nil {
+			&x.Sent, &x.Basis, &x.Sender, &x.Note, &x.SentStage); err != nil {
 			return err
 		}
 		pending = append(pending, x)

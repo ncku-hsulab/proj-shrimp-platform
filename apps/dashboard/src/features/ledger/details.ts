@@ -116,6 +116,7 @@ export function details(event: Event) {
   }
   if (receive) {
     append("實收", receive.received, " 尾");
+    append("到池階段", receive.receivedStage);
     append("依據", bases[receive.basis]);
     append("差額說明", receive.explanation);
   }

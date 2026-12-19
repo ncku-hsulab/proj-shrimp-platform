@@ -21,6 +21,7 @@ const closed: MonthRow = {
   retired: 0,
   harvested: 100,
   closingCount: 0,
+  activeDates: Array.from({ length: 21 }, (_, i) => "2028-02-" + String(i + 1).padStart(2, "0")),
   activeDays: 21,
   feedDays: 21,
   stoppedDays: 3,
@@ -46,6 +47,7 @@ const current: MonthRow = {
   closingCount: 80,
   movedOut: 0,
   harvested: 0,
+  activeDates: Array.from({ length: 9 }, (_, i) => "2028-02-" + String(i + 21)),
   activeDays: 9,
   feedDays: 1,
   stoppedDays: 1,
@@ -126,5 +128,95 @@ describe("全場月結", () => {
     expect(sheets[1].rows[1][0]).toBe(true);
     expect(sheets[1].rows[1].at(-1)).toBe("new");
     expect(monthSheets({ ...report, rows: [closed] }, false, labels)).toHaveLength(1);
+  });
+  it("最近樣本與 FCR 全池估值分欄，保留原始推估日、缺漏與實投零", () => {
+    const r: MonthRow = {
+      ...current,
+      latestWeightG: 11,
+      latestSample: { date: "2028-02-29", batchId: "a", sex: "female" },
+      offeredG: 48,
+      fcr: 0,
+      fcrReason: undefined,
+      fcrStart: "2028-01-31",
+      fcrEnd: "2028-02-27",
+      fcrMissingDays: 2,
+      fcrBasis: {
+        previous: {
+          lastWeightDate: "2028-01-31",
+          meanWeightG: 6,
+          estimateDate: "2028-01-15",
+          estimatedCount: 80,
+          biomassG: 480,
+        },
+        current: {
+          lastWeightDate: "2028-02-27",
+          meanWeightG: 8,
+          estimateDate: "2028-01-15",
+          estimatedCount: 80,
+          biomassG: 640,
+        },
+        gainG: 160,
+        offeredG: 0,
+        completeDays: 25,
+        incompleteDays: 2,
+      },
+    };
+    const input = { ...report, rows: [r] };
+    const [header, row] = monthCsv(input, false, labels);
+    expect(row).toHaveLength(header.length);
+    expect(Object.fromEntries(header.map((k, i) => [String(k), row[i]]))).toMatchObject({
+      "最近均重 g/尾": 11,
+      "最近均重批次 ID": "a",
+      最近均重批次: "=測試來源",
+      最近均重性別: "母",
+      最近均重秤重日: "2028-02-29",
+      "已知實投 g": 48,
+      FCR: 0,
+      "FCR 前月末次秤重日": "2028-01-31",
+      "FCR 前月均重 g/尾": 6,
+      "FCR 前月生物量 g": 480,
+      "FCR 本月末次秤重日": "2028-02-27",
+      "FCR 本月均重 g/尾": 8,
+      "FCR 本月生物量 g": 640,
+      "FCR 本月推估日": "2028-01-15",
+      "FCR 本月推估尾數": 80,
+      "FCR 區間推估增重 g": 160,
+      "FCR 區間已知實投 g": 0,
+      "FCR 完整日數": 25,
+      "FCR 缺漏日數": 2,
+    });
+    const sheets = monthSheets(input, false, labels);
+    expect(sheets[0].rows).toEqual([header, row]);
+    const focused = sheets.find((s) => s.name === "FCR 核對");
+    expect(focused?.rows).toHaveLength(2);
+    const [keys, values] = focused!.rows;
+    expect(values).toHaveLength(keys.length);
+    expect(values[keys.indexOf("池期 ID")]).toBe(r.cycle.id);
+    expect(values[keys.indexOf("FCR 區間已知實投 g")]).toBe(0);
+    expect(values[keys.indexOf("FCR 本月推估日")]).toBe("2028-01-15");
+    const json = monthJson(input, false, labels);
+    expect(json.rows[0].fcrBasis).toEqual(r.fcrBasis);
+    expect(json.batches.map((b) => b.id)).toEqual(["b", "a"]);
+  });
+  it("缺少秤重區間不填零日，整池樣本與未抽樣分開", () => {
+    const partial: MonthRow = {
+      ...closed,
+      latestSample: { date: "2028-02-03", sex: "mixed" },
+      fcrBasis: {
+        previous: {},
+        current: { lastWeightDate: "2028-02-03", meanWeightG: 12 },
+        completeDays: 0,
+        incompleteDays: 0,
+      },
+    };
+    const [header, row, none] = monthCsv({ ...report, rows: [partial, current] }, true, labels);
+    expect(row[header.indexOf("最近均重批次")]).toBe("整池");
+    expect(row[header.indexOf("最近均重性別")]).toBe("混養");
+    expect(row[header.indexOf("FCR 本月均重 g/尾")]).toBe(12);
+    expect(row[header.indexOf("FCR 前月均重 g/尾")]).toBeUndefined();
+    expect(row[header.indexOf("FCR 完整日數")]).toBeUndefined();
+    expect(row[header.indexOf("FCR 缺漏日數")]).toBeUndefined();
+    expect(none[header.indexOf("最近均重批次")]).toBeUndefined();
+    expect(none[header.indexOf("最近均重性別")]).toBeUndefined();
   });
 });
