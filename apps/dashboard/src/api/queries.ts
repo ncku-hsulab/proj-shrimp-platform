@@ -18,6 +18,12 @@ export function resources(api: Api) {
         retry: false,
         staleTime: 5 * 60_000,
       }),
+    logbook: (site: Site, month: string) =>
+      queryOptions({
+        queryKey: ["logbook", site, month],
+        queryFn: ({ signal }) => api.logbook(site, month, signal),
+        enabled: !!month,
+      }),
     month: (site: Site, month: string) =>
       queryOptions({
         queryKey: ["month", site, month],

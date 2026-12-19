@@ -7,6 +7,17 @@ import (
 	"math"
 )
 
+// The bucket is reusable as soon as the mother leaves. Subsequent work on
+// that spawn belongs in its original event history, not on the bucket's
+// physical timeline. N5 allocations are physical events at the LR tanks.
+// A closed, disabled or re-enabled pond has no open cycle, so keep lifecycle
+// events even when their cycle differs. cycle is a SQL column or placeholder.
+func pondActivity(cycle string) string {
+	return `e.replaced_by='' AND (t.cycle_id=` + cycle + ` OR e.kind='lifecycle')
+		AND NOT (e.kind='brood' AND e.pond=t.pond
+			AND json_extract(e.payload,'$.brood.action') IN ('recordEggs','hatch','end','distribute'))`
+}
+
 // Corrections do not become new measurements. Reuse the first sequence at
 // this instant, stopping if a correction changed the physical timestamp.
 // Only edited events traverse the immutable chain, via the unique id index.

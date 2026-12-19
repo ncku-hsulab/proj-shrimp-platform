@@ -87,6 +87,7 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	write(api, db, "brood", func(x *farm.BroodCommand) farm.Payload { return farm.Payload{Brood: x} })
 	write(api, db, "lab", func(x *farm.LabRecord) farm.Payload { return farm.Payload{Lab: x} })
 	registerEvidence(api, db)
+	registerLogbook(api, db)
 	return api
 }
 func observation(o farm.Observation) farm.Payload { return farm.Payload{Observation: &o} }

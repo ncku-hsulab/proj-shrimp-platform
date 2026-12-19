@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
@@ -472,4 +473,112 @@ test("從作業紀錄篩選後，新增會沿用指定的場別與池位", async
   await button(page, "新增紀錄").click();
   await expect(dialog(page).getByLabel("登記池缸")).toHaveValue("12A-1");
   await expect(dialog(page)).toContainText("花蓮場");
+});
+
+async function checkExcel(page: Page, sheets: string[]) {
+  const downloading = page.waitForEvent("download");
+  await button(page, "Excel").click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^示範_.*\.xlsx$/);
+  const files = unzipSync(await readFile(await download.path()));
+  const manifest = strFromU8(files["xl/workbook.xml"]!);
+  for (const name of sheets) expect(manifest).toContain('name="' + name + '"');
+  expect(strFromU8(files["xl/worksheets/sheet1.xml"]!)).toContain("示範資料");
+  await download.delete();
+}
+
+test("池期與全場月結提供可讀的分頁 Excel，保留示範註記", async ({ page }) => {
+  await page.goto("/reports");
+  await expect(heading(page, "養殖趨勢")).toBeVisible();
+  await checkExcel(page, ["池期摘要", "抽樣秤重", "每日投料", "水質紀錄"]);
+  await button(page, "全場月結").click();
+  await expect(heading(page, "全場月結")).toBeVisible();
+  await checkExcel(page, ["全場月結"]);
+});
+
+test("跨班接續備餌、登記入庫與領用，不能超領或自動算進池位實投", async ({ page }) => {
+  const before = await board(page);
+  await page.goto("/logbook");
+  await expect(page.locator("button.work-row").first()).toBeVisible();
+  await checkA11y(page);
+  await button(page, "新增場務").click();
+  const dlg = dialog(page);
+  const title = "夜間交班 E2E";
+  const row = page.locator("button.work-row").filter({ hasText: title });
+  await dlg.getByRole("combobox", { name: "類別" }).selectOption("preparation");
+  await dlg.getByLabel("主旨").fill(title);
+  await dlg.getByLabel("備餌批號").fill("L-E2E-" + Date.now());
+  await dlg.getByLabel("工作內容").fill("次班核對數量");
+  await close(page, "保留草稿");
+  await link(page, "場域總覽").click();
+  await link(page, "場務交班").click();
+  await button(page, "接續草稿").click();
+  await expect(dlg.getByLabel("主旨")).toHaveValue(title);
+  await close(page, "登記場務");
+  await expect(row).toContainText("餘 0 份");
+  const action = dlg.getByRole("combobox", { name: "接續作業" });
+  const qty = dlg.getByRole("spinbutton", { name: /數量/ });
+  const detail = dlg.getByLabel("回覆或核對結果");
+  await row.click();
+  await action.selectOption("store");
+  await qty.fill("12");
+  await detail.fill("次日核對在庫");
+  await checkA11y(page);
+  await close(page, "儲存回覆");
+  await expect(row).toContainText("餘 12 份");
+  await row.click();
+  await action.selectOption("issue");
+  await qty.fill("13");
+  await dlg.getByLabel("領用去向").selectOption({ label: "LR1" });
+  await detail.fill("向 LR1 交付成品");
+  await button(dlg, "儲存回覆").click();
+  await expect(qty).toBeVisible();
+  expect(await qty.evaluate((el) => (el as HTMLInputElement).validity.rangeOverflow)).toBe(true);
+  await qty.fill("12");
+  await close(page, "儲存回覆");
+  await expect(row).toContainText("餘 0 份");
+  await row.click();
+  await action.selectOption("close");
+  await detail.fill("餘數已盤點");
+  await close(page, "儲存回覆");
+  await expect(row).toContainText("已結案");
+  await row.click();
+  await expect(action).toHaveValue("reopen");
+  await detail.fill("補資料");
+  await close(page, "儲存回覆");
+  await expect(row).toContainText("待處理");
+  await checkExcel(page, ["工作單", "交班與出入庫歷程", "藻房月計", "藻房原始登記"]);
+  expect((await board(page)).revision).toBe(before.revision);
+});
+test.describe("手機場務", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test("手機新增真正的零值，作廢後保留原單並撤回月計", async ({ page }) => {
+    await page.goto("/logbook");
+    await page.getByText("藻房月計", { exact: true }).click();
+    const summary = page.locator(".output-stats");
+    await expect(summary).toBeVisible();
+    const previous = await summary.locator("dd").allTextContents();
+    await button(page, "新增場務").tap();
+    const dlg = dialog(page);
+    const title = "手機藻房 E2E";
+    await dlg.getByLabel("主旨").fill(title);
+    await dlg.getByLabel("Tube").fill("0");
+    await dlg.getByLabel("取用量 L").fill("1.25");
+    await dlg.getByLabel("工作內容").fill("未量項目留白");
+    await close(page, "登記場務");
+    const row = page.locator("button.work-row").filter({ hasText: title });
+    await expect(row).toContainText("已結案");
+    await expect(summary.locator("dd").last()).toHaveText(String(Number(previous.at(-1)) + 1.25));
+    await row.tap();
+    await expect(dlg).toContainText("Tube 0");
+    await dlg.getByRole("combobox", { name: "接續作業" }).selectOption("void");
+    await dlg.getByLabel("回覆或核對結果").fill("重複登記");
+    await close(page, "儲存回覆");
+    await expect(row).toContainText("已作廢");
+    await expect(summary.locator("dd")).toHaveText(previous);
+    await row.tap();
+    await expect(button(dlg, "儲存回覆")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy();
+    await close(page, "關閉紀錄");
+  });
 });

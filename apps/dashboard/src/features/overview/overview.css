@@ -126,23 +126,24 @@
 }
 .map-tools {
   display: flex;
-  position: absolute;
-  bottom: 9px;
-  right: 16%;
   gap: 1px;
-  box-shadow: 0 1px 5px #1a262514;
+
   border-radius: 8px;
   padding: 2px;
   border: 1px solid var(--line);
   background: var(--paper);
 }
 .map-tools .icon-btn.sm {
-  width: 28px;
-  min-width: 28px;
-  min-height: 26px;
+  width: 32px;
+  min-width: 32px;
+  min-height: 31px;
 }
-.plan-wrap + .plan-footer {
-  padding-top: 13px;
+.plan-wrap .plan-footer {
+  padding: 8px 16px;
+  background: var(--paper);
+}
+.plan-wrap .plan-footer > span {
+  margin-right: auto;
 }
 
 .table-search {
@@ -491,15 +492,16 @@
   .plan-scroll {
     max-height: 55vh;
   }
-  .plan-wrap + .plan-footer {
-    padding: 18px 13px 12px;
+  .plan-wrap .plan-footer {
+    padding: 7px 10px;
+    gap: 8px;
   }
-  .plan-wrap + .plan-footer button {
-    margin-right: 0;
+  .plan-name {
+    display: none;
   }
-  .map-tools {
-    right: 10px;
-    bottom: 8px;
+  .map-tools .icon-btn.sm {
+    min-height: 37px;
+    min-width: 36px;
   }
   .plan-footer > span {
     font-size: 11px;
@@ -620,4 +622,10 @@
 }
 .pond-label.btn:hover {
   color: var(--brand);
+}
+
+@media (max-width: 410px) {
+  .map-tools + span:has(.plan-name) {
+    display: none;
+  }
 }

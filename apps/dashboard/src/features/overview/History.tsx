@@ -133,10 +133,9 @@ export function History() {
                 ))}
               </div>
             </div>
-            <MapFrame key={site} ponds={snapshot.ponds} pick={choose} />
-            <div className="plan-footer">
+            <MapFrame key={site} ponds={snapshot.ponds} pick={choose}>
               <span>回看所選時刻 · 歷史資料只供查閱</span>
-            </div>
+            </MapFrame>
           </section>
           <aside ref={aside} className="panel desktop-detail">
             <div className="pond-id">

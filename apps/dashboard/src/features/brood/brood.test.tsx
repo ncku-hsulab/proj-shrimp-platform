@@ -194,6 +194,65 @@ describe("brood roster", () => {
 });
 
 describe("brood form data", () => {
+  it.each(["disabled", "holding"] as const)(
+    "links all four post-spawn actions to an archived cycle while SP1 is %s",
+    (status) => {
+      const b = board();
+      const bucket = b.ponds.find((p) => p.code === "SP1")!;
+      bucket.status = status;
+      bucket.cycleId = status === "holding" ? "new-cycle" : undefined;
+      const v = view();
+      const original = { ...spawn, cycleId: "original-cycle" };
+      v.spawns = [original];
+      const p = indexProfiles(b, v).get("old")!;
+      const count = { ...startDraft(b, "recordEggs", p, original), eggs: "410" };
+      const req = buildRequest(count, b, p);
+      expect(req.entry).toMatchObject({ pond: "SP1", version: 7, batchId: "other" });
+      expect(req.entry.cycleId).toBe(bucket.cycleId);
+      expect(req.data).toMatchObject({ spawnId: original.id, eggs: 410 });
+      const end = { ...startDraft(b, "end", p, original), reason: "結束測試" };
+      expect(buildRequest(end, b, p).data.spawnId).toBe(original.id);
+      const distribution = {
+        ...startDraft(b, "distribute", p, original),
+        n5: "100",
+        family: "F",
+        generation: "F1",
+        allocations: [{ id: "a", pond: "LR1", count: "100" }],
+      };
+      expect(buildRequest(distribution, b, p).data.allocations).toEqual([
+        { pond: "LR1", version: 7, count: 100 },
+      ]);
+      expect(() =>
+        buildRequest(
+          { ...distribution, allocations: [{ id: "a", pond: "LR3", count: "100" }] },
+          b,
+          p,
+        ),
+      ).toThrow("池缸");
+      v.spawns = [{ ...original, status: "spawned", n2: undefined, hatchedAt: undefined }];
+      const early = indexProfiles(b, v).get("old")!;
+      const hatch = { ...startDraft(b, "hatch", early, original), n2: "200" };
+      expect(buildRequest(hatch, b, early).data.n2).toBe(200);
+      expect(() => buildRequest({ ...count, action: "observe", weightG: "25" }, b, p)).toThrow();
+      bucket.version++;
+      expect(() => buildRequest(count, b, p)).toThrow("重新核對");
+    },
+  );
+
+  it("does not accept a pending spawn on the held current cycle or with a missing cycle id", () => {
+    const b = board(),
+      v = view();
+    const bucket = b.ponds.find((p) => p.code === "SP1")!;
+    bucket.status = "holding";
+    bucket.cycleId = "held";
+    for (const cycleId of ["held", undefined]) {
+      v.spawns = [{ ...spawn, cycleId }];
+      const p = indexProfiles(b, v).get("old")!;
+      const count = { ...startDraft(b, "recordEggs", p, v.spawns[0]), eggs: "410" };
+      expect(() => buildRequest(count, b, p)).toThrow("來源缸");
+    }
+  });
+
   it("keeps missing-stage and shell-label records independent of measurements and identity", () => {
     const b = board(),
       v = view();

@@ -9,6 +9,16 @@ export function availablePonds(board: Board) {
   );
 }
 
+// A bucket can be closed and reused within one second. Only the original
+// cycle id identifies the spawn independently of the current occupant.
+export function archivedSpawn(source?: Pond, spawn?: BroodSpawn) {
+  if (!source || !spawn?.cycleId || source.code !== spawn.pond || source.site !== "annan")
+    return false;
+  return source.cycleId
+    ? source.cycleId !== spawn.cycleId
+    : source.status === "disabled" || source.status === "empty";
+}
+
 export function tagSources(board: Board) {
   const priority = (pond: Pond) =>
     pond.code.startsWith("MT") ? 0 : pond.code.startsWith("M") ? 1 : 2;
@@ -146,8 +156,16 @@ export function buildRequest(
   profile?: Profile,
 ): { entry: Entry; data: BroodCommand } {
   if (changedPonds(d, board).length) throw new Error("缸況已更新，請先重新核對");
-  const source = availablePonds(board).find((p) => p.code === d.pond);
-  if (!source) throw new Error("請選擇可登記的來源缸");
+  const source = board.ponds.find((p) => p.site === "annan" && p.code === d.pond);
+  const followup = ["recordEggs", "hatch", "end", "distribute"].includes(d.action);
+  if (followup !== !!d.spawnId) throw new Error("請核對作業與原產卵紀錄");
+  const spawn = followup ? profile?.pending.find((s) => s.id === d.spawnId) : undefined;
+  if (
+    !source ||
+    ((source.status === "disabled" || source.status === "holding") && !archivedSpawn(source, spawn))
+  ) {
+    throw new Error("請選擇可登記的來源缸");
+  }
   const entry: Entry = {
     site: "annan",
     id: d.id,
@@ -171,8 +189,7 @@ export function buildRequest(
     if (!profile || profile.animal.id !== d.animalId)
       throw new Error("個體資料已更新，請重新選擇眼標");
     const { animal } = profile;
-    if (d.spawnId) {
-      const spawn = profile.pending.find((s) => s.id === d.spawnId);
+    if (followup) {
       if (
         !spawn ||
         spawn.pond !== d.pond ||

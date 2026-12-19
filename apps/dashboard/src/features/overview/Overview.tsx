@@ -98,6 +98,21 @@ export function Overview() {
     name: k === "attention" ? "待追蹤" : statusNames[k],
     n: ponds.filter((p) => (k === "attention" ? p.attention : p.status === k)).length,
   }));
+  const caption = (
+    <>
+      <span>
+        <MapPin size={14} /> {ponds.length} 個池位{" "}
+        <span className="plan-name"> ·{site === "annan" ? "安南平面配置" : "花蓮池區配置"}</span>
+      </span>
+      <button
+        className="inline-link"
+        type="button"
+        onClick={() => panel.current?.scrollIntoView({ block: "start", behavior: "auto" })}
+      >
+        已選 {selected.code} <ArrowRight size={14} />
+      </button>
+    </>
+  );
   return (
     <>
       <div className="page-head overview-head">
@@ -162,7 +177,9 @@ export function Overview() {
             </div>
           </div>
           {view === "map" ? (
-            <MapFrame key={site} ponds={ponds} pick={pick} />
+            <MapFrame key={site} ponds={ponds} pick={pick}>
+              {caption}
+            </MapFrame>
           ) : (
             <>
               <div className="table-search">
@@ -188,21 +205,9 @@ export function Overview() {
                 )}
               </div>
               <PondList ponds={list} pick={pick} />
+              <div className="plan-footer">{caption}</div>
             </>
           )}
-          <div className="plan-footer">
-            <span>
-              <MapPin size={14} /> {ponds.length} 個池位 ·{" "}
-              {site === "annan" ? "安南平面配置" : "花蓮池區配置"}
-            </span>
-            <button
-              className="inline-link"
-              type="button"
-              onClick={() => panel.current?.scrollIntoView({ block: "start", behavior: "auto" })}
-            >
-              已選 {selected.code} <ArrowRight size={14} />
-            </button>
-          </div>
         </section>
         <div className="desktop-detail" ref={panel}>
           <PondPanel />

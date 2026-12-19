@@ -35,7 +35,7 @@ func (s *Store) Prepare(demo bool) error {
 		return err
 	}
 	var n int
-	if err = tx.QueryRow("SELECT COUNT(*) FROM events").Scan(&n); err != nil {
+	if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM events) OR EXISTS(SELECT 1 FROM work_items)").Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
@@ -47,6 +47,9 @@ func (s *Store) Prepare(demo bool) error {
 	if demo {
 		d := fixture{s: s, tx: tx, now: s.now().In(taipei).Truncate(time.Minute)}
 		d.populate()
+		if d.err == nil {
+			d.err = d.workExamples()
+		}
 		if d.err != nil {
 			return d.err
 		}
@@ -212,4 +215,27 @@ func (d *fixture) populate() {
 	}
 	d.add(a, "NR2-3", "", 20*time.Minute, Payload{Observation: &Observation{Journal: &Journal{Kind: "handover", Text: "同批已分至花蓮兩池，下一次秤重請一併比對。"}}})
 	d.add(a, "D6", "", day(4), Payload{Lifecycle: &Lifecycle{Action: "disable", Reason: "維護中"}})
+}
+
+// Site tasks and pond entries have separate audit trails.
+func (d *fixture) workExamples() error {
+	actor := Actor{Name: "示範值班員", Role: "operator"}
+	date := d.now.Format(time.DateOnly)
+	count, litres := 4, 12.5
+	for _, w := range []WorkStart{
+		{Site: "annan", Kind: "handover", Title: "交接安南出苗與花蓮實收", Pond: "LR1", Detail: "請接班人核對送出單。若收方回報差額，請保留雙方數字。", Due: date},
+		{Site: "annan", Kind: "maintenance", Title: "檢查檢疫室讀值紀錄", Pond: "D6", Equipment: "示範測站 D6", Detail: "核對設備時間與手寫表，確認前先保留停用狀態。"},
+		{Site: "annan", Kind: "cleaning", Title: "器具清點與交還", Equipment: "週轉箱、工具籃", Detail: "已完成清點，收納在指定位置。", Done: true},
+		{Site: "annan", Kind: "algae", Title: "藻房日誌", Detail: "示範工作表，未登記的項目留空。", Output: &AlgaeOutput{Tube: &count, UsedL: &litres, Grade: "B"}, Done: true},
+		{Site: "annan", Kind: "preparation", Title: "確認本批成品數量", Lot: "DEMO-" + date, Unit: "份", Detail: "待接班後核對可領數量。"},
+		{Site: "hualien", Kind: "handover", Title: "接苗與分池待確認", Detail: "請依交接單核對實際池號與尾數。", Due: date},
+		{Site: "hualien", Kind: "visit", Title: "場區參訪", Detail: "已完成當日參訪登記。", Done: true},
+	} {
+		w.ID = uuid.NewString()
+		w.At = timestamp(d.now)
+		if _, err := d.s.applyWork(d.tx, actor, w.ID, &w, WorkUpdate{ID: w.ID, At: w.At, Action: "start", Detail: w.Detail}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

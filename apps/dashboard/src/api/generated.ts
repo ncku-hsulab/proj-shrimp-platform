@@ -197,6 +197,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logbook/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 logbook by site */
+        get: operations["get-api-v1-logbook-by-site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/month/{site}": {
         parameters: {
             query?: never;
@@ -360,10 +377,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start-work"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["update-work"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AlgaeOutput: {
+            /** Format: int64 */
+            cab?: number;
+            /** @description 保留量測值與原單位 */
+            density?: string;
+            /** Format: int64 */
+            flab?: number;
+            /** Format: int64 */
+            flask?: number;
+            /** @enum {string} */
+            grade?: "A" | "B" | "C";
+            /** Format: int64 */
+            tube?: number;
+            /** Format: double */
+            usedL?: number;
+        };
         Allocation: {
             /** Format: int64 */
             count: number;
@@ -555,6 +620,8 @@ export interface components {
         BroodSpawn: {
             allocations: components["schemas"]["BroodAllocation"][];
             batchId?: string;
+            /** @description 母蝦產卵當時的原池期 */
+            cycleId?: string;
             /** Format: date-time */
             distributedAt?: string;
             /** Format: int64 */
@@ -894,6 +961,13 @@ export interface components {
             /** @enum {string} */
             action: "hold" | "resume" | "close" | "disable" | "enable";
             reason?: string;
+        };
+        Logbook: {
+            /** @description 所選月份有作業及先前月份至今未結案的工作，含完整歷程和目前狀態 */
+            items: components["schemas"]["WorkItem"][];
+            month: string;
+            /** @enum {string} */
+            site: "annan" | "hualien";
         };
         LotSample: {
             at: string;
@@ -1393,6 +1467,77 @@ export interface components {
              * @description 弧菌數 CFU/mL
              */
             vibrio?: number;
+        };
+        WorkItem: {
+            start: components["schemas"]["WorkStart"];
+            /** @enum {string} */
+            status: "open" | "done" | "void";
+            steps: components["schemas"]["WorkStep"][];
+            /**
+             * Format: int64
+             * @description 目前可領庫存，整數依原單位
+             */
+            stock: number;
+            /** Format: date-time */
+            updated: string;
+            /** Format: int64 */
+            version: number;
+        };
+        WorkReceipt: {
+            duplicate: boolean;
+            /** @description 原始工作單識別碼 */
+            id: string;
+        };
+        WorkStart: {
+            /** Format: date-time */
+            at: string;
+            cycleId?: string;
+            detail: string;
+            done: boolean;
+            /** Format: date */
+            due?: string;
+            equipment?: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "handover" | "incident" | "maintenance" | "cleaning" | "visit" | "algae" | "preparation" | "other";
+            lot?: string;
+            output?: components["schemas"]["AlgaeOutput"];
+            pond?: string;
+            /** @enum {string} */
+            site: "annan" | "hualien";
+            title: string;
+            /** @enum {string} */
+            unit?: "g" | "份" | "顆" | "塊" | "盒" | "包";
+        };
+        WorkStep: {
+            /** @enum {string} */
+            action: "start" | "note" | "close" | "reopen" | "void" | "store" | "issue";
+            actor: string;
+            /** Format: date-time */
+            at: string;
+            detail: string;
+            id: string;
+            pond?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: date-time */
+            recorded: string;
+        };
+        WorkUpdate: {
+            /** @enum {string} */
+            action: "note" | "close" | "reopen" | "void" | "store" | "issue";
+            /** Format: date-time */
+            at: string;
+            detail: string;
+            /** Format: uuid */
+            id: string;
+            /** @description 領用去向，不計入實際投餵 */
+            pond?: string;
+            /** Format: int64 */
+            quantity?: number;
+            /** Format: int64 */
+            version: number;
         };
         WriteBroodCommand: {
             data: components["schemas"]["BroodCommand"];
@@ -2276,6 +2421,39 @@ export interface operations {
             };
         };
     };
+    "get-api-v1-logbook-by-site": {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Logbook"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-api-v1-month-by-site": {
         parameters: {
             query: {
@@ -2809,6 +2987,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "start-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkStart"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkReceipt"];
                 };
             };
             /** @description Unauthorized */

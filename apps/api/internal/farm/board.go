@@ -92,7 +92,8 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 		index := map[string]int{}
 		err := each(tx, `SELECT p.site,p.code,p.zone,p.version,p.status,p.cycle_id,COALESCE(c.opened_at,''),
    (SELECT count(*) FROM brood_animals WHERE p.site='annan' AND pond=p.code AND retired_at IS NULL),
-   COALESCE((SELECT MAX(t.at) FROM event_ponds t JOIN events e ON e.id=t.event_id WHERE t.site=p.site AND t.pond=p.code AND e.replaced_by=''),'')
+   COALESCE((SELECT t.at FROM event_ponds t JOIN events e ON e.id=t.event_id
+       WHERE t.site=p.site AND t.pond=p.code AND `+pondActivity("p.cycle_id")+` ORDER BY t.at DESC LIMIT 1),'')
    FROM ponds p LEFT JOIN cycles c ON c.id=p.cycle_id ORDER BY p.rowid`, func(r *sql.Rows) error {
 			p := Pond{Holdings: []Holding{}}
 			if err := r.Scan(&p.Site, &p.Code, &p.Zone, &p.Version, &p.Status, &p.CycleID, &p.OpenedAt, &p.Tagged, &p.LatestAt); err != nil {

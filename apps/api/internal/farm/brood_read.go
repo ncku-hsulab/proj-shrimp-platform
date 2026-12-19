@@ -58,6 +58,7 @@ type BroodVisit struct {
 
 type BroodSpawn struct {
 	ID                string            `json:"id"`
+	CycleID           string            `json:"cycleId,omitempty" doc:"母蝦產卵當時的原池期"`
 	VisitID           string            `json:"visitId"`
 	Tag               string            `json:"tag"`
 	Pond              string            `json:"pond"`
@@ -272,13 +273,14 @@ func readBroodEvents(tx *sql.Tx, view *BroodView) error {
 
 func readBroodSpawns(tx *sql.Tx) ([]BroodSpawn, error) {
 	spawns, err := readBroodRows(tx, `
-		SELECT s.id, v.id, a.tag, v.pond, s.spawned_at, s.eggs, s.fertility_pct, s.method, s.father, s.status,
+		SELECT s.id, e.cycle_id, v.id, a.tag, v.pond, s.spawned_at, s.eggs, s.fertility_pct, s.method, s.father, s.status,
 		       coalesce(s.hatched_at, ''), coalesce(s.n2, 0), coalesce(s.n5, 0), coalesce(s.ended_at, ''), coalesce(s.reason, ''),
 		       coalesce(s.batch_id, ''), coalesce(s.name, ''), coalesce(s.family, ''), coalesce(s.generation, ''), coalesce(s.distributed_at, '')
 		  FROM brood_spawns s JOIN brood_visits v ON v.id = s.visit_id JOIN brood_animals a ON a.id = v.animal_id
+		  JOIN events e ON e.id = s.id
 		 ORDER BY s.spawned_at DESC, s.rowid DESC`, func(r *sql.Rows, s *BroodSpawn) error {
 		s.Allocations = []BroodAllocation{}
-		return r.Scan(&s.ID, &s.VisitID, &s.Tag, &s.Pond, &s.SpawnedAt, &s.Eggs, &s.FertilityPct, &s.Method, &s.Father, &s.Status,
+		return r.Scan(&s.ID, &s.CycleID, &s.VisitID, &s.Tag, &s.Pond, &s.SpawnedAt, &s.Eggs, &s.FertilityPct, &s.Method, &s.Father, &s.Status,
 			&s.HatchedAt, &s.N2, &s.N5, &s.EndedAt, &s.Reason, &s.BatchID, &s.Name, &s.Family, &s.Generation, &s.DistributedAt)
 	})
 	if err != nil || len(spawns) == 0 {

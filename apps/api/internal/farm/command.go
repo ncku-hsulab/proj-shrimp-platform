@@ -230,8 +230,10 @@ func (c *Change) execute(tx *sql.Tx, cmd Command, p state, when time.Time) (kind
 		kind = "lifecycle"
 		summary, err = c.lifecycle(tx, *cmd.Lifecycle)
 	case cmd.Brood != nil:
-		if cmd.Site != "annan" || p.status == "disabled" || p.status == "holding" {
-			return "", "", "", errors.New("此池不適用個體作業")
+		if p.status == "disabled" || p.status == "holding" {
+			if err := cmd.Brood.checkInactiveBucket(tx, c.Pond); err != nil {
+				return "", "", "", err
+			}
 		}
 		kind = "brood"
 		summary, err = ApplyBrood(tx, *cmd.Brood, c)

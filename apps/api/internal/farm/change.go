@@ -82,7 +82,8 @@ func (c *Change) writable(tx *sql.Tx, pond string) (state, error) {
 		return p, errors.New(pond + " 已停用")
 	}
 	var latest string
-	if err = tx.QueryRow("SELECT COALESCE(MAX(t.at),'') FROM event_ponds t JOIN events e ON e.id=t.event_id WHERE t.site=? AND t.pond=? AND e.replaced_by=''", c.Site, pond).Scan(&latest); err != nil {
+	if err = tx.QueryRow(`SELECT COALESCE(MAX(t.at),'') FROM event_ponds t JOIN events e ON e.id=t.event_id
+		WHERE t.site=? AND t.pond=? AND `+pondActivity("?"), c.Site, pond, p.cycle).Scan(&latest); err != nil {
 		return p, err
 	}
 	if c.At < p.last || c.At < latest {

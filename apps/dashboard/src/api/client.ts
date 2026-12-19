@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 import type { paths, operations } from "./generated";
-import type { Entry, Pond, ErrorModel, RoundItem, Photo } from "./types";
+import type { Entry, Pond, ErrorModel, RoundItem, Photo, WorkStart, WorkUpdate } from "./types";
 import { dispatch, type Command } from "./commands.generated";
 
 export type EventFilter = NonNullable<operations["get-api-v1-events"]["parameters"]["query"]>;
@@ -17,10 +17,18 @@ const names: Record<string, string> = {
   count: "尾數",
   meanWeightG: "均重",
   ph: "pH",
+  quantity: "數量",
+  unit: "單位",
+  title: "主旨",
+  detail: "內容",
+  kind: "類別",
+  at: "發生時間",
+  lot: "批號",
+  due: "期限",
+  equipment: "設備清單",
   temperature: "水溫",
   name: "批次名稱",
   reportDate: "報告日",
-  at: "發生時間",
   version: "資料版本",
   sampleCount: "樣本數",
   totalWeightG: "總重",
@@ -82,6 +90,16 @@ export function createApi({
           signal,
         }),
       ),
+    logbook: (site: Site, month: string, signal?: AbortSignal) =>
+      unwrap(
+        client.GET("/api/v1/logbook/{site}", {
+          params: { path: { site }, query: { month } },
+          signal,
+        }),
+      ),
+    startWork: (body: WorkStart) => unwrap(client.POST("/api/v1/work", { body })),
+    updateWork: (id: string, body: WorkUpdate) =>
+      unwrap(client.POST("/api/v1/work/{id}", { params: { path: { id } }, body })),
     board: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/board", { signal })),
     trace: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/batches/{id}", { params: { path: { id } }, signal })),

@@ -4,6 +4,7 @@ import type { Board, BroodCommand, Entry, Saved } from "@/api/types";
 import { formatTime } from "@/lib/time";
 import { Fields } from "./Fields";
 import {
+  archivedSpawn,
   buildRequest,
   changedPonds,
   destinations,
@@ -24,7 +25,7 @@ interface Props {
   close: (keep: boolean, saved?: Saved) => void;
 }
 
-function description(d: Draft, p?: Profile) {
+function description(d: Draft, board: Board, p?: Profile) {
   const spawn = p?.spawns.find((s) => s.id === d.spawnId);
   const origin = d.tag + " · " + d.pond;
   switch (d.action) {
@@ -58,6 +59,12 @@ function description(d: Draft, p?: Profile) {
       return (
         origin +
         (spawn ? " · " + formatTime(spawn.spawnedAt) + " 產卵" : "") +
+        (archivedSpawn(
+          board.ponds.find((pond) => pond.site === "annan" && pond.code === d.pond),
+          spawn,
+        )
+          ? "（原池期已封存，本次仍連回該次產卵）"
+          : "") +
         (d.action === "recordEggs" ? "。請填這次的卵數或受精率。每次量測都會保留。" : "") +
         (d.action === "end" ? "。結束後會保留已有紀錄，無法再分苗。" : "")
       );
@@ -165,7 +172,7 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
         if (!open) dismiss(true);
       }}
       title={d ? labels[d.action] : "種蝦作業"}
-      description={d ? description(d, profile) : undefined}
+      description={d ? description(d, board, profile) : undefined}
       footer={footer}
       busy={saving}
       wide={d?.action === "distribute"}

@@ -38,7 +38,7 @@ func (s *Store) History(ctx context.Context, site, at string) (Snapshot, error) 
 		err := each(tx, historyCycles+`
 			SELECT p.code,p.zone,coalesce(c.id,''),coalesce(c.opened_at,''),
 				coalesce((SELECT t.at FROM event_ponds t JOIN events e ON e.id=t.event_id
-					WHERE t.site=p.site AND t.pond=p.code AND t.at<=?2 AND e.replaced_by=''
+					WHERE t.site=p.site AND t.pond=p.code AND t.at<=?2 AND `+pondActivity("c.id")+`
 					ORDER BY t.at DESC LIMIT 1),''),
 				coalesce((SELECT json_extract(e.payload,'$.lifecycle.action')
 					FROM event_ponds t JOIN events e ON e.id=t.event_id

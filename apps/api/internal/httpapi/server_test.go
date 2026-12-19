@@ -198,3 +198,36 @@ func TestDemoLoopbackAndSPARouting(t *testing.T) {
 	s.request("", "GET", "/api/v1/not-defined", nil, 404)
 	s.request("", "POST", "/records", nil, 405)
 }
+
+func TestLogbookAuthenticatedReadAndWrite(t *testing.T) {
+	s := newAPI(t, false, "")
+	at := time.Now().Add(-2 * time.Hour).In(time.FixedZone("Taipei", 28800))
+	path := "/api/v1/logbook/annan?month=" + at.Format("2006-01")
+	s.request("", "GET", path, nil, 401)
+	s.request("測站", "GET", path, nil, 403)
+	s.request("訪客", "GET", "/api/v1/logbook/annan?month=2028-13", nil, 422)
+	s.request("訪客", "GET", "/api/v1/logbook/annan", nil, 422)
+	start := farm.WorkStart{ID: uuid.NewString(), Kind: "maintenance", Site: "annan", At: at.Format(time.RFC3339), Title: "工作單", Detail: "待查"}
+	for _, actor := range []string{"測站", "東場", "訪客"} {
+		s.request(actor, "POST", "/api/v1/work", start, 403)
+	}
+	s.request("南場", "POST", "/api/v1/work", start, 200)
+	saved := parsedResponse[farm.WorkReceipt](t, s.request("南場", "POST", "/api/v1/work", start, 200))
+	if !saved.Duplicate || saved.ID != start.ID {
+		t.Fatalf("no idempotent key %#v", saved)
+	}
+	step := farm.WorkUpdate{ID: uuid.NewString(), At: at.Format(time.RFC3339), Action: "close", Detail: "已核對", Version: 1}
+	reply := "/api/v1/work/" + start.ID
+	for _, actor := range []string{"測站", "東場", "訪客"} {
+		s.request(actor, "POST", reply, step, 403)
+	}
+	s.request("南場", "POST", reply, step, 200)
+	step.ID = uuid.NewString()
+	s.request("南場", "POST", reply, step, 409)
+	for _, actor := range []string{"南場", "訪客", "東場"} {
+		b := parsedResponse[farm.Logbook](t, s.request(actor, "GET", path, nil, 200))
+		if len(b.Items) != 1 || b.Items[0].Status != "done" || len(b.Items[0].Steps) != 2 || b.Items[0].Steps[1].Actor != "南場" {
+			t.Fatalf("bad logbook %#v", b)
+		}
+	}
+}

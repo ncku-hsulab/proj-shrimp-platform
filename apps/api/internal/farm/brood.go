@@ -50,6 +50,29 @@ type BroodAllocation struct {
 	Version *int   `json:"version,omitempty" minimum:"0" doc:"所選育苗缸版本"`
 }
 
+func (cmd BroodCommand) followsSpawn() bool {
+	switch cmd.Action {
+	case "recordEggs", "hatch", "end", "distribute":
+		return true
+	}
+	return false
+}
+
+// An inactive bucket blocks work on the current cycle. A spawn from an
+// archived cycle can still be followed without reactivating that bucket.
+func (cmd BroodCommand) checkInactiveBucket(tx *sql.Tx, pond string) error {
+	if cmd.followsSpawn() {
+		var archived bool
+		err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM brood_spawns s
+			JOIN events e ON e.id=s.id JOIN cycles c ON c.id=e.cycle_id
+			WHERE s.id=? AND c.site='annan' AND c.pond=? AND c.closed_at IS NOT NULL)`, cmd.SpawnID, pond).Scan(&archived)
+		if err != nil || archived {
+			return err
+		}
+	}
+	return errors.New("此池不適用個體作業")
+}
+
 // ApplyBrood shares the caller's transaction with inventory, version checks
 // and the event ledger. Any error must roll back the entire change.
 func ApplyBrood(tx *sql.Tx, cmd BroodCommand, ctx *Change) (string, error) {
@@ -62,14 +85,13 @@ func ApplyBrood(tx *sql.Tx, cmd BroodCommand, ctx *Change) (string, error) {
 	if err := cmd.prepare(); err != nil {
 		return "", err
 	}
-	switch cmd.Action {
-	case "tag":
-		return tagAnimal(tx, cmd, ctx)
-	case "recordEggs", "hatch", "end", "distribute":
+	if cmd.followsSpawn() {
 		return updateSpawn(tx, cmd, ctx)
-	default:
-		return updateAnimal(tx, cmd, ctx)
 	}
+	if cmd.Action == "tag" {
+		return tagAnimal(tx, cmd, ctx)
+	}
+	return updateAnimal(tx, cmd, ctx)
 }
 
 func (cmd *BroodCommand) trimNotes() {

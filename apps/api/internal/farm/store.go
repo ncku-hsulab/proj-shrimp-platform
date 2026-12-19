@@ -21,6 +21,9 @@ var broodSchema string
 //go:embed evidence.sql
 var evidenceSchema string
 
+//go:embed logbook.sql
+var workSchema string
+
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
 
 const clockLayout = "2006-01-02T15:04:05Z07:00"
@@ -78,7 +81,7 @@ func (s *Store) migrate() error {
 	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 2 {
+	if version > 3 {
 		return errors.New("資料庫版本較新，請先更新程式")
 	}
 	if version == 0 {
@@ -99,6 +102,14 @@ func (s *Store) migrate() error {
 			return fmt.Errorf("evidence schema: %w", err)
 		}
 		if _, err = tx.Exec("PRAGMA user_version=2"); err != nil {
+			return err
+		}
+	}
+	if version < 3 {
+		if _, err = tx.Exec(workSchema); err != nil {
+			return fmt.Errorf("work schema: %w", err)
+		}
+		if _, err = tx.Exec("PRAGMA user_version=3"); err != nil {
 			return err
 		}
 	}

@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChartNoAxesCombined,
   ClipboardList,
+  NotebookTabs,
   Dna,
   ExternalLink,
   MapPinned,
@@ -24,6 +25,7 @@ import { formatTime } from "@/lib/time";
 const nav = [
   { to: "/", label: "場域總覽", Icon: MapPinned },
   { to: "/records", label: "作業紀錄", Icon: ClipboardList },
+  { to: "/logbook", label: "場務交班", Icon: NotebookTabs },
   { to: "/batches", label: "批次追溯", Icon: Dna },
   { to: "/transfers", label: "跨場交接", Icon: ArrowLeftRight },
   { to: "/breeding", label: "種蝦與繁殖", Icon: Shrimp },
@@ -33,6 +35,7 @@ const nav = [
 export function Navigation({ logout, updating }: { logout: () => void; updating: boolean }) {
   const { client, user, board } = useApp();
   const current = useRouterState({ select: (s) => s.location.pathname });
+  const active = current === "/month" ? "/reports" : current;
   const [profile, setProfile] = useState(false);
   const [menu, setMenu] = useState(false);
   const pending = board.shipments.filter((s) => s.received === undefined).length;
@@ -41,7 +44,7 @@ export function Navigation({ logout, updating }: { logout: () => void; updating:
       key={to}
       to={to}
       activeOptions={{ exact: true }}
-      className="nav-link"
+      className={"nav-link" + (active === to ? " active" : "")}
       onClick={() => setMenu(false)}
     >
       <Icon size={17} />
@@ -51,7 +54,7 @@ export function Navigation({ logout, updating }: { logout: () => void; updating:
           {pending}
         </span>
       )}
-      {current === to && (
+      {active === to && (
         <motion.span
           layoutId={menu ? "nav-mobile" : "nav"}
           className="nav-current"

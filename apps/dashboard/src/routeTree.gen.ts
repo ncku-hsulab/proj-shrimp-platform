@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BatchesRouteImport } from './routes/batches'
 import { Route as BreedingRouteImport } from './routes/breeding'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as MonthRouteImport } from './routes/month'
 import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -37,6 +38,11 @@ const BreedingRoute = BreedingRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogbookRoute = LogbookRouteImport.update({
+  id: '/logbook',
+  path: '/logbook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MonthRoute = MonthRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/history': typeof HistoryRoute
+  '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/history': typeof HistoryRoute
+  '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/history': typeof HistoryRoute
+  '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/batches'
     | '/breeding'
     | '/history'
+    | '/logbook'
     | '/month'
     | '/records'
     | '/reports'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/batches'
     | '/breeding'
     | '/history'
+    | '/logbook'
     | '/month'
     | '/records'
     | '/reports'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/batches'
     | '/breeding'
     | '/history'
+    | '/logbook'
     | '/month'
     | '/records'
     | '/reports'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   BatchesRoute: typeof BatchesRoute
   BreedingRoute: typeof BreedingRoute
   HistoryRoute: typeof HistoryRoute
+  LogbookRoute: typeof LogbookRoute
   MonthRoute: typeof MonthRoute
   RecordsRoute: typeof RecordsRoute
   ReportsRoute: typeof ReportsRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logbook': {
+      id: '/logbook'
+      path: '/logbook'
+      fullPath: '/logbook'
+      preLoaderRoute: typeof LogbookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/month': {
@@ -220,6 +240,7 @@ const rootRouteChildren: RootRouteChildren = {
   BatchesRoute: BatchesRoute,
   BreedingRoute: BreedingRoute,
   HistoryRoute: HistoryRoute,
+  LogbookRoute: LogbookRoute,
   MonthRoute: MonthRoute,
   RecordsRoute: RecordsRoute,
   ReportsRoute: ReportsRoute,

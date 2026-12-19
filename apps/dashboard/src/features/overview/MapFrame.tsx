@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus, Scan, LocateFixed } from "lucide-react";
 import { Button } from "@ui";
 import type { Pond } from "@/api/types";
@@ -7,7 +7,15 @@ import { useWorkspaceState, useWorkspaceRef } from "@/app/state";
 import { SitePlan } from "@/features/map/SitePlan";
 import { pondLayout } from "@/features/map/geometry";
 
-export function MapFrame({ ponds, pick }: { ponds: Pond[]; pick: (code: string) => void }) {
+export function MapFrame({
+  ponds,
+  pick,
+  children,
+}: {
+  ponds: Pond[];
+  pick: (code: string) => void;
+  children: ReactNode;
+}) {
   const { site, selected } = useApp();
   const frame = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useWorkspaceState("planZoom-" + site, 1);
@@ -65,49 +73,52 @@ export function MapFrame({ ponds, pick }: { ponds: Pond[]; pick: (code: string) 
           <SitePlan site={site} ponds={ponds} selected={selected.code} onSelect={pick} />
         </div>
       </div>
-      <div className="map-tools">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="icon-btn"
-          title="定位所選池"
-          aria-label="定位所選池"
-          onClick={() => change(Math.max(zoom, 1.5))}
-        >
-          <LocateFixed size={16} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="icon-btn"
-          title="縮小"
-          aria-label="縮小"
-          disabled={zoom <= 1}
-          onClick={() => change(zoom - 0.5)}
-        >
-          <Minus size={16} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="icon-btn"
-          title="放大"
-          aria-label="放大"
-          disabled={zoom >= 3}
-          onClick={() => change(zoom + 0.5)}
-        >
-          <Plus size={16} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="icon-btn"
-          title="重設比例"
-          aria-label="重設比例"
-          onClick={() => change(1)}
-        >
-          <Scan size={16} />
-        </Button>
+      <div className="plan-footer">
+        <fieldset className="map-tools" aria-label="地圖工具">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="icon-btn"
+            title="定位所選池"
+            aria-label="定位所選池"
+            onClick={() => change(Math.max(zoom, 1.5))}
+          >
+            <LocateFixed size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="icon-btn"
+            title="縮小"
+            aria-label="縮小"
+            disabled={zoom <= 1}
+            onClick={() => change(zoom - 0.5)}
+          >
+            <Minus size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="icon-btn"
+            title="放大"
+            aria-label="放大"
+            disabled={zoom >= 3}
+            onClick={() => change(zoom + 0.5)}
+          >
+            <Plus size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="icon-btn"
+            title="重設比例"
+            aria-label="重設比例"
+            onClick={() => change(1)}
+          >
+            <Scan size={16} />
+          </Button>
+        </fieldset>
+        {children}
       </div>
     </div>
   );
