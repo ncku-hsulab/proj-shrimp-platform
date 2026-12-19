@@ -1,7 +1,7 @@
 import type { WorkItem, AlgaeOutput, WorkStep, WorkStart, WorkUpdate, Logbook } from "@/api/types";
 import type { Cell } from "@/lib/download";
 import { sites } from "@/lib/farm";
-import { localInput, timestamp } from "@/lib/time";
+import { localInput, timestamp, today } from "@/lib/time";
 
 export const categories = {
   handover: "交班",
@@ -32,7 +32,7 @@ export const measurements = {
 };
 export const quantities = Object.keys(measurements) as (keyof typeof measurements)[];
 export const units: NonNullable<WorkStart["unit"]>[] = ["份", "g", "顆", "塊", "盒", "包"];
-export type View = "all" | "open" | "preparation" | "algae";
+export type View = "all" | "open" | "priority" | "preparation" | "algae";
 
 export function summary(rows: WorkItem[], month: string) {
   const outputs = rows.flatMap(({ start, status }) =>
@@ -57,22 +57,80 @@ export function summary(rows: WorkItem[], month: string) {
     usedL: sum("usedL"),
   };
 }
-export function matchWork(item: WorkItem, tab: View, text: string, category: string) {
+export type Sort = "priority" | "latest";
+
+// Attention is a view of the ledger. Never rewrite a task's actual status or due date.
+export function priority(item: WorkItem, day: string) {
+  if (item.status !== "open") return;
+  if (item.start.due && item.start.due < day) return "late";
+  if (item.start.due === day) return "today";
+  if (item.start.kind === "incident") return "incident";
+}
+
+const normalize = (v: string) => v.trim().normalize("NFKC").toLowerCase();
+const includes = (q: string, values: (string | undefined)[]) =>
+  values.some((v) => v && normalize(v).includes(q));
+
+export function matchingStep(item: WorkItem, text: string) {
+  const q = normalize(text);
+  if (!q) return;
+  return item.steps.findLast((s) => includes(q, [s.actor, s.pond, s.detail, actions[s.action]]));
+}
+
+export function matchWork(
+  item: WorkItem,
+  tab: View,
+  text: string,
+  category: string,
+  day = today(),
+) {
   if (tab === "open" && item.status !== "open") return false;
+  if (tab === "priority" && !priority(item, day)) return false;
   if (tab === "algae" || tab === "preparation") {
     if (item.start.kind !== tab) return false;
   } else if (category && item.start.kind !== category) return false;
-  const q = text.trim().toLowerCase();
+  const q = normalize(text);
   if (!q) return true;
   const w = item.start;
+  return (
+    includes(q, [
+      w.title,
+      w.pond,
+      w.equipment,
+      w.lot,
+      w.detail,
+      categories[w.kind],
+      states[item.status],
+    ]) || matchingStep(item, q) !== undefined
+  );
+}
+
+export function workGroups(rows: WorkItem[], day: string, sort: Sort) {
+  // The API returns newest first, including same-day replies on older sheets.
+  if (sort === "latest") return [{ key: "latest", name: "最近更新", rows }];
+  const groups = {
+    priority: [] as WorkItem[],
+    open: [] as WorkItem[],
+    done: [] as WorkItem[],
+    void: [] as WorkItem[],
+  };
+  for (const item of rows) groups[priority(item, day) ? "priority" : item.status].push(item);
+  const byDeadline = (a: WorkItem, b: WorkItem) =>
+    (a.start.due ?? "9999-12-31").localeCompare(b.start.due ?? "9999-12-31");
+  groups.priority.sort(byDeadline);
+  groups.open.sort(byDeadline);
   return [
-    w.title,
-    w.pond,
-    w.equipment,
-    w.lot,
-    categories[w.kind],
-    ...item.steps.flatMap((s) => [s.actor, s.pond, s.detail]),
-  ].some((v) => v?.toLowerCase().includes(q));
+    { key: "priority", name: "優先追蹤", rows: groups.priority },
+    { key: "open", name: "待處理", rows: groups.open },
+    { key: "done", name: "已結案", rows: groups.done },
+    { key: "void", name: "已作廢", rows: groups.void },
+  ].filter((group) => group.rows.length);
+}
+
+export function adjacentMonth(month: string, offset: -1 | 1) {
+  const date = new Date(month + "-01T00:00:00Z");
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 7);
 }
 
 export function allowedActions(item: WorkItem): WorkUpdate["action"][] {

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"os"
@@ -12,11 +13,23 @@ import (
 	"github.com/ncku-hsulab/proj-shrimp-platform/apps/api/internal/farm"
 )
 
-func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.Handler {
+type Routes struct {
+	http.Handler
+	stopStreams context.CancelFunc
+}
+
+// StopStreams lets http.Server.Shutdown drain persistent connections without
+// cancelling field operations that are still committing.
+func (r *Routes) StopStreams() { r.stopStreams() }
+
+func Handler(db *farm.Store, auth access.Provider, demo bool, web string) *Routes {
 	router := http.NewServeMux()
 	api := http.NewServeMux()
 	Register(api, db, demo)
-	router.Handle("/api/", access.Require(auth, compressJSON(api)))
+	lifetime, stop := context.WithCancel(context.Background())
+	changes := newFeed(lifetime, db)
+	router.Handle("/api/v1/changes", access.Require(auth, changes))
+	router.Handle("/api/", access.Require(auth, changes.onWrite(compressJSON(api))))
 	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write([]byte("ok\n"))
@@ -35,9 +48,14 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.H
 				http.NotFound(w, r)
 				return
 			}
-			// Some local installations lack a .webmanifest MIME association.
-			if name == "/manifest.webmanifest" {
+			// Minimal images may lack the host MIME database.
+			switch path.Ext(name) {
+			case ".webmanifest":
 				w.Header().Set("Content-Type", "application/manifest+json")
+			case ".woff2":
+				w.Header().Set("Content-Type", "font/woff2")
+			case ".bin":
+				w.Header().Set("Content-Type", "application/octet-stream")
 			}
 			asset := strings.HasPrefix(name, "/assets/")
 			if asset {
@@ -63,12 +81,12 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.H
 		})
 	}
 	safe := http.NewCrossOriginProtection().Handler(router)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
 		if demo {
 			host, _, err := net.SplitHostPort(r.Host)
 			if err != nil {
@@ -81,5 +99,6 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) http.H
 		}
 		safe.ServeHTTP(w, r)
 	})
+	return &Routes{Handler: handler, stopStreams: stop}
 }
 func Loopback(host string) bool { return host == "localhost" || net.ParseIP(host).IsLoopback() }

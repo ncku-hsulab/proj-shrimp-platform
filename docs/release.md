@@ -39,6 +39,8 @@ docker buildx build --load --tag "$IMAGE" .
 - **資料**。初次使用空資料目錄。正式服務使用本機 SQLite，將同一份資料交給一個服務實例管理。請參考 [SQLite 網路檔案系統注意事項](https://www.sqlite.org/useovernet.html)，NAS 可存放已完成的備份，運作中的資料庫留在本機磁碟。
 - **入口**。交付版使用授權模式。示範資料另由開發機執行 `pnpm dev`，僅供本機使用。正式入口由受控的 HTTPS 反向代理處理，保留原始 Host、Origin 與 Authorization，並排除 API 快取及憑證記錄。網站和 API 使用同一網域的根路徑。
 
+反向代理需原樣轉送 `/api/v1/changes` 的事件流。保留 `text/event-stream`、授權標頭與停用緩衝設定，關閉這條路由的回應快取與壓縮，讀取閒置逾時建議至少 60 秒。可從另一個工作階段新增示範紀錄，核對前景只更新相關資料。保留 `.wasm`、`.mjs`、字型、安裝清單的正確 MIME，並讓 `/third-party-notices.txt` 隨建置檔提供。用[安裝檢查](pwa.md)和[試印回掃](paper.md)驗證代理後的正式網址。
+
 名單結構範例如下。請先替換摘要占位文字。
 
 ```json
@@ -72,6 +74,8 @@ curl -fsS --retry 5 --retry-delay 1 --retry-all-errors http://127.0.0.1:8740/hea
 健康檢查應回傳 `ok`。再從正式入口核對登入、可讀場別、寫入限制，以及登出後無法再取得紀錄。若需要限制跨場讀取，應先調整授權實作再開放這類帳號。
 
 ## 換版與復原
+
+這版啟動會在交易內遞增 SQLite 的 `PRAGMA user_version`。第 4 版加入紙單，第 5 版加入異動版本與觸發器。先在一致的舊資料副本演練，完成後檢查版本與紙單、場務、既有池期，再處理正式服務。資料檔升級後需要降版時應使用升級前備份。
 
 1. 在維護時段記下目前映像名稱，停止寫入，讓 Go 正常結束。使用 `sqlite3` 的 [備份機制](https://www.sqlite.org/backup.html)建立一致的副本。以下指令假設主機已安裝 SQLite 命令列工具。
 

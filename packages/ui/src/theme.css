@@ -1,30 +1,11 @@
+@import "./palette.css";
+@import "./type/type.css";
 :root {
-  color-scheme: light;
-  --brand: #a31f34;
-  --maroon: #420a15;
-  --phoenix: #e4002b;
-  --gold: #8c6e4a;
-  --brand-dark: #83182c;
-  --brand-wash: #fcf0f1;
-  --ink: #1a2528;
-  --muted: #58676b;
-  --line: #e7eaea;
-  --border: #d7dfe0;
-  --paper: #fff;
-  --canvas: #f6f8f8;
-  --tint: #f2f5f5;
-  --teal: #08736b;
-  --positive: #08675d;
-  --seafoam: #e2f4ee;
-  --amber: #96550d;
-  --radius: 16px;
-  --shade: 0 1px 3px #26232808, 0 2px 8px #26232803;
-  --focus: 0 0 0 3px #a31f342e;
   --fast: 165ms cubic-bezier(0.22, 1, 0.36, 1);
   --font:
-    "Manrope Variable", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei",
-    sans-serif;
-  font: 15px/1.6 var(--font);
+    "Field Latin", "Field TC", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC",
+    "Microsoft JhengHei", sans-serif;
+  font: 14px/1.55 var(--font);
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
@@ -37,7 +18,7 @@
   box-sizing: border-box;
 }
 html {
-  scroll-padding-block: 16px calc(var(--tabs, 0px) + 16px);
+  scroll-padding-block: calc(var(--topbar, 0px) + 14px) calc(var(--tabs, 0px) + 16px);
 }
 body,
 h1,
@@ -59,16 +40,16 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 750;
+  font-weight: 520;
   line-height: 1.38;
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(28px, 2.32vw, 39px);
+  font-size: clamp(23px, 1.8vw, 29px);
   letter-spacing: -0.025em;
 }
 h2 {
-  font-size: 18px;
+  font-size: 17px;
 }
 h3 {
   font-size: 15px;
@@ -109,16 +90,16 @@ textarea {
   outline-offset: 3px;
 }
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--accent);
 }
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 select,
 textarea {
   border: 1px solid var(--border);
-  border-radius: 11px;
-  min-height: 44px;
+  border-radius: 8px;
+  min-height: 38px;
   background: var(--paper);
-  padding: 8px 11px;
+  padding: 7px 10px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -128,7 +109,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #757982;
+  color: var(--muted);
   font-weight: 450;
 }
 select {
@@ -140,12 +121,12 @@ textarea {
   min-height: 78px;
 }
 :is(input, select, textarea):disabled {
-  background: #f2f4f4;
+  background: var(--tint);
   color: var(--muted);
 }
 :is(input, select, textarea):focus-visible {
   outline: none;
-  border-color: var(--brand);
+  border-color: var(--accent);
   box-shadow: var(--focus);
 }
 input:is([type="checkbox"], [type="radio"]) {
@@ -165,7 +146,7 @@ th {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  background: #f9faf9;
+  background: var(--canvas);
 }
 th,
 td {
@@ -178,15 +159,15 @@ tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover {
-  background: #fbfaf9;
+  background: var(--hover);
 }
 svg.lucide {
-  stroke-width: 1.8;
+  stroke-width: 1.65;
   vertical-align: middle;
   flex-shrink: 0;
 }
 ::selection {
-  background: #f4d2d8;
+  background: var(--accent-wash);
   color: var(--maroon);
 }
 .btn {
@@ -194,14 +175,14 @@ svg.lucide {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 510;
   white-space: nowrap;
-  border-radius: 13px;
+  border-radius: 8px;
   border: 1px solid transparent;
-  padding: 10px 17px;
-  min-height: 43px;
+  padding: 8px 13px;
+  min-height: 36px;
   transition:
     color var(--fast),
     background var(--fast),
@@ -213,19 +194,40 @@ svg.lucide {
   padding: 6px 11px;
   font-size: 13px;
   gap: 5px;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .btn.secondary {
   background: var(--tint);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px #00000009;
+}
+.btn .lucide {
+  display: block;
+}
+.btn.icon-btn {
+  line-height: 1;
+}
+.btn:active:enabled {
+  filter: brightness(0.94);
+}
+button svg.lucide,
+a svg.lucide {
+  vertical-align: -0.18em;
+}
+.btn:is(.primary, .secondary, .danger) svg.lucide {
+  stroke-width: 1.8;
 }
 .btn.primary,
 .btn.danger {
-  background: var(--brand);
-  color: white;
-  box-shadow: 0 3px 8px -4px #5e0d1e50;
+  background: var(--action);
+  color: var(--action-text);
+  box-shadow:
+    inset 0 1px 0 #fff1,
+    0 1px 2px #0001;
 }
 .btn.danger {
   background: #a31d24;
+  color: white;
 }
 .btn.ghost {
   color: var(--muted);
@@ -233,6 +235,19 @@ svg.lucide {
 .btn:disabled {
   opacity: 0.55;
   box-shadow: none;
+}
+/* Reserve the label and icon area while a mutation is in flight. */
+.btn[aria-busy="true"] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+.btn[aria-busy="true"] > :not(.spin) {
+  opacity: 0;
+}
+.btn[aria-busy="true"] > .spin {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 .btn.icon-btn {
   width: 40px;
@@ -246,12 +261,77 @@ svg.lucide {
 @media (hover: hover) {
   .btn.secondary:hover:enabled,
   .btn.ghost:hover:enabled {
-    background: var(--tint);
+    background: var(--hover);
     color: var(--ink);
   }
-  .btn.primary:hover:enabled,
   .btn.danger:hover:enabled {
-    background: var(--brand-dark);
+    background: #841421;
+  }
+  .btn.primary:hover:enabled {
+    background: var(--action-hover);
+  }
+}
+.dialog:has(.dialog-surface) {
+  isolation: isolate;
+}
+.dialog-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--surface);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.segments {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--tint);
+  gap: 2px;
+  white-space: nowrap;
+}
+.segments button {
+  position: relative;
+  isolation: isolate;
+  line-height: 1.25;
+  min-height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.segments button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.segments button[aria-pressed="true"]:not(:has(.segment-thumb)),
+.segment-thumb {
+  background: var(--raised);
+  box-shadow:
+    0 1px 3px #0001,
+    inset 0 0 0 1px var(--line);
+}
+.segment-thumb {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: -1;
+}
+.segments button:hover {
+  color: var(--ink);
+}
+@media (max-width: 650px) {
+  .segments button {
+    min-height: 34px;
   }
 }
 .dialog-veil {
@@ -260,7 +340,7 @@ svg.lucide {
   display: grid;
   place-items: center;
   z-index: 60;
-  background: rgb(20 31 35 / 30%);
+  background: var(--overlay);
   backdrop-filter: blur(5px);
   padding: 24px;
   overflow-y: auto;
@@ -272,8 +352,9 @@ svg.lucide {
   position: relative;
   max-height: calc(100dvh - 48px);
   width: min(548px, 100%);
-  background: var(--paper);
-  border-radius: 23px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
   box-shadow:
     0 24px 90px #100b1636,
     0 3px 9px #100b160d;
@@ -308,13 +389,13 @@ svg.lucide {
   margin-top: 4px;
 }
 .dialog-head h2 {
-  font-size: 20px;
+  font-size: 17px;
   letter-spacing: -0.02em;
 }
 .dialog-footer {
   justify-content: flex-end;
   border-top: 1px solid var(--line);
-  background: #fafafa;
+  background: var(--surface);
   padding-block: 14px;
 }
 .dialog-body {
@@ -338,7 +419,7 @@ svg.lucide {
   align-items: stretch;
 }
 .field > span:first-child {
-  font-weight: 650;
+  font-weight: 520;
   font-size: 13px;
   line-height: 1.45;
 }
@@ -432,7 +513,7 @@ svg.lucide {
     border-radius: 4px;
     width: 40px;
     height: 4px;
-    background: #c8d2d2;
+    background: var(--border);
   }
   .dialog-head {
     padding-top: 0;

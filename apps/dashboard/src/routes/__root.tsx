@@ -8,10 +8,10 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
+import { beforePaint } from "@/app/Appearance";
 import { Gate } from "@/app/Gate";
 import { PwaProvider } from "@/app/pwa";
 import type { Services } from "@/api/queries";
-import "@fontsource-variable/manrope";
 import "../../../../packages/ui/src/theme.css";
 import "@/styles/app.css";
 
@@ -20,7 +20,7 @@ export const Route = createRootRouteWithContext<Services>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#A31F34" },
+      { name: "theme-color", content: "#1c1d20" },
       { name: "application-name", content: "草蝦場務" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -53,9 +53,10 @@ export const Route = createRootRouteWithContext<Services>()({
 });
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-Hant-TW">
+    <html lang="zh-Hant-TW" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script>{beforePaint}</script>
       </head>
       <body>
         {children}

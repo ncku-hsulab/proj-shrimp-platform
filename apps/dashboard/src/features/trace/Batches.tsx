@@ -7,11 +7,14 @@ import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { Empty, Loading, Problem } from "@/components/States";
-import type { Batch, Leg, Trace } from "@/api/types";
-import { fmt, pondName, reasons, sexNames, sites } from "@/lib/farm";
+import type { Batch, Trace } from "@/api/types";
+import { fmt, pondName, sexNames, sites } from "@/lib/farm";
 import { formatTime, shortDate } from "@/lib/time";
 import { saveJson } from "@/lib/download";
+import { TraceFlow } from "./TraceFlow";
+import { groupLegs, movementLabels } from "./flow";
 import "./trace.css";
+export { groupLegs } from "./flow";
 
 export function Batches() {
   const { board, queries, client, user } = useApp();
@@ -126,29 +129,41 @@ export function Batches() {
           </div>
         </aside>
         {chosen ? (
-          <div className="stack">
+          <div className="stack trace-main">
             <section className="panel">
-              <header className="section-head">
-                <h2>{chosen.name}</h2>
+              <header className="section-head trace-heading">
+                <div>
+                  <h2>{chosen.name}</h2>
+                  <span className="fine">
+                    {[chosen.family, chosen.generation, chosen.stage].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
                 {cross.has(chosen.id ?? "") && <span className="chip good">跨場批次</span>}
               </header>
-              <dl className="trace-meta">
-                {[
-                  ["家系", chosen.family],
-                  ["代數", chosen.generation],
-                  ["母蝦眼標", chosen.mother],
-                  ["父系／公蝦", chosen.father],
-                  ["產卵日", chosen.spawnDate],
-                  ["交配方式", chosen.method],
-                  ["起始階段", chosen.stage],
-                  ["原始識別", chosen.raw],
-                ].map(([name, v]) => (
-                  <div key={name}>
-                    <dt>{name}</dt>
-                    <dd>{v || "—"}</dd>
-                  </div>
-                ))}
-              </dl>
+              {trace.data && chosen.id && <TraceFlow trace={trace.data} batch={chosen.id} />}
+              <details className="trace-identity">
+                <summary>
+                  <ChevronRight size={15} aria-hidden="true" />
+                  親本與批次識別
+                </summary>
+                <dl className="trace-meta">
+                  {[
+                    ["家系", chosen.family],
+                    ["代數", chosen.generation],
+                    ["母蝦眼標", chosen.mother],
+                    ["父系／公蝦", chosen.father],
+                    ["產卵日", chosen.spawnDate],
+                    ["交配方式", chosen.method],
+                    ["起始階段", chosen.stage],
+                    ["原始識別", chosen.raw],
+                  ].map(([name, v]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{v || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             </section>
             {trace.isError ? (
               <Problem error={trace.error} retry={() => void trace.refetch()} />
@@ -166,22 +181,6 @@ export function Batches() {
       </div>
     </>
   );
-}
-const movementLabels: Record<string, string> = {
-  ...reasons,
-  receive: "實收",
-  harvest: "收成",
-  tag: "上眼標",
-  stock: "放養",
-};
-export function groupLegs(legs: Leg[]) {
-  const groups = new Map<string, Leg[]>();
-  for (const leg of legs) {
-    const arr = groups.get(leg.eventId) ?? [];
-    arr.push(leg);
-    groups.set(leg.eventId, arr);
-  }
-  return Array.from(groups.values());
 }
 function TracePanel({ trace: t, batch }: { trace: Trace; batch: Batch }) {
   const jump = useJump();
@@ -309,7 +308,12 @@ function TracePanel({ trace: t, batch }: { trace: Trace; batch: Batch }) {
                 <div className="leg-lines">
                   {group.map((l, index) => (
                     <span key={index}>
-                      {index > 0 && <ArrowRight size={14} />}
+                      {index > 0 &&
+                        (group[index - 1].delta < 0 && l.delta > 0 ? (
+                          <ArrowRight size={14} />
+                        ) : (
+                          "、"
+                        ))}
                       <button
                         type="button"
                         className="inline-link"

@@ -5,6 +5,7 @@ import type { Event } from "@/api/types";
 import { useApp, type EditorKind } from "@/app/context";
 import { useJump } from "@/hooks/useJump";
 import { getBatch, kinds, sites, writable } from "@/lib/farm";
+import { serial } from "../paper/common";
 import { Photos } from "./Photos";
 import { details } from "./details";
 
@@ -103,6 +104,22 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
               </dd>
             </>
           ) : null}
+          {e.paperId && (
+            <>
+              <dt>紙單回填</dt>
+              <dd>
+                <button
+                  className="inline-link"
+                  type="button"
+                  onClick={() => visit(() => jump.records({ site: e.site, search: e.paperId }))}
+                >
+                  {serial(e.paperId)}
+                  {e.paperIndex !== undefined && " · 第 " + (e.paperIndex + 1) + " 列"} · 查同單{" "}
+                  <ArrowUpRight size={15} />
+                </button>
+              </dd>
+            </>
+          )}
           {entries.map(([key, value], i) => (
             <Fragment key={key + i}>
               <dt>{key}</dt>
@@ -121,6 +138,7 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
           <summary>識別碼與修訂關聯</summary>
           <div className="code-lines">
             <p>作業 {e.id}</p>
+            {e.paperId && <p>紙單 {e.paperId}</p>}
             {e.cycleId && <p>池期 {e.cycleId}</p>}
             {e.supersedes && <p>原紀錄 {e.supersedes}</p>}
             {e.replacedBy && <p>由此筆取代 {e.replacedBy}</p>}

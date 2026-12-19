@@ -9,7 +9,7 @@ import type {
   BroodView,
   BroodVisit,
 } from "@/api/types";
-import { fmt } from "@/lib/farm";
+import { fmt, norm } from "@/lib/farm";
 
 export type Action = BroodCommand["action"];
 export const shellStatusLabels = {
@@ -85,17 +85,57 @@ export function pendingLabel(p: Profile) {
   return "";
 }
 
-export function matches(p: Profile, term: string) {
-  const q = term.trim().toUpperCase();
-  if (!q) return true;
+// Search text is a discovery aid only. It never binds a parent, shell
+// label or reused eye tag to an individual.
+function searchKey(raw: string) {
+  return norm(raw).replaceAll("-", "");
+}
+export function profileText(p: Profile) {
   return [
     p.animal.tag,
     p.animal.pond,
     p.batch?.name,
     p.batch?.family,
     p.batch?.generation,
-    ...p.spawns.map((s) => s.name),
-  ].some((text) => text?.toUpperCase().includes(q));
+    ...p.spawns.flatMap((s) => [s.name, s.family, s.generation, s.father]),
+    ...p.observations.flatMap((o) => [o.shellCurrent, o.shellPrevious]),
+  ]
+    .filter((text): text is string => !!text)
+    .map(searchKey)
+    .join(" ");
+}
+
+export function matches(p: Profile, term: string, indexed?: string) {
+  if (!term.trim()) return true;
+  const text = indexed ?? profileText(p);
+  return term
+    .trim()
+    .split(/\s+/)
+    .every((t) => text.includes(searchKey(t)));
+}
+
+export function byTagOrPond(
+  rows: Profile[],
+  term: string,
+  pond?: string,
+  sex?: string,
+  index?: Map<string, string>,
+) {
+  const match: Profile[] = [];
+  const rest: Profile[] = [];
+  const exact = term.trim().normalize("NFKC").toUpperCase();
+  for (const row of rows) {
+    const a = row.animal;
+    if (
+      (pond && a.pond !== pond) ||
+      (sex && a.sex !== sex) ||
+      !matches(row, term, index?.get(a.id))
+    )
+      continue;
+    if (exact && a.tag.normalize("NFKC").toUpperCase() === exact) match.push(row);
+    else rest.push(row);
+  }
+  return [...match, ...rest];
 }
 
 export function individualActions(p: Profile): Action[] {

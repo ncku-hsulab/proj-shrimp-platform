@@ -2,6 +2,7 @@ import type { Cell } from "@/lib/download";
 import { monthCsv } from "@/features/month/summary";
 import { sexNames, sites, waterKinds } from "@/lib/farm";
 import { eventRows, feedRows, journalRows, labRows, checkRows } from "./eventRows";
+import { notesSheets } from "./fieldNotes";
 import { movementRows } from "./movementRows";
 import type { Report } from "./snapshot";
 
@@ -254,6 +255,7 @@ export function reportSheets(report: Report): Sheet[] {
   if (report.monthClose)
     sheets.push({ name: "本池月結", rows: monthCsv(report.monthClose, demo, batches) });
   const supplemental: Sheet[] = [
+    ...notesSheets(report),
     { name: "投料品項", rows: feedRows(events) },
     { name: "池誌與月記", rows: journalRows(events) },
     { name: "送檢紀錄", rows: labRows(events) },

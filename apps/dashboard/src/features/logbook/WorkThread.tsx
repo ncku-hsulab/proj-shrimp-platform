@@ -7,7 +7,15 @@ import { useJump } from "@/hooks/useJump";
 import type { WorkItem, WorkUpdate } from "@/api/types";
 import { localInput, timestamp } from "@/lib/time";
 import { fmt, sites, writable } from "@/lib/farm";
-import { actions, allowedActions, categories, measurements, quantities, states } from "./records";
+import {
+  actions,
+  allowedActions,
+  categories,
+  matchingStep,
+  measurements,
+  quantities,
+  states,
+} from "./records";
 
 function draft(item: WorkItem): WorkUpdate {
   return {
@@ -19,7 +27,17 @@ function draft(item: WorkItem): WorkUpdate {
   };
 }
 
-export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void }) {
+export function WorkThread({
+  item,
+  search,
+  missing,
+  exit,
+}: {
+  item: WorkItem;
+  search: string;
+  missing: boolean;
+  exit: () => void;
+}) {
   const { board, user, api, client, notice } = useApp();
   const w = item.start;
   const pond = board.ponds.find((p) => p.site === w.site && p.code === w.pond);
@@ -29,18 +47,30 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
   const reply = stored ?? initial;
   const [open, show] = useState(true);
   const form = useId();
+  const match = matchingStep(item, search);
+  const [expanded, expand] = useState(!!match);
+  const [empty, setEmpty] = useState(false);
+  const earlier = item.steps.length - 3;
+  const history =
+    expanded || earlier <= 0 ? item.steps : [...item.steps.slice(0, 1), ...item.steps.slice(-2)];
+  const balance =
+    reply.quantity && Number.isInteger(reply.quantity) && reply.quantity > 0
+      ? item.stock + reply.quantity * (reply.action === "issue" ? -1 : 1)
+      : undefined;
   const jump = useJump();
   const stock = reply.action === "store" || reply.action === "issue";
-  const canReply = writable(user, w.site) && choices.length > 0;
+  const canReply = !missing && writable(user, w.site) && choices.length > 0;
   const outdated = reply.version !== item.version;
+  const refresh = () => client.invalidateQueries({ queryKey: ["logbook", w.site] });
   const post = useMutation({
     mutationFn: (step: WorkUpdate) => api.updateWork(w.id, step),
-    onSuccess: (r) => {
+    onSuccess: async (r) => {
+      await refresh();
       remember(undefined);
       show(false);
       notice(r.duplicate ? "已確認先前的回覆" : "已儲存場務回覆");
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ["logbook", w.site] }),
+    onError: refresh,
   });
   const set = (v: Partial<WorkUpdate>) => remember({ ...reply, ...v });
   return (
@@ -70,7 +100,12 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
         </>
       }
     >
-      <div className="stack">
+      <div className="stack work-thread">
+        {missing && !post.isPending && (
+          <p role="alert" className="alert">
+            工作單已移出此月份。以下是開啟時的紀錄，請切換至開單月份查看最新狀態。
+          </p>
+        )}
         <dl className="definition">
           {pond && (
             <>
@@ -125,27 +160,37 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
             </>
           )}
         </dl>
-        <ol className="work-history">
-          {item.steps.map((v) => (
-            <li key={v.id}>
-              <div className="split wrap">
-                <b>
-                  {actions[v.action]}　{v.actor}
-                </b>
-                <time className="fine" title={"登錄於 " + v.recorded}>
-                  {v.at.slice(0, 16).replace("T", " ")}
-                </time>
-              </div>
-              {v.quantity !== undefined && (
-                <div className="fine">
-                  {v.pond && v.pond + " · "}
-                  {fmt(v.quantity)} {w.unit}
+        <div>
+          <h3>
+            交班歷程 <small>{item.steps.length} 筆</small>
+          </h3>
+          <ol className="work-history" aria-label="交班歷程，由新到舊">
+            {history.toReversed().map((v) => (
+              <li key={v.id} data-match={v.id === match?.id || undefined}>
+                {!expanded && earlier > 0 && v.action === "start" && (
+                  <button className="inline-link" type="button" onClick={() => expand(true)}>
+                    顯示中間 {earlier} 筆紀錄
+                  </button>
+                )}
+                <div className="split wrap">
+                  <b>
+                    {actions[v.action]}　{v.actor}
+                  </b>
+                  <time className="fine" dateTime={v.at} title={"登錄於 " + v.recorded}>
+                    {v.at.slice(0, 16).replace("T", " ")}
+                  </time>
                 </div>
-              )}
-              <p>{v.detail}</p>
-            </li>
-          ))}
-        </ol>
+                {v.quantity !== undefined && (
+                  <div className="fine">
+                    {v.pond && v.pond + " · "}
+                    {fmt(v.quantity)} {w.unit}
+                  </div>
+                )}
+                <p>{v.detail}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
         {canReply && (
           <form
             id={form}
@@ -154,12 +199,16 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
               e.preventDefault();
               if (post.isPending || outdated) return;
               const step = { ...reply, detail: reply.detail.trim(), at: timestamp(reply.at) };
-              if (!step.detail) return;
+              if (!step.detail) {
+                setEmpty(true);
+                return;
+              }
               post.mutate(step);
             }}
           >
             <fieldset className="form-grid" disabled={post.isPending}>
-              <Field label="接續作業" required>
+              <h3 className="span">處理與回覆</h3>
+              <Field className="work-kind-field" label="接續作業" required>
                 <select
                   value={reply.action}
                   onChange={(e) =>
@@ -177,7 +226,7 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
                   ))}
                 </select>
               </Field>
-              <Field label="實際時間（台北）" required>
+              <Field className="work-date" label="實際時間（台北）" required>
                 <input
                   type="datetime-local"
                   min={item.updated.slice(0, 16)}
@@ -195,7 +244,7 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
                     type="number"
                     min={1}
                     step={1}
-                    max={reply.action === "issue" ? item.stock : 1e9}
+                    max={reply.action === "issue" ? item.stock : 1e9 - item.stock}
                     onChange={(e) =>
                       set({ quantity: e.target.value ? Number(e.target.value) : undefined })
                     }
@@ -217,6 +266,18 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
                   </select>
                 </Field>
               )}
+              {stock && !outdated && balance !== undefined && (
+                <output
+                  className="span work-stock"
+                  data-error={balance < 0 || balance > 1e9 || undefined}
+                >
+                  {balance < 0
+                    ? "領用數量超過可領庫存。"
+                    : balance > 1e9
+                      ? "超過單批庫存上限。"
+                      : "登記後剩餘 " + fmt(balance) + " " + w.unit}
+                </output>
+              )}
               {w.lot && (
                 <p className="fine span">
                   領用只扣本批庫存，實際投餵另在池位登記。庫存結清後可結案。
@@ -224,7 +285,8 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
               )}
               {reply.action === "void" && (
                 <div className="span warning">
-                  作廢後不能重新開啟，原單仍可查閱，不再計入藻房產量。
+                  作廢後不能重新開啟，原單仍可查閱。
+                  {w.kind === "algae" && "本次觀測將從藻房月計中移除。"}
                 </div>
               )}
               <Field label="回覆或核對結果" className="span" required>
@@ -233,10 +295,18 @@ export function WorkThread({ item, exit }: { item: WorkItem; exit: () => void })
                   rows={3}
                   maxLength={4000}
                   value={reply.detail}
-                  onChange={(e) => set({ detail: e.target.value })}
+                  onChange={(e) => {
+                    setEmpty(false);
+                    set({ detail: e.target.value });
+                  }}
                 />
               </Field>
             </fieldset>
+            {empty && (
+              <p role="alert" className="alert">
+                請填寫回覆或核對結果。
+              </p>
+            )}
             {outdated && (
               <div role="alert" className="alert">
                 工作單已有更新。核對現況後請重新選擇接續作業。

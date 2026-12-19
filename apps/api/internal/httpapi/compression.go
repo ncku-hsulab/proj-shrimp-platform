@@ -52,7 +52,7 @@ func acceptsGzip(r *http.Request) bool {
 // handles HEAD and conditional requests against the source's modification time.
 func servePrecompressed(w http.ResponseWriter, r *http.Request, root http.Dir, name string) bool {
 	ext := path.Ext(name)
-	if ext != ".css" && ext != ".js" && ext != ".html" {
+	if ext != ".css" && ext != ".js" && ext != ".html" && ext != ".wasm" && ext != ".mjs" {
 		return false
 	}
 	w.Header().Add("Vary", "Accept-Encoding")

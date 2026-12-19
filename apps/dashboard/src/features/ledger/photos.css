@@ -29,7 +29,7 @@
   width: 100%;
   max-height: 46vh;
   object-fit: contain;
-  background: #f1f3f3;
+  background: var(--tint);
   margin-top: 12px;
   border-radius: 6px;
 }

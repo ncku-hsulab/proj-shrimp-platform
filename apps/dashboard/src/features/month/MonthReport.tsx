@@ -12,6 +12,8 @@ import { Loading, Empty, Problem } from "@/components/States";
 import { fmt, sites } from "@/lib/farm";
 import { currentMonth } from "@/lib/time";
 import { saveCsv, saveJson } from "@/lib/download";
+import { ReportScope } from "@/features/reports/ReportScope";
+import { reportData } from "@/features/reports/reportData";
 import { MonthTable } from "./MonthTable";
 import {
   allPonds,
@@ -44,25 +46,32 @@ export function MonthReport() {
   const selected =
     /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= "1900-01" && month <= currentMonth();
   const query = useQuery(queries.month(site, selected ? month : ""));
-  const report = query.data;
+  const report = reportData(query);
   const batches = useMemo(() => batchLabels(board), [board]);
   const rows = useMemo(
     () => report?.rows.filter((row) => matches(row, report.site, filter, search, batches)) ?? [],
     [report, filter, search, batches],
   );
   const title = (user.demo ? "示範_" : "") + sites[site] + "_全場月結_" + month;
+  const asOf = report ? "資料截至 " + report.asOf.slice(0, 16).replace("T", " ") + "（台北）" : "";
+  const conditions = [
+    filter === "gap" ? "投料有缺漏" : statuses[filter as keyof typeof statuses],
+    search.trim(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   function clear() {
     setFilter("");
     setSearch("");
   }
   return (
     <>
-      <div className="page-head compact-heading export-heading">
+      <div className="page-head compact-heading export-heading report-heading">
         <div>
           <h1>全場月結</h1>
           <p>
             {sites[site]}
-            {report && " · 資料截至 " + report.asOf.slice(0, 16).replace("T", " ") + "（台北）"}
+            {asOf && " · " + asOf}
           </p>
         </div>
         <ExportTools>
@@ -92,8 +101,14 @@ export function MonthReport() {
           </Button>
         </ExportTools>
       </div>
-      <div className="stack">
-        <section className="panel toolbar inset month-toolbar">
+      <ReportScope
+        label="月結條件"
+        site={sites[site]}
+        period={month || "選擇月份"}
+        detail={conditions ? "明細篩選 · " + conditions : asOf || "全部池期"}
+        retry={report && query.error ? () => void query.refetch() : undefined}
+      >
+        <div className="toolbar month-toolbar">
           <SitePicker />
           <Field label="月結月份">
             <input
@@ -121,7 +136,9 @@ export function MonthReport() {
               清除篩選
             </Button>
           )}
-        </section>
+        </div>
+      </ReportScope>
+      <div className="stack month-content">
         {!selected ? (
           <div className="panel">
             <Empty title="請選擇已開始的月份" />
@@ -134,14 +151,6 @@ export function MonthReport() {
           )
         ) : (
           <>
-            {query.error && (
-              <div className="warning" role="alert">
-                更新失敗，暫時顯示上次讀取的資料。{" "}
-                <button type="button" className="inline-link" onClick={() => void query.refetch()}>
-                  重新讀取
-                </button>
-              </div>
-            )}
             {!report.rows.length ? (
               <div className="panel">
                 <Empty title="本月沒有開養或封存池期" detail="可切換月份或場別查看其他資料。" />
@@ -166,7 +175,10 @@ export function MonthReport() {
                   ) : (
                     <Empty title="沒有符合篩選的池期" detail="請調整池期篩選或搜尋內容。" />
                   )}
-                  <p className="month-foot">{notes[view]} 選擇池號可查看該期報表。</p>
+                  <p className="month-foot">
+                    {notes[view]} 選擇池號可查看該期報表。
+                    {conditions && <span className="month-asof">{asOf}</span>}
+                  </p>
                 </section>
               </>
             )}

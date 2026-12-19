@@ -1,8 +1,8 @@
 .trend {
-  --trend-text: #44575d;
-  --trend-secondary: #627077;
-  --trend-border: #dfe5e4;
-  --trend-background: #fff;
+  --trend-text: var(--muted);
+  --trend-secondary: var(--muted);
+  --trend-border: var(--line);
+  --trend-background: var(--surface);
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -77,7 +77,7 @@
 }
 
 .trend-axis {
-  stroke: #cbd6d5;
+  stroke: var(--border);
 }
 
 .trend-grid {
@@ -86,7 +86,7 @@
 }
 
 .trend-cursor {
-  stroke: #718487;
+  stroke: var(--muted);
   stroke-dasharray: 4 3;
 }
 

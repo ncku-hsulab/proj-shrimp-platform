@@ -56,7 +56,7 @@ test("切換帳號會取消舊匯出，下一位使用者不會接續前一份�
   await button(page, "匯出篩選結果").click();
   const old = await started;
   try {
-    await button(page, "帳號與資料來源").click();
+    await page.getByRole("button", { name: /帳號與資料來源/ }).click();
     await button(page, "登出").click();
     await login(page, "second");
   } finally {

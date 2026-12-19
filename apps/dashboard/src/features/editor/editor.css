@@ -27,7 +27,7 @@
 }
 .op-picker button:hover {
   background: var(--brand-wash);
-  border-color: #e6c3c8;
+  border-color: var(--border);
 }
 .footer-back {
   margin-right: auto;
@@ -52,7 +52,7 @@
 .line-item,
 .allocation-box {
   padding: 14px;
-  background: #f7f8f8;
+  background: var(--canvas);
   border-radius: 10px;
 }
 .line-item > .split {

@@ -204,6 +204,8 @@ type Event struct {
 	Note       string  `json:"note,omitempty"`
 	Supersedes string  `json:"supersedes,omitempty"`
 	ReplacedBy string  `json:"replacedBy,omitempty"`
+	PaperID    string  `json:"paperId,omitempty" doc:"原始紙單識別碼"`
+	PaperIndex *int    `json:"paperIndex,omitempty" doc:"紙單列索引，從 0 開始"`
 	Data       Payload `json:"data"`
 }
 type Filter struct {
@@ -259,7 +261,7 @@ func events(tx *sql.Tx, f Filter) (Page, error) {
 		add("e.kind=?", f.Kind)
 	}
 	if f.Search != "" {
-		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')),lower(?))>0", strings.TrimSpace(f.Search))
+		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')||' '||COALESCE(pr.paper_id,'')),lower(?))>0", strings.TrimSpace(f.Search))
 	}
 	if f.Before != "" {
 		add("(e.at,"+order+")<(SELECT cursor.at,"+cursor+" FROM events cursor WHERE cursor.id=?)", f.Before)
@@ -269,11 +271,11 @@ func events(tx *sql.Tx, f Filter) (Page, error) {
 	}
 	args = append(args, f.Limit+1)
 	page := Page{Items: []Event{}}
-	err := each(tx, `SELECT e.id,e.kind,e.site,COALESCE(e.pond,''),e.cycle_id,e.batch_id,e.actor,e.source,e.at,e.recorded,e.summary,e.note,e.supersedes,e.replaced_by,e.payload
- FROM events e LEFT JOIN batches b ON b.id=e.batch_id WHERE `+strings.Join(where, " AND ")+" ORDER BY e.at DESC,"+order+" DESC LIMIT ?", func(r *sql.Rows) error {
+	err := each(tx, `SELECT e.id,e.kind,e.site,COALESCE(e.pond,''),e.cycle_id,e.batch_id,e.actor,e.source,e.at,e.recorded,e.summary,e.note,e.supersedes,e.replaced_by,COALESCE(pr.paper_id,''),pr.row_index,e.payload
+ FROM events e LEFT JOIN batches b ON b.id=e.batch_id LEFT JOIN paper_rows pr ON pr.entry_id=e.id WHERE `+strings.Join(where, " AND ")+" ORDER BY e.at DESC,"+order+" DESC LIMIT ?", func(r *sql.Rows) error {
 		var x Event
 		var raw string
-		if err := r.Scan(&x.ID, &x.Kind, &x.Site, &x.Pond, &x.CycleID, &x.BatchID, &x.Actor, &x.Source, &x.At, &x.Recorded, &x.Summary, &x.Note, &x.Supersedes, &x.ReplacedBy, &raw); err != nil {
+		if err := r.Scan(&x.ID, &x.Kind, &x.Site, &x.Pond, &x.CycleID, &x.BatchID, &x.Actor, &x.Source, &x.At, &x.Recorded, &x.Summary, &x.Note, &x.Supersedes, &x.ReplacedBy, &x.PaperID, &x.PaperIndex, &raw); err != nil {
 			return err
 		}
 		if err := json.Unmarshal([]byte(raw), &x.Data); err != nil {
@@ -302,11 +304,13 @@ type PondQuery struct {
 	Month string `query:"month" pattern:"^[0-9]{4}-(0[1-9]|1[012])$"`
 }
 type Detail struct {
-	Cycles  []Cycle   `json:"cycles" nullable:"false"`
-	Current string    `json:"current,omitempty"`
-	Metrics Metrics   `json:"metrics"`
-	Recent  []Event   `json:"recent" nullable:"false"`
-	Water   []Reading `json:"water" nullable:"false"`
+	IndividualMonths []IndividualMonth `json:"individualMonths,omitempty" doc:"眼標觀測逐月統計，不併入全池抽樣"`
+	Checklists       []ChecklistEntry  `json:"checklists,omitempty" doc:"有效巡檢紙單，死亡觀察不扣庫存"`
+	Cycles           []Cycle           `json:"cycles" nullable:"false"`
+	Current          string            `json:"current,omitempty"`
+	Metrics          Metrics           `json:"metrics"`
+	Recent           []Event           `json:"recent" nullable:"false"`
+	Water            []Reading         `json:"water" nullable:"false"`
 }
 type Reading struct {
 	At   string `json:"at"`
@@ -360,6 +364,11 @@ func (s *Store) Detail(ctx context.Context, q PondQuery) (Detail, error) {
 				return d, err
 			}
 			d.Recent = recent.Items
+			if q.Site == "annan" {
+				if err := readFieldReport(tx, &d, q.Month); err != nil {
+					return d, err
+				}
+			}
 		}
 		d.Metrics, err = Measure(q.Site, q.Month, series)
 		return d, err

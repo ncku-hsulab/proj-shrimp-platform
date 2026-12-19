@@ -3,9 +3,11 @@ import { useApp } from "@/app/context";
 import { sites, statusNames } from "@/lib/farm";
 import type { Site } from "@/api/client";
 import type { Pond } from "@/api/types";
-import type { ReactNode } from "react";
+import { useId } from "react";
+import { ActiveSegment } from "@ui";
 
 export function SitePicker({ onSwitch }: { onSwitch?: (site: Site) => void }) {
+  const id = useId();
   const { site, select } = useApp();
   return (
     <fieldset className="segments" aria-label="場別">
@@ -19,6 +21,7 @@ export function SitePicker({ onSwitch }: { onSwitch?: (site: Site) => void }) {
             onSwitch?.(k);
           }}
         >
+          {site === k && <ActiveSegment group={id} />}
           {sites[k]}
         </button>
       ))}
@@ -55,29 +58,4 @@ export function SearchBox({
     </label>
   );
 }
-export function Segments<T extends string>({
-  name,
-  value,
-  items,
-  choose,
-}: {
-  name: string;
-  value: T;
-  items: ReadonlyArray<{ value: T; label: ReactNode }>;
-  choose: (value: T) => void;
-}) {
-  return (
-    <fieldset className="segments" aria-label={name}>
-      {items.map((item) => (
-        <button
-          key={item.value}
-          type="button"
-          onClick={() => choose(item.value)}
-          aria-pressed={item.value === value}
-        >
-          {item.label}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
+export { Segments } from "@ui";

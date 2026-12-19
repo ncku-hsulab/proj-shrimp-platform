@@ -292,7 +292,10 @@ test("池位標籤只含場別池號，別名解析與失效池號", async ({ pa
   await expect(heading(page, "無法識別池位")).toBeVisible();
 });
 
-test("登出或授權失效後隔離草稿及已快取的查詢", async ({ page }) => {
+// Route interception in WebKit can miss requests made after the application
+// worker claims the page. Only the simulated gateway needs full interception.
+const gateway = test.extend({ serviceWorkers: "block" });
+gateway("登出或授權失效後隔離草稿及已快取的查詢", async ({ page }) => {
   // Simulate a gateway. The Go suite separately exercises the real credential store.
   const allowed = new Set(["one", "two"]);
   let n = 0;
@@ -317,15 +320,21 @@ test("登出或授權失效後隔離草稿及已快取的查詢", async ({ page 
   await button(page, "測水質").click();
   await dialog(page).locator('[name="ph"]').fill("7.82");
   await close(page);
-  await button(page, "帳號與資料來源").click();
+  await page.getByRole("button", { name: /帳號與資料來源/ }).click();
   await button(dialog(page), "登出").click();
   await login("two");
   await button(page, "測水質").click();
   await expect(dialog(page).locator('[name="ph"]')).toHaveValue("");
   expect(n).toBe(2);
   await close(page);
+  await page.context().setOffline(true);
+  await expect(page.locator(".offline")).toBeVisible();
   allowed.delete("two");
-  await button(page, "重新同步資料").click();
+  const expired = page.waitForResponse(
+    (response) => response.url().endsWith("/api/v1/changes") && response.status() === 401,
+  );
+  await page.context().setOffline(false);
+  await expired;
   await expect(heading(page, "登入草蝦場務")).toBeVisible();
   await login("one");
   await expect(heading(page, "NR2-3")).toBeVisible();
@@ -426,7 +435,7 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
     await save();
   }
   async function harvest(n: string) {
-    await button(page, "其他作業").click();
+    await button(page, "新增紀錄").click();
     await button(dlg, "間捕與收成").click();
     await set("count", n);
     await set("meanWeightG", "15.78");
@@ -434,7 +443,7 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
     await save();
   }
   async function prepareClosure() {
-    await button(page, "其他作業").click();
+    await button(page, "新增紀錄").click();
     await dlg.getByRole("button", { name: /池況與清池/ }).click();
     await dlg.locator('[name="action"]').selectOption("close");
     await set("explain", "測試封存");

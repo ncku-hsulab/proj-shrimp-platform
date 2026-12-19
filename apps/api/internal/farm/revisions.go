@@ -1,0 +1,49 @@
+package farm
+
+import (
+	"context"
+	"time"
+)
+
+// Revisions is the complete public shape of a change notification. A version
+// identifies a newer snapshot, never a row, user, account, or device.
+type Revisions struct {
+	Board  int    `json:"board"`
+	Work   int    `json:"work"`
+	Paper  int    `json:"paper"`
+	Photos int    `json:"photos"`
+	Day    string `json:"day"`
+}
+
+// Keep both site counts private even if the unfiltered snapshot is marshalled.
+type RevisionSnapshot struct {
+	shared         Revisions
+	annan, hualien int
+}
+
+func (v RevisionSnapshot) VisibleTo(actor Actor) Revisions {
+	visible := v.shared
+	if paperAccess(actor, "annan") {
+		visible.Paper += v.annan
+	}
+	if paperAccess(actor, "hualien") {
+		visible.Paper += v.hualien
+	}
+	return visible
+}
+
+// A single statement takes one consistent SQLite snapshot and releases the
+// local node's only connection before any network I/O. Starting a job also
+// appends a work step. A paper row can acquire an entry exactly once.
+func (s *Store) RevisionSnapshot(ctx context.Context) (RevisionSnapshot, error) {
+	var v RevisionSnapshot
+	err := s.db.QueryRowContext(ctx, `
+		SELECT (SELECT COALESCE(MAX(seq),0) FROM events),
+			(SELECT COALESCE(MAX(seq),0) FROM work_steps),
+			(SELECT COUNT(*) FROM event_photos),
+			(SELECT revision FROM paper_revisions WHERE site='annan'),
+			(SELECT revision FROM paper_revisions WHERE site='hualien')`).
+		Scan(&v.shared.Board, &v.shared.Work, &v.shared.Photos, &v.annan, &v.hualien)
+	v.shared.Day = s.now().In(taipei).Format(time.DateOnly)
+	return v, err
+}

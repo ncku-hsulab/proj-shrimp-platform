@@ -1,13 +1,29 @@
-import { useEffect, useMemo } from "react";
-import { ChevronRight, ClipboardPen, Plus, Search, Tag } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardPen,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Tag,
+} from "lucide-react";
 import { Button } from "@ui";
 import type { Board, BroodView, BroodSpawn, Saved } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { BroodEditor, type SaveBrood } from "./BroodEditor";
 import { startDraft, type Draft } from "./draft";
 import { Individual } from "./Individual";
-import { indexProfiles, labels, matches, pendingLabel, type Action } from "./records";
+import {
+  byTagOrPond,
+  indexProfiles,
+  labels,
+  pendingLabel,
+  profileText,
+  type Action,
+} from "./records";
 import { Roster } from "./Roster";
+import { PaperShortcut } from "./PaperShortcut";
 import "./brood.css";
 
 interface Props {
@@ -20,7 +36,7 @@ interface Props {
 
 const filters = { active: "在場", pending: "待辦", retired: "已離場" };
 type Filter = keyof typeof filters;
-type Selection = { filter: Filter; term: string; id?: string; exactPond?: boolean };
+type Selection = { filter: Filter; term: string; id?: string; pond?: string; sex?: string };
 
 export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) {
   const profiles = useMemo(() => indexProfiles(board, brood), [board, brood]);
@@ -34,15 +50,22 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
         term: "",
         id: first.animal.id,
       };
+    const exactPond = !!tag && board.ponds.some((p) => p.site === "annan" && p.code === tag);
     return {
       filter: "active",
-      term: tag,
-      exactPond: !!tag && board.ponds.some((p) => p.site === "annan" && p.code === tag),
+      term: exactPond ? "" : tag,
+      pond: exactPond ? tag : undefined,
     };
   }, [profiles, initialTag, board.ponds]);
   const [remembered, setSelection] = useWorkspaceState<Selection>("brood:selection", requested);
   const jumping = !!focus && initialTag === focus;
   const selection = jumping ? requested : remembered;
+  const [showFilters, toggleFilters] = useState(false);
+  const criteria = [
+    selection.filter !== "active" ? filters[selection.filter] : "",
+    selection.pond,
+    selection.sex === "F" ? "母蝦" : selection.sex === "M" ? "公蝦" : "",
+  ].filter(Boolean);
   // Consume an explicit jump once. Returning via navigation keeps the last
   // filter and position, even if the prior jump happened to use the same tag.
   useEffect(() => {
@@ -57,6 +80,10 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
   const lists = useMemo(() => {
     const all = [...profiles.values()];
     return {
+      index: new Map(all.map((p) => [p.animal.id, profileText(p)])),
+      ponds: [...new Set(all.map((p) => p.animal.pond))].sort((a, b) =>
+        a.localeCompare(b, "zh-TW", { numeric: true }),
+      ),
       active: all.filter((p) => !p.animal.retiredAt),
       pending: all.filter((p) => pendingLabel(p)),
       retired: all.filter((p) => p.animal.retiredAt),
@@ -64,10 +91,14 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
   }, [profiles]);
   const rows = useMemo(
     () =>
-      lists[selection.filter].filter((p) =>
-        selection.exactPond ? p.animal.pond === selection.term : matches(p, selection.term),
+      byTagOrPond(
+        lists[selection.filter],
+        selection.term,
+        selection.pond,
+        selection.sex,
+        lists.index,
       ),
-    [lists, selection.filter, selection.term, selection.exactPond],
+    [lists, selection.filter, selection.term, selection.pond, selection.sex],
   );
   const selected = rows.find((p) => p.animal.id === selection.id) ?? rows[0];
 
@@ -115,40 +146,107 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
 
   return (
     <div className="brood-workspace">
-      <section className="brood-card brood-roster" aria-label="種蝦名冊">
+      <section className="brood-roster" aria-label="種蝦名冊" data-filters={showFilters}>
         <div className="brood-sectionbar">
           <h2>眼標名冊</h2>
           {canWrite && (
-            <Button size="sm" onClick={() => begin("tag")}>
-              <Plus size={15} />
-              上眼標
-            </Button>
+            <div className="brood-tools">
+              <PaperShortcut />
+              <Button variant="primary" size="sm" onClick={() => begin("tag")}>
+                <Plus size={15} aria-hidden="true" />
+                上眼標
+              </Button>
+            </div>
           )}
         </div>
-        <label className="brood-search">
-          <Search aria-hidden="true" size={16} />
-          <input
-            type="search"
-            value={selection.term}
-            aria-label="搜尋眼標、缸號、批次或家系"
-            placeholder="搜尋眼標、缸號或家系"
-            onChange={(e) => setSelection({ ...selection, term: e.target.value, exactPond: false })}
-          />
-        </label>
+        <div className="brood-searchbar">
+          <label className="brood-search">
+            <Search aria-hidden="true" size={16} />
+            <input
+              type="search"
+              value={selection.term}
+              aria-label="搜尋眼標、缸號、批次或家系"
+              placeholder="搜尋眼標、缸號或家系"
+              onChange={(e) => setSelection({ ...selection, term: e.target.value, id: undefined })}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if ((e.key === "ArrowDown" || e.key === "Enter") && rows.length) {
+                  e.preventDefault();
+                  e.currentTarget
+                    .closest(".brood-roster")
+                    ?.querySelector<HTMLElement>(
+                      ".brood-person[aria-pressed='true'], .brood-mobile-select",
+                    )
+                    ?.focus();
+                }
+              }}
+            />
+          </label>
+          <button
+            className="brood-filter-toggle"
+            type="button"
+            aria-label="篩選眼標"
+            aria-expanded={showFilters}
+            data-filtered={!!criteria.length}
+            onClick={() => toggleFilters((v) => !v)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            {showFilters ? "收起" : criteria.length ? "篩選 " + criteria.length : "篩選"}
+          </button>
+        </div>
+        {!showFilters && (
+          <div className="brood-applied">
+            {criteria.join(" · ") || "在場"} {rows.length} 尾
+            {!criteria.length && !!lists.pending.length && "　待辦 " + lists.pending.length + " 尾"}
+          </div>
+        )}
         <fieldset className="brood-filters" aria-label="眼標狀態">
           {(Object.keys(filters) as Filter[]).map((filter) => (
             <button
               type="button"
               aria-pressed={selection.filter === filter}
               key={filter}
-              onClick={() => setSelection({ ...selection, filter })}
+              onClick={() => setSelection({ ...selection, filter, id: undefined })}
             >
               {filters[filter]} <span>{lists[filter].length}</span>
             </button>
           ))}
         </fieldset>
+        <div className="brood-refine">
+          <label>
+            <select
+              aria-label="篩選池缸"
+              value={selection.pond ?? ""}
+              onChange={(e) => setSelection({ ...selection, pond: e.target.value, id: undefined })}
+            >
+              <option value="">全部池缸</option>
+              {selection.pond && !lists.ponds.includes(selection.pond) && (
+                <option value={selection.pond}>{selection.pond}</option>
+              )}
+              {lists.ponds.map((pond) => (
+                <option key={pond} value={pond}>
+                  {pond}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
+          <label>
+            <select
+              aria-label="篩選性別"
+              value={selection.sex ?? ""}
+              onChange={(e) => setSelection({ ...selection, sex: e.target.value, id: undefined })}
+            >
+              <option value="">公母皆列</option>
+              <option value="F">母蝦</option>
+              <option value="M">公蝦</option>
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
+          <output>共 {rows.length} 尾</output>
+        </div>
         <Roster
-          filter={selection.filter + ":" + selection.term}
+          filter={[selection.filter, selection.pond, selection.sex, selection.term].join(":")}
           rows={rows}
           selected={selected}
           pick={(id) => setSelection({ ...selection, id })}
@@ -179,12 +277,15 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
             open={canWrite ? begin : undefined}
           />
         ) : (
-          <div className="brood-card brood-empty">
+          <div className="brood-empty">
             <Tag size={30} aria-hidden="true" />
             {profiles.size ? (
               <>
                 <h2>
-                  {selection.filter === "pending" && !selection.term
+                  {selection.filter === "pending" &&
+                  !selection.term &&
+                  !selection.pond &&
+                  !selection.sex
                     ? "暫無待辦"
                     : "沒有符合條件的眼標"}
                 </h2>

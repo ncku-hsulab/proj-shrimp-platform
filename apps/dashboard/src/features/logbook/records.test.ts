@@ -1,6 +1,17 @@
 import { describe, expect, test } from "vitest";
 import type { WorkItem, WorkStart } from "@/api/types";
-import { allowedActions, makeStart, matchWork, startDraft, summary, workbook } from "./records";
+import {
+  adjacentMonth,
+  matchingStep,
+  priority,
+  workGroups,
+  allowedActions,
+  makeStart,
+  matchWork,
+  startDraft,
+  summary,
+  workbook,
+} from "./records";
 
 function task(overrides: Partial<WorkStart> = {}): WorkItem {
   const start: WorkStart = {
@@ -108,5 +119,79 @@ describe("跨月場務", () => {
     expect(allowedActions(item)).toEqual(["note", "store", "close"]);
     item.status = "done";
     expect(allowedActions(item)).toEqual(["reopen"]);
+  });
+});
+
+describe("場務工作清單", () => {
+  test("優先追蹤僅包含逾期、今日到期及未結案的異常，結案或作廢後移出", () => {
+    const day = "2028-03-03";
+    const late = task({ kind: "maintenance", due: "2028-03-02" });
+    const today = task({ kind: "incident", due: day });
+    const incident = task({ kind: "incident" });
+    const later = task({ kind: "handover", due: "2028-03-04" });
+    expect([late, today, incident, later].map((i) => priority(i, day))).toEqual([
+      "late",
+      "today",
+      "incident",
+      undefined,
+    ]);
+    for (const item of [late, today, incident]) {
+      expect(matchWork(item, "priority", "", "", day)).toBe(true);
+      for (const status of ["done", "void"] as const) {
+        expect(matchWork({ ...item, status }, "priority", "", "", day)).toBe(false);
+      }
+    }
+    expect(matchWork(later, "priority", "", "", day)).toBe(false);
+  });
+  test("相同期限依原更新順序，改變檢視不改動原始紀錄", () => {
+    const day = "2028-03-03";
+    const incident = task({ kind: "incident" });
+    const late = task({ due: "2028-03-01" });
+    const due = task({ due: day });
+    const another = task({ due: day });
+    const open = task();
+    const done = { ...task(), status: "done" as const };
+    const rows = [done, incident, open, due, another, late];
+    expect(workGroups(rows, day, "priority").map((g) => g.rows)).toEqual([
+      [late, due, another, incident],
+      [open],
+      [done],
+    ]);
+    expect(workGroups(rows, day, "latest")[0]?.rows).toEqual([
+      done,
+      incident,
+      open,
+      due,
+      another,
+      late,
+    ]);
+  });
+  test("全形字元和半形等效並可找到較早領用的目的池與操作名稱", () => {
+    const item = task({ kind: "preparation", lot: "BA-5" });
+    const base = item.steps[0]!;
+    const earlier = {
+      ...base,
+      action: "issue" as const,
+      pond: "LR1",
+      detail: "早班領用",
+      id: crypto.randomUUID(),
+    };
+    item.steps.push(earlier, {
+      ...base,
+      id: crypto.randomUUID(),
+      action: "note",
+      detail: "已核帳",
+    });
+    expect(matchWork(item, "preparation", "ｂａ－５", "")).toBe(true);
+    expect(matchWork(item, "preparation", "領用出庫", "")).toBe(true);
+    expect(matchingStep(item, " LR１ ")).toBe(earlier);
+    expect(matchingStep(item, "  ")).toBeUndefined();
+    expect(matchingStep(item, "不存在")).toBeUndefined();
+  });
+  test("跨年和閏月的月份導覽不偏移", () => {
+    expect(adjacentMonth("2028-01", -1)).toBe("2027-12");
+    expect(adjacentMonth("2027-12", 1)).toBe("2028-01");
+    expect(adjacentMonth("2028-03", -1)).toBe("2028-02");
+    expect(adjacentMonth("2028-02", 1)).toBe("2028-03");
   });
 });

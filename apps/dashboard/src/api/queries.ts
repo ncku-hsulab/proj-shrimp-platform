@@ -2,6 +2,7 @@ import { type Query, QueryClient, infiniteQueryOptions, queryOptions } from "@ta
 import { ApiError, createApi, type Api, type EventFilter, type Site } from "./client";
 import type { Board, Entry, Pond, Trace } from "./types";
 import type { Command } from "./commands.generated";
+import { isStreaming } from "./live";
 
 // The board revision follows the event ledger. Per-pond versions also change
 // for backdated corrections and every destination of a multi-pond transfer.
@@ -75,11 +76,22 @@ async function loadBoard(api: Api, client: QueryClient, signal: AbortSignal) {
   const current = await api.board(signal);
   signal.throwIfAborted();
   login.throwIfAborted();
-  if (previous.data.revision !== current.revision) {
+  const priorDay = previous.data.now?.slice(0, 10);
+  const day = current.now?.slice(0, 10);
+  const newDay = priorDay && day && priorDay !== day;
+  if (previous.data.revision !== current.revision || newDay) {
     const affected = affectedByBoard(previous.data, current);
     const stale = new Set<Query>();
     for (const { query, updates, pending } of started) {
-      if (!affected(query)) continue;
+      // A monthly report includes elapsed days even with no overnight events.
+      const [resource, , month] = query.queryKey;
+      const elapsed =
+        newDay &&
+        resource === "month" &&
+        typeof month === "string" &&
+        month >= priorDay.slice(0, 7) &&
+        month <= day.slice(0, 7);
+      if (!elapsed && !affected(query)) continue;
       // A slow read already in flight before this poll may contain the old
       // revision. Don't let it overwrite the new board, even on first load.
       if (pending && query.state.fetchStatus === "fetching" && query.promise === pending) {
@@ -100,6 +112,16 @@ export function resources(api: Api) {
         queryFn: ({ signal }) => api.session(signal),
         retry: false,
         staleTime: 5 * 60_000,
+      }),
+    papers: (site: Site) =>
+      queryOptions({
+        queryKey: ["papers", site],
+        queryFn: ({ signal }) => api.papers(site, signal),
+      }),
+    paper: (id: string) =>
+      queryOptions({
+        queryKey: ["paper", id],
+        queryFn: ({ signal }) => api.paper(id, signal),
       }),
     logbook: (site: Site, month: string) =>
       queryOptions({
@@ -124,7 +146,6 @@ export function resources(api: Api) {
       queryOptions({
         queryKey: ["board"],
         queryFn: ({ client, signal }) => loadBoard(api, client, signal),
-        refetchInterval: 180_000,
       }),
     history: (site: Site, at: string) =>
       queryOptions({
@@ -155,17 +176,19 @@ export function resources(api: Api) {
   };
 }
 export function createServices(api = createApi()) {
-  const client = new QueryClient({
+  const client: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 120_000,
+        staleTime: () => (isStreaming(client) ? Infinity : 120_000),
         gcTime: typeof window === "undefined" ? Infinity : 45 * 60_000,
         retry: (n, err) =>
           n < 1 &&
           !(err instanceof DOMException && err.name === "AbortError") &&
           (!(err instanceof ApiError) || err.status >= 500 || err.status === 0),
-        refetchOnReconnect: true,
-        refetchOnWindowFocus: true,
+        // A reconnect carries all versions. Never race it with a blanket
+        // focus refetch or evict useful data while switching tabs.
+        refetchOnReconnect: false,
+        refetchOnWindowFocus: false,
       },
       mutations: { retry: false, networkMode: "always" },
     },

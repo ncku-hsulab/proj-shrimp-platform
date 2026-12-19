@@ -1,7 +1,7 @@
 .trace-grid {
   display: grid;
-  grid-template-columns: clamp(270px, 23vw, 340px) minmax(0, 1fr);
-  gap: 36px;
+  grid-template-columns: clamp(232px, 19vw, 294px) minmax(0, 1fr);
+  gap: clamp(22px, 2.8vw, 42px);
   align-items: start;
 }
 .batch-list {
@@ -24,18 +24,21 @@
   align-items: center;
   gap: 10px;
   text-align: left;
-  padding: 13px 20px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--line);
   width: 100%;
   overflow-wrap: anywhere;
 }
 .batch-menu button[aria-pressed="true"] {
-  background: #fcf1f1;
+  background: var(--brand-wash);
   color: var(--brand-dark);
   box-shadow: inset 3px 0 var(--brand);
 }
-.batch-menu button:hover {
+.batch-menu button:hover:not([aria-pressed="true"]) {
   background: var(--tint);
+}
+.batch-menu button[aria-pressed="true"] small {
+  color: var(--brand-dark);
 }
 .batch-menu button:focus-visible {
   outline-offset: -3px;
@@ -45,6 +48,38 @@
   font-size: 12px;
   margin-top: 4px;
   color: var(--muted);
+}
+.trace-heading > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  overflow-wrap: anywhere;
+}
+.trace-heading h2 {
+  min-width: 0;
+}
+.trace-identity {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.trace-identity summary {
+  list-style: none;
+  display: flex;
+  width: fit-content;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.trace-identity summary::-webkit-details-marker {
+  display: none;
+}
+.trace-identity[open] summary svg {
+  transform: rotate(90deg);
 }
 .trace-meta,
 .destinations {
@@ -85,8 +120,8 @@
   padding: 13px 0;
 }
 .destinations button:hover {
-  border-color: #bccac7;
-  background: #f0f7f5;
+  border-color: var(--border);
+  background: var(--canvas);
 }
 .destinations button div + div {
   text-align: right;
@@ -169,8 +204,11 @@
   .batch-menu::-webkit-scrollbar {
     height: 5px;
   }
+  .batch-list .inset h2 {
+    display: none;
+  }
   .batch-list .inset {
-    padding-top: 0;
+    padding: 0 0 10px;
     gap: 10px;
   }
 }

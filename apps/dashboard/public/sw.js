@@ -38,7 +38,7 @@ async function activate() {
 }
 
 const page =
-  /^\/(?:records|logbook|batches|transfers|breeding|history|reports|month|p\/(?:annan|hualien)\/[a-z0-9_-]+)?\/?$/i;
+  /^\/(?:records|logbook|batches|transfers|breeding|history|reports|month|paper|p\/(?:annan|hualien)\/[a-z0-9_-]+)?\/?$/i;
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

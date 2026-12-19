@@ -1,12 +1,15 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Minus, Plus, Scan, LocateFixed, Focus, ChevronDown } from "lucide-react";
+import { balance, fmt, statusNames } from "@/lib/farm";
 import { Button } from "@ui";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState, useWorkspaceRef } from "@/app/state";
+import { frame as sceneSize } from "@/features/map/projection";
 import { SitePlan } from "@/features/map/SitePlan";
 import { extent, labelOffset } from "./locator";
 import { useMapPan } from "./useMapPan";
+import { limitZoom, useMapPinch } from "./useMapPinch";
 
 function zoneBounds(node: HTMLElement, area: string) {
   const group = Array.from(node.querySelectorAll<SVGGElement>("[data-pond-code]")).filter(
@@ -30,20 +33,27 @@ export function MapFrame({
   history?: boolean;
   request?: number;
 }) {
-  const { site, selected } = useApp();
+  const { site, selected: current } = useApp();
+  const selected = ponds.find((p) => p.code === current.code) ?? current;
   const frame = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const surface = useRef<HTMLDivElement>(null);
-  const scope = site + (history ? "-history" : relief ? "-relief" : "-flat");
+  const scope = site + (history ? "-history" : "") + (relief ? "-relief" : "-flat");
   const previousRef = useWorkspaceRef("planSelection-" + scope, selected.code);
   const lastRequest = useRef(0);
   const [zoom, setZoom] = useWorkspaceState("planZoom-" + scope, 1);
   const positionRef = useWorkspaceRef("planPosition-" + scope, { x: 0, y: 0 });
+  const initialViewRef = useWorkspaceRef("initialArea-" + scope, false);
+  const [preview, showPreview] = useState("");
+  const hovered = preview ? ponds.find((p) => p.code === preview) : undefined;
+  const tagged = hovered ?? selected;
   const [focus, setFocus] = useState(0);
   const centered = useRef(false);
+  const targetZoom = useRef(0);
   const [zone, setZone] = useWorkspaceState("planZone-" + scope, "");
   const areas = [...new Set(ponds.map((p) => p.zone))];
   function moveTo(area: string) {
+    showPreview("");
     const el = frame.current;
     const box = el && zoneBounds(el, area);
     if (!box || !el) {
@@ -56,6 +66,8 @@ export function MapFrame({
     change(size * 0.82, area);
   }
   useMapPan(frame, zoom > 1);
+  useMapPinch(frame, surface, zoom, setZoom, setZone);
+  const customZoom = zoom > 1 && !zone;
 
   useLayoutEffect(() => {
     const el = frame.current;
@@ -68,10 +80,38 @@ export function MapFrame({
     const el = frame.current;
     const sheet = surface.current;
     const target = el?.querySelector<SVGGElement>('[aria-pressed="true"][data-pond-code]');
+    const previewNode = preview
+      ? el?.querySelector<SVGGElement>(`[data-pond-code="${CSS.escape(preview)}"]`)
+      : null;
     if (!el || !sheet || !target) return;
     const changed = previousRef.current !== selected.code || lastRequest.current !== request;
     previousRef.current = selected.code;
     lastRequest.current = request;
+    // Strict mode can replay this effect before the external workspace state
+    // commits its next zoom. Center only against the new sheet dimensions.
+    if (targetZoom.current && zoom !== targetZoom.current) return;
+    targetZoom.current = 0;
+    if (!initialViewRef.current) {
+      initialViewRef.current = true;
+      if (relief && matchMedia("(max-width:600px)").matches) {
+        const zoneBox = zoneBounds(el, selected.zone);
+        if (zoneBox) {
+          const ratio =
+            0.83 *
+            Math.min(
+              el.clientWidth / (zoneBox.right - zoneBox.left),
+              el.clientHeight / (zoneBox.bottom - zoneBox.top),
+            );
+          if (ratio > 1.05) {
+            centered.current = true;
+            setZone(selected.zone);
+            targetZoom.current = limitZoom(ratio);
+            setZoom(targetZoom.current);
+            return;
+          }
+        }
+      }
+    }
     if (changed && zoom > 1) {
       const box = target.getBoundingClientRect();
       const viewport = el.getBoundingClientRect();
@@ -87,10 +127,11 @@ export function MapFrame({
       const tag = label.current;
       if (!tag || !sheet || !target || !el) return;
       const bounds = sheet.getBoundingClientRect();
-      const box = target.getBoundingClientRect();
+      const box = (previewNode && !centered.current ? previewNode : target).getBoundingClientRect();
       const x = box.left + box.width / 2 - bounds.left;
       const y = box.top + box.height / 2 - bounds.top;
-      const left = Math.max(40, Math.min(bounds.width - 40, x));
+      const half = Math.max(35, tag.offsetWidth / 2 + 4);
+      const left = Math.max(half, Math.min(bounds.width - half, x));
       if (relief) {
         const occupied = Array.from(
           sheet.querySelectorAll("[data-pond-code], .plan-label text"),
@@ -98,8 +139,8 @@ export function MapFrame({
         const area = el.getBoundingClientRect();
         const limits = {
           ...extent([bounds]),
-          top: Math.min(bounds.top, area.top),
-          bottom: Math.max(bounds.bottom, area.bottom),
+          top: area.top,
+          bottom: area.bottom,
         };
         const offset = labelOffset(
           left + bounds.left,
@@ -110,6 +151,7 @@ export function MapFrame({
           limits,
         );
         tag.style.left = left + "px";
+        tag.style.setProperty("--delta", x - left + "px");
         tag.style.top = y + offset + "px";
         tag.style.setProperty("--leader", Math.max(0, Math.abs(offset) - 6) + "px");
         tag.classList.toggle("below", offset > 0);
@@ -126,7 +168,9 @@ export function MapFrame({
             sheet.offsetTop +
             (group ? (group.top + group.bottom) / 2 - bounds.top : y) -
             el.clientHeight / 2,
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          behavior: matchMedia("(prefers-reduced-motion: reduce), (max-width:600px)").matches
+            ? "instant"
+            : "smooth",
         });
       }
     }
@@ -143,32 +187,62 @@ export function MapFrame({
     zone,
     focus,
     previousRef,
+    initialViewRef,
+    preview,
+    tagged.version,
+    setZoom,
     request,
     setZone,
   ]);
   function change(next: number, area = "") {
     setZone(area);
     centered.current = true;
-    setZoom(Math.max(1, Math.min(4, next)));
+    targetZoom.current = limitZoom(next);
+    setZoom(targetZoom.current);
     setFocus((n) => n + 1);
   }
   return (
     <div className="plan-wrap">
-      <label className="zone-locator">
-        <Focus size={16} />
-        <span>{zone || "全場"}</span>
-        <ChevronDown size={14} />
-        <select value={zone} aria-label="定位區域" onChange={(e) => moveTo(e.target.value)}>
-          <option value="">全場</option>
-          {areas.map((area) => (
-            <option key={area}>{area}</option>
-          ))}
-        </select>
-      </label>
+      <div className="plan-controls">
+        {children}
+        <label className="zone-locator">
+          <Focus size={16} />
+          <span>{customZoom ? Math.round(zoom * 100) + "%" : zone || "全場"}</span>
+          <ChevronDown size={14} />
+          <select
+            value={zone}
+            aria-label="定位區域"
+            onChange={(e) => (e.target.value === "__fit" ? change(1) : moveTo(e.target.value))}
+          >
+            {customZoom && (
+              <option hidden disabled value="">
+                {Math.round(zoom * 100)}%
+              </option>
+            )}
+            <option value={customZoom ? "__fit" : ""}>全場</option>
+            {areas.map((area) => (
+              <option key={area}>{area}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div
         className="plan-scroll"
         ref={frame}
         data-zoomed={zoom > 1 || undefined}
+        onPointerOver={(e) => {
+          if (!relief || e.pointerType !== "mouse" || e.buttons || !(e.target instanceof Element))
+            return;
+          showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
+        }}
+        onPointerLeave={() => showPreview("")}
+        onPointerDown={() => showPreview("")}
+        onFocusCapture={(e) => {
+          if (e.target instanceof Element)
+            showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
+        }}
+        onBlurCapture={() => showPreview("")}
+
         onScroll={(e) => {
           positionRef.current = { x: e.currentTarget.scrollLeft, y: e.currentTarget.scrollTop };
         }}
@@ -177,7 +251,7 @@ export function MapFrame({
           className="plan-stage"
           style={
             {
-              "--plan-ratio": relief ? 2080 / 1292 : 1800 / 1268,
+              "--plan-ratio": relief ? sceneSize.width / sceneSize.height : 1800 / 1268,
               "--plan-zoom": zoom,
             } as CSSProperties
           }
@@ -190,14 +264,18 @@ export function MapFrame({
               onSelect={pick}
               relief={relief}
             />
-            <span className="map-beacon" aria-hidden="true" ref={label}>
-              {selected.code}
+            <span hidden={!relief} className="map-beacon" aria-hidden="true" ref={label}>
+              <span key={tagged.code}>
+                <b>{tagged.code}</b>
+                <small>
+                  {tagged.cycleId ? fmt(balance(tagged)) + " 尾" : statusNames[tagged.status]}
+                </small>
+              </span>
             </span>
           </div>
         </div>
       </div>
       <div className="plan-footer">
-        {children}
         <fieldset className="map-tools" aria-label="地圖工具">
           <Button
             variant="ghost"

@@ -92,8 +92,8 @@ export function WorkEditor({
   const task = draft.kind;
   return (
     <Dialog
-      title="新增場務紀錄"
-      description={sites[site] + " · 可獨立交班，也可以關聯一個池位。"}
+      title={resumed ? "接續場務草稿" : "新增場務紀錄"}
+      description={sites[site] + " · " + categories[task]}
       open={open}
       onOpenChange={setOpen}
       onExited={close}
@@ -111,7 +111,7 @@ export function WorkEditor({
     >
       <form
         id={form}
-        className="stack"
+        className="stack work-editor"
         onSubmit={(e) => {
           e.preventDefault();
           if (create.isPending) return;
@@ -142,7 +142,7 @@ export function WorkEditor({
               </button>
             </div>
           )}
-          <Field label="類別" required>
+          <Field className="work-kind-field" label="類別" required>
             <select
               value={task}
               onChange={(e) => {
@@ -157,7 +157,7 @@ export function WorkEditor({
               ))}
             </select>
           </Field>
-          <Field label="發生時間（台北）" required>
+          <Field className="work-date" label="發生時間（台北）" required>
             <input
               required
               type="datetime-local"
@@ -181,8 +181,19 @@ export function WorkEditor({
               }
             />
           </Field>
+          <Field className="span" label="工作內容" required>
+            <textarea
+              value={draft.detail}
+              required
+              maxLength={4000}
+              rows={3}
+              onChange={(e) => change({ detail: e.target.value })}
+              placeholder="記錄現況、結果或下一班要接手的事"
+            />
+          </Field>
           {task === "preparation" && (
             <>
+              <h3 className="span">備餌資訊</h3>
               <Field label="備餌批號" required>
                 <input
                   required
@@ -207,8 +218,12 @@ export function WorkEditor({
             </>
           )}
           {task === "algae" && (
-            <AlgaeFields values={draft.output} set={(output) => change({ output })} />
+            <>
+              <h3 className="span">藻房觀測</h3>
+              <AlgaeFields values={draft.output} set={(output) => change({ output })} />
+            </>
           )}
+          <h3 className="span">作業位置與設備</h3>
           <Field label="關聯池位">
             <select
               value={draft.pond ?? ""}
@@ -232,26 +247,24 @@ export function WorkEditor({
               onChange={(e) => change({ equipment: e.target.value || undefined })}
             />
           </Field>
-          {pond?.cycleId && (
+          {draft.cycleId && draft.cycleId !== pond?.cycleId ? (
             <label className="span choice">
-              <input
-                type="checkbox"
-                checked={!!draft.cycleId}
-                onChange={(e) => change({ cycleId: e.target.checked ? pond.cycleId : undefined })}
-              />
-              連結此池目前的養殖期（{pond.openedAt?.slice(0, 10)} 開始）
+              <input type="checkbox" checked onChange={() => change({ cycleId: undefined })} />
+              保留原池期的連結。此池已更換池期或結束養殖。
             </label>
+          ) : (
+            pond?.cycleId && (
+              <label className="span choice">
+                <input
+                  type="checkbox"
+                  checked={!!draft.cycleId}
+                  onChange={(e) => change({ cycleId: e.target.checked ? pond.cycleId : undefined })}
+                />
+                連結此池目前的養殖期（{pond.openedAt?.slice(0, 10)} 開始）
+              </label>
+            )
           )}
-          <Field className="span" label="工作內容" required>
-            <textarea
-              value={draft.detail}
-              required
-              maxLength={4000}
-              rows={3}
-              onChange={(e) => change({ detail: e.target.value })}
-              placeholder="記錄現況、結果或下一班要接手的事"
-            />
-          </Field>
+          <h3 className="span">交接安排</h3>
           <label className="choice">
             <input
               type="checkbox"
@@ -261,7 +274,7 @@ export function WorkEditor({
             已完成，直接結案
           </label>
           {!draft.done && (
-            <Field label="交辦期限">
+            <Field className="work-date" label="交辦期限">
               <input
                 type="date"
                 min={draft.when.slice(0, 10)}

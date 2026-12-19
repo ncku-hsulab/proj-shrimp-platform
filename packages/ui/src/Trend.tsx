@@ -24,7 +24,13 @@ export interface TrendProps {
 type Reading = TrendPoint & { time: number };
 type Frame = { time: number; readings: Reading[][]; timed: boolean };
 
-const colors = ["#087e79", "#a31f34", "#986532", "#466da8", "#71528a"];
+const colors = [
+  "var(--series-1)",
+  "var(--series-2)",
+  "var(--series-3)",
+  "var(--series-4)",
+  "var(--series-5)",
+];
 const dateFormat = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", ...options });
 const day = dateFormat({ year: "numeric", month: "2-digit", day: "2-digit" });
@@ -178,7 +184,7 @@ function Legend({ data, unit }: { data: Data; unit: string }) {
             aria-hidden="true"
             width="22"
             height="12"
-            fill="white"
+            fill="var(--surface)"
             stroke={color}
             strokeWidth="2"
           >
@@ -250,7 +256,7 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
-            fill="white"
+            fill="var(--surface)"
           >
             {shaded && (
               <>
@@ -390,7 +396,7 @@ function Chart({
               value == null ? null : (
                 <g key={i} transform={`translate(${x} ${axes.y(value)})`}>
                   <circle r="9" fill={color} opacity=".16" />
-                  <circle r="4.5" fill={color} stroke="white" strokeWidth="2" />
+                  <circle r="4.5" fill={color} stroke="var(--surface)" strokeWidth="2" />
                 </g>
               ),
             )}

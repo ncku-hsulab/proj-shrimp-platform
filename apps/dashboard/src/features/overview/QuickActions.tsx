@@ -9,11 +9,14 @@ const shortcuts = [
   ["sample", "秤重", Scale],
   ["journal", "寫池誌", NotebookPen],
 ] as const;
-export function QuickActions() {
+export function QuickActions({ onChoose }: { onChoose?: () => void } = {}) {
   const { user, site, edit, selected: pond } = useApp();
   if (!writable(user, site) || !pond.cycleId) return null;
   const active = pond.status === "active";
-  const action = (kind: EditorKind) => edit({ pond, kind });
+  const action = (kind: EditorKind) => {
+    onChoose?.();
+    edit({ pond, kind });
+  };
   return (
     <div className="shortcuts">
       {shortcuts
@@ -27,7 +30,7 @@ export function QuickActions() {
             data-kind={kind}
           >
             <span>
-              <Icon size={21} />
+              <Icon size={16} />
             </span>
             {name}
           </motion.button>

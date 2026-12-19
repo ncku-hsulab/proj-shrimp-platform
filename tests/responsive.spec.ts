@@ -65,6 +65,21 @@ test.describe("手機工作區", () => {
     await expect(button(page, "篩選")).toBeVisible();
   });
 
+  test("亮色及深色的池圖控制和讀值保持足夠對比", async ({ page }) => {
+    await page.goto("/");
+    for (const mode of ["亮色", "深色"]) {
+      await page.locator(".account").click();
+      await button(page, mode).click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(".peek-data")).toHaveCSS("opacity", "1");
+      const scan = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      expect(scan.violations.map((v) => v.nodes.map((n) => [n.target, n.failureSummary]))).toEqual(
+        [],
+      );
+    }
+  });
+
   test("池況可上滑展開、下滑收合", async ({ page }) => {
     await page.goto("/");
     const client = await page.context().newCDPSession(page);
@@ -92,9 +107,13 @@ test.describe("手機工作區", () => {
     }
     await swipe(".peek-expand", -100);
     await expect(dialog(page).getByRole("heading", { name: "NR2-3 池況" })).toBeVisible();
-    await page.waitForFunction(
-      () => getComputedStyle(document.querySelector(".dialog")!).opacity === "1",
-    );
+    await page.waitForFunction(() => {
+      const dialog = getComputedStyle(document.querySelector(".dialog")!);
+      return (
+        dialog.opacity === "1" &&
+        (dialog.transform === "none" || new DOMMatrixReadOnly(dialog.transform).isIdentity)
+      );
+    });
     await swipe(".sheet-grip", 165);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".peek-expand")).toContainText("NR2-3");

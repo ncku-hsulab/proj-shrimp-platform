@@ -1,10 +1,21 @@
 import createClient from "openapi-fetch";
 import type { paths, operations } from "./generated";
-import type { Entry, Pond, ErrorModel, RoundItem, Photo, WorkStart, WorkUpdate } from "./types";
+import type {
+  Entry,
+  Pond,
+  ErrorModel,
+  RoundItem,
+  Photo,
+  WorkStart,
+  WorkUpdate,
+  PaperIssue,
+  PaperSubmit,
+} from "./types";
 import { dispatch, type Command } from "./commands.generated";
 
 export type EventFilter = NonNullable<operations["get-api-v1-events"]["parameters"]["query"]>;
 export type Site = Pond["site"];
+export type WriteGroup = "work" | "paper" | "photos";
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -14,6 +25,15 @@ export class ApiError extends Error {
   }
 }
 const names: Record<string, string> = {
+  feedCode: "料號",
+  offeredG: "實投量",
+  weightG: "個體體重",
+  femaleCount: "母蝦隻數",
+  maleCount: "公蝦隻數",
+  deaths: "死亡數",
+  molts: "脫殼數",
+  oxygen: "溶氧",
+  salinity: "鹽度",
   count: "尾數",
   meanWeightG: "均重",
   ph: "pH",
@@ -81,6 +101,7 @@ export function createApi({
   let token = "";
   let scope = new AbortController();
   let unauthorized: ((checkingSession: boolean) => void) | undefined;
+  const writes = new Set<(group: WriteGroup, count: number) => void>();
 
   // The scope outlives an individual page but never crosses a login boundary.
   function setToken(value: string) {
@@ -92,21 +113,36 @@ export function createApi({
   function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>) {
     return receive(call, scope.signal);
   }
+  function authorized(request: Request) {
+    if (token) request.headers.set("Authorization", "Bearer " + token);
+    const signal = AbortSignal.any([request.signal, scope.signal]);
+    signal.throwIfAborted();
+    return new Request(request, { signal });
+  }
+  function verify(request: Request, response: Response, checkingSession = false) {
+    // An expired response from a previous login must never log out a new user.
+    request.signal.throwIfAborted();
+    if (response.status === 401) {
+      setToken("");
+      unauthorized?.(checkingSession);
+      throw new ApiError(401, message(401));
+    }
+  }
+  async function saved<T>(group: WriteGroup, result: Promise<T>, count = 1) {
+    const login = scope.signal;
+    const data = await result;
+    login.throwIfAborted();
+    if (!(data && typeof data === "object" && "duplicate" in data && data.duplicate)) {
+      for (const note of writes) note(group, count);
+    }
+    return data;
+  }
   client.use({
     onRequest({ request }) {
-      if (token) request.headers.set("Authorization", "Bearer " + token);
-      const signal = AbortSignal.any([request.signal, scope.signal]);
-      signal.throwIfAborted();
-      return new Request(request, { signal });
+      return authorized(request);
     },
     onResponse({ request, response, schemaPath }) {
-      // An expired response from a previous login must never log out a new user.
-      request.signal.throwIfAborted();
-      if (response.status === 401) {
-        setToken("");
-        unauthorized?.(schemaPath === "/api/v1/session");
-        throw new ApiError(401, message(401));
-      }
+      verify(request, response, schemaPath === "/api/v1/session");
     },
   });
   return {
@@ -115,7 +151,50 @@ export function createApi({
     onUnauthorized(handler: (checkingSession: boolean) => void) {
       unauthorized = handler;
     },
+    onWrite(note: (group: WriteGroup, count: number) => void) {
+      writes.add(note);
+      return () => writes.delete(note);
+    },
+    async changes(signal: AbortSignal) {
+      // Native EventSource cannot set the authorization header. Never put
+      // credentials in the URL, browser history or proxy logs.
+      const request = authorized(
+        new Request(baseUrl.replace(/\/$/, "") + "/api/v1/changes", {
+          signal,
+          headers: { Accept: "text/event-stream" },
+          cache: "no-store",
+          redirect: "error",
+        }),
+      );
+      const response = await fetch(request);
+      try {
+        verify(request, response);
+        if (
+          !response.ok ||
+          !response.body ||
+          response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+            "text/event-stream"
+        )
+          throw new ApiError(response.status, "即時同步暫時無法使用");
+        return response.body;
+      } catch (error) {
+        void response.body?.cancel().catch(() => {});
+        throw error;
+      }
+    },
     session: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/session", { signal })),
+    papers: (site: Site, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/paper", { params: { query: { site } }, signal })),
+    paper: (id: string, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/paper/{id}", { params: { path: { id } }, signal })),
+    issuePaper: (body: PaperIssue) =>
+      saved("paper", unwrap(client.POST("/api/v1/paper", { body }))),
+    submitPaper: (id: string, body: PaperSubmit) =>
+      saved(
+        "paper",
+        unwrap(client.POST("/api/v1/paper/{id}/submit", { params: { path: { id } }, body })),
+        body.rows.length,
+      ),
     month: (site: Site, month: string, signal?: AbortSignal) =>
       unwrap(
         client.GET("/api/v1/month/{site}", {
@@ -130,9 +209,9 @@ export function createApi({
           signal,
         }),
       ),
-    startWork: (body: WorkStart) => unwrap(client.POST("/api/v1/work", { body })),
+    startWork: (body: WorkStart) => saved("work", unwrap(client.POST("/api/v1/work", { body }))),
     updateWork: (id: string, body: WorkUpdate) =>
-      unwrap(client.POST("/api/v1/work/{id}", { params: { path: { id } }, body })),
+      saved("work", unwrap(client.POST("/api/v1/work/{id}", { params: { path: { id } }, body }))),
     board: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/board", { signal })),
     trace: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/batches/{id}", { params: { path: { id } }, signal })),
@@ -170,13 +249,16 @@ export function createApi({
         client.GET("/api/v1/photos/{id}", { params: { path: { id } }, signal, parseAs: "blob" }),
       ),
     addPhoto: (id: string, view: Photo["view"], caption: string, file: File) =>
-      unwrap(
-        client.POST("/api/v1/events/{id}/photos", {
-          params: { path: { id }, query: { view, caption: caption || undefined } },
-          headers: { "Content-Type": file.type },
-          body: file,
-          bodySerializer: (body) => body,
-        }),
+      saved(
+        "photos",
+        unwrap(
+          client.POST("/api/v1/events/{id}/photos", {
+            params: { path: { id }, query: { view, caption: caption || undefined } },
+            headers: { "Content-Type": file.type },
+            body: file,
+            bodySerializer: (body) => body,
+          }),
+        ),
       ),
     record: (entry: Entry, command: Command) => unwrap(dispatch(client, entry, command)),
   };

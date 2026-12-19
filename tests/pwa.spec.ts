@@ -100,6 +100,9 @@ test("離線只顯示公開重試頁，恢復後回到原工作區", async ({ pa
   expect(await cachedPages(page)).toEqual(expected);
   await context.setOffline(true);
   try {
+    const paper = await page.goto("/paper", { waitUntil: "domcontentloaded" });
+    expect(paper?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole("heading", { name: "暫時無法連線" })).toBeVisible();
     const response = await page.goto("/logbook", { waitUntil: "domcontentloaded" });
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("heading", { name: "暫時無法連線" })).toBeVisible();

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowUpRight,
+  ChevronDown,
   CircleStop,
   ClipboardPen,
   CornerDownLeft,
@@ -16,6 +17,8 @@ import {
 import { Button, Trend } from "@ui";
 import type { BroodSpawn } from "@/api/types";
 import { formatTime } from "@/lib/time";
+import { useWorkspaceState } from "@/app/state";
+import { Family, Reference } from "./Family";
 import {
   formatted,
   history,
@@ -95,91 +98,147 @@ function FollowUp({ profile, open }: Props) {
   );
 }
 
-function IndividualHistory({ profile }: { profile: Profile }) {
-  const [shown, setShown] = useState(6);
-  const [trend, setTrend] = useState(false);
+function Ledger({ profile }: { profile: Profile }) {
+  const [shown, setShown] = useState(8);
   const entries = useMemo(() => history(profile), [profile]);
+  return (
+    <section className="brood-ledger" aria-label="個體歷程">
+      <ol className="brood-timeline">
+        {entries.slice(0, shown).map((item) => {
+          const Icon = icons[item.action];
+          return (
+            <li key={item.id}>
+              <time dateTime={item.at}>
+                {item.at.slice(0, 4)}/{formatTime(item.at)}
+              </time>
+              <span className="brood-event">
+                <Icon size={15} aria-hidden="true" />
+              </span>
+              <div>
+                <h4>{item.title}</h4>
+                {item.detail &&
+                  (item.detail.length > 86 ? (
+                    <details>
+                      <summary>展開紀錄</summary>
+                      <p>{item.detail}</p>
+                    </details>
+                  ) : (
+                    <p>{item.detail}</p>
+                  ))}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {entries.length > shown && (
+        <Button size="sm" variant="ghost" onClick={() => setShown((v) => v + 10)}>
+          顯示較早紀錄（還有 {entries.length - shown} 筆）
+        </Button>
+      )}
+      {!entries.length && <p className="brood-quiet">尚無歷程</p>}
+    </section>
+  );
+}
+
+function Weights({ profile }: { profile: Profile }) {
+  const [shown, setShown] = useState(10);
   const weights = useMemo(
     () =>
       profile.observations.flatMap((r) =>
-        r.weightG === undefined ? [] : [{ date: r.at, value: r.weightG, note: r.pond }],
+        r.weightG === undefined ? [] : [{ id: r.id, date: r.at, value: r.weightG, note: r.pond }],
       ),
     [profile],
   );
-  const hasTrend = weights.length >= 2;
+  if (!weights.length) return <p className="brood-quiet">尚未登記個體體重。</p>;
   return (
-    <div
-      className="brood-card brood-history"
-      data-chart={hasTrend ? (trend ? "active" : "available") : "none"}
-    >
-      <section className="brood-ledger">
-        <div className="brood-sectionbar">
-          <h3>個體歷程</h3>
-          {hasTrend && (
-            <Button size="sm" variant="ghost" onClick={() => setTrend(true)}>
-              體重變化
-            </Button>
-          )}
-        </div>
-        <ol className="brood-timeline">
-          {entries.slice(0, shown).map((item) => {
-            const Icon = icons[item.action];
-            return (
-              <li key={item.id}>
-                <time dateTime={item.at}>
-                  {item.at.slice(0, 4)}/{formatTime(item.at)}
-                </time>
-                <span className="brood-event">
-                  <Icon size={15} aria-hidden="true" />
-                </span>
-                <div>
-                  <h4>{item.title}</h4>
-                  {item.detail && <p>{item.detail}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        {entries.length > shown && (
-          <Button size="sm" variant="ghost" onClick={() => setShown((v) => v + 10)}>
-            顯示較早紀錄（還有 {entries.length - shown} 筆）
-          </Button>
-        )}
-        {!entries.length && <p className="brood-quiet">尚無歷程</p>}
-      </section>
-      {hasTrend && (
-        <section className="brood-growth">
-          <div className="brood-sectionbar">
-            <h3>體重變化</h3>
-            <Button size="sm" variant="ghost" onClick={() => setTrend(false)}>
-              查看歷程
-            </Button>
-          </div>
-          <Trend
-            label={profile.animal.tag + " 個體秤重"}
-            height={194}
-            unit="g"
-            decimals={2}
-            series={[{ name: "體重", points: weights }]}
-          />
-        </section>
+    <section className="brood-growth" aria-label="個體秤重">
+      {weights.length >= 2 && (
+        <Trend
+          label={profile.animal.tag + " 個體秤重"}
+          height={194}
+          unit="g"
+          decimals={2}
+          series={[{ name: "體重", points: weights }]}
+        />
+      )}
+      <ol>
+        {weights.slice(0, shown).map((w) => (
+          <li key={w.id}>
+            <time dateTime={w.date}>
+              {w.date.slice(0, 4)}/{formatTime(w.date)}
+            </time>
+            <span>{w.note}</span>
+            <strong>{formatted(w.value)} g</strong>
+          </li>
+        ))}
+      </ol>
+      {weights.length > shown && (
+        <button className="brood-link" type="button" onClick={() => setShown((n) => n + 10)}>
+          較早秤重（還有 {weights.length - shown} 筆）
+        </button>
+      )}
+    </section>
+  );
+}
+
+const pages = { ledger: "個體歷程", family: "配對與子代", growth: "體重變化" };
+function IndividualHistory({ profile }: { profile: Profile }) {
+  const [view, switchTo] = useWorkspaceState<keyof typeof pages>(
+    "brood:view:" + profile.animal.id,
+    "ledger",
+  );
+  return (
+    <div className="brood-history">
+      <fieldset className="brood-views" aria-label="個體資料">
+        {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
+          <button type="button" key={k} aria-pressed={view === k} onClick={() => switchTo(k)}>
+            {pages[k]}
+            {k === "family" && !!profile.spawns.length && (
+              <span aria-hidden="true">{profile.spawns.length}</span>
+            )}
+          </button>
+        ))}
+      </fieldset>
+      {view === "ledger" ? (
+        <Ledger profile={profile} />
+      ) : view === "family" ? (
+        <Family profile={profile} />
+      ) : (
+        <Weights profile={profile} />
       )}
     </div>
   );
 }
 
 export function Individual({ profile, open }: Props) {
+  const [more, toggle] = useState(false);
   const { animal: a, batch, visit } = profile;
   const female = a.sex === "F";
   const Sex = female ? Venus : Mars;
   const operations = individualActions(profile);
+  const controls = open
+    ? operations.map((action, index) => {
+        const Icon = icons[action];
+        return (
+          <Button
+            key={action}
+            size="sm"
+            variant={action === "retire" ? "ghost" : index === 0 ? "primary" : "secondary"}
+            onClick={() => open(action)}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {action === "return" && !visit?.spawnId ? "未產回缸" : labels[action]}
+          </Button>
+        );
+      })
+    : [];
   const status = pendingLabel(profile);
   const stageRecord = profile.observations.find(
     (r) => r.ovaryStage !== undefined || r.stageNotMeasured,
   );
   return (
     <div className="brood-detail">
-      <section className="brood-card brood-summary">
+      <section className="brood-summary" data-more={more}>
         <div className="brood-sectionbar">
           <div className="brood-tag">
             <h2>{a.tag}</h2>
@@ -191,12 +250,19 @@ export function Individual({ profile, open }: Props) {
           </div>
           <div className="brood-location">
             <span>{a.retiredAt ? "離場前" : "目前位置"}</span>
-            <strong>{a.pond}</strong>
+            <strong>
+              <Reference to={a.retiredAt ? undefined : { pond: a.pond }}>{a.pond}</Reference>
+            </strong>
           </div>
         </div>
         <p className="brood-lineage">
           <span>來源批次</span>
-          {[batch?.name, batch?.family, batch?.generation].filter(Boolean).join(" · ") || "未記錄"}
+          <Reference to={batch?.id ? { batch: batch.id } : undefined}>
+            {batch?.name || "未記錄"}
+          </Reference>
+          {batch?.family && " · " + batch.family}
+          {batch?.generation && " · " + batch.generation}
+          <span>上眼標 {a.taggedAt.slice(0, 10)}</span>
         </p>
         <dl className="brood-metrics">
           <div>
@@ -260,21 +326,19 @@ export function Individual({ profile, open }: Props) {
             原催熟缸 {visit.from} → 產卵桶 {visit.pond} · {formatTime(visit.departedAt)} 移出
           </p>
         )}
-        {open && !!operations.length && (
+        {open && (!!operations.length || !!profile.pending.length) && (
           <div className="brood-actions">
-            {operations.map((action, index) => {
-              const Icon = icons[action];
-              return (
-                <Button
-                  key={action}
-                  variant={action === "retire" ? "ghost" : index === 0 ? "primary" : "secondary"}
-                  onClick={() => open(action)}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  {action === "return" && !visit?.spawnId ? "未產回缸" : labels[action]}
-                </Button>
-              );
-            })}
+            {controls[0]}
+            <button
+              type="button"
+              className="brood-more"
+              aria-expanded={more}
+              onClick={() => toggle((value) => !value)}
+            >
+              {more ? "收起作業" : "更多作業"}
+              <ChevronDown size={15} aria-hidden="true" />
+            </button>
+            {controls.slice(1)}
           </div>
         )}
         <FollowUp profile={profile} open={open} />

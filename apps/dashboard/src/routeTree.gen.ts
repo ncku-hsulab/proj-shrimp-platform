@@ -15,6 +15,7 @@ import { Route as BreedingRouteImport } from './routes/breeding'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as MonthRouteImport } from './routes/month'
+import { Route as PaperRouteImport } from './routes/paper'
 import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as TransfersRouteImport } from './routes/transfers'
@@ -50,6 +51,11 @@ const MonthRoute = MonthRouteImport.update({
   path: '/month',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaperRoute = PaperRouteImport.update({
+  id: '/paper',
+  path: '/paper',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecordsRoute = RecordsRouteImport.update({
   id: '/records',
   path: '/records',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
+  '/paper': typeof PaperRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/transfers': typeof TransfersRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
+  '/paper': typeof PaperRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/transfers': typeof TransfersRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/logbook': typeof LogbookRoute
   '/month': typeof MonthRoute
+  '/paper': typeof PaperRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
   '/transfers': typeof TransfersRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/logbook'
     | '/month'
+    | '/paper'
     | '/records'
     | '/reports'
     | '/transfers'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/logbook'
     | '/month'
+    | '/paper'
     | '/records'
     | '/reports'
     | '/transfers'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/logbook'
     | '/month'
+    | '/paper'
     | '/records'
     | '/reports'
     | '/transfers'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LogbookRoute: typeof LogbookRoute
   MonthRoute: typeof MonthRoute
+  PaperRoute: typeof PaperRoute
   RecordsRoute: typeof RecordsRoute
   ReportsRoute: typeof ReportsRoute
   TransfersRoute: typeof TransfersRoute
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/paper': {
+      id: '/paper'
+      path: '/paper'
+      fullPath: '/paper'
+      preLoaderRoute: typeof PaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/records': {
       id: '/records'
       path: '/records'
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LogbookRoute: LogbookRoute,
   MonthRoute: MonthRoute,
+  PaperRoute: PaperRoute,
   RecordsRoute: RecordsRoute,
   ReportsRoute: ReportsRoute,
   TransfersRoute: TransfersRoute,

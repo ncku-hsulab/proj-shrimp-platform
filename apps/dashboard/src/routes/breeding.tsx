@@ -22,7 +22,7 @@ function Breeding() {
       <div className="page-head">
         <div>
           <h1>種蝦與繁殖</h1>
-          <p>安南試驗場 · 從個體眼標回查催熟、待產與子代分缸</p>
+          <p>安南試驗場 · 眼標、配對與子代紀錄</p>
         </div>
       </div>
       <BroodPanel

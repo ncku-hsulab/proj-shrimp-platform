@@ -55,9 +55,11 @@ test("花蓮手機日總量避免重複，回查月結與 FCR，下載原始品�
   await page.setViewportSize({ width: 375, height: 812 });
   const { month } = previousMonth();
   await page.goto("/reports");
+  await button(page, "切換報表條件").click();
   await button(page, "花蓮場").click();
   await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12E-1");
   await page.getByLabel("報表月份").fill(month);
+  await button(page, "切換報表條件").click();
   await page.locator('[data-day="' + month + '-25"]').click();
   await expect(page.locator(".calendar-detail .event-line")).toHaveCount(1);
   await expect(button(page, "補登日總量")).toHaveCount(0);
@@ -89,7 +91,9 @@ test("由作業紀錄回看精確到秒，不能在歷史畫面新增", async ({
   const at = await first.locator("time").getAttribute("datetime");
   await first.click();
   await page.getByRole("button", { name: /回看 .* 的場況/ }).click();
+  await page.locator(".moment-button").click();
   await expect(page.locator('input[name="at"]')).toHaveValue(at!.slice(0, 19).replace(/:00$/, ""));
+  await page.keyboard.press("Escape");
   await expect(page.locator(".plan-head h2")).toContainText(at!.slice(0, 19).replace("T", " "));
   await expect(button(page, "新增紀錄")).toHaveCount(0);
 });

@@ -14,6 +14,7 @@ export default defineConfig({
   environments: {
     client: {
       build: {
+        license: { fileName: "third-party-notices.txt" },
         rolldownOptions: {
           output: {
             codeSplitting: {

@@ -40,8 +40,8 @@
   text-underline-offset: 3px;
 }
 .calendar-days button:is([data-state="missing"], [data-state="partial"]) {
-  background: #fff4de;
-  color: #854812;
+  background: var(--amber-wash);
+  color: var(--amber);
 }
 .calendar-days button:is([data-state="stopped"], [data-state="other"]) {
   background: var(--tint);
@@ -56,8 +56,8 @@
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .calendar-days button[aria-pressed="true"] {
-  background: var(--maroon);
-  color: white;
+  background: var(--action);
+  color: var(--action-text);
 }
 .calendar-days button > span {
   max-width: 100%;

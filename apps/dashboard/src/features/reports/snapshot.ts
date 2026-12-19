@@ -10,9 +10,10 @@ import type {
   Reading,
   Shipment,
 } from "@/api/types";
+import type { FieldNotes } from "./fieldNotes";
 import { localInput } from "@/lib/time";
 
-export type Report = {
+export type Report = FieldNotes & {
   site: Pond["site"];
   pond: string;
   period: Cycle;
@@ -121,6 +122,8 @@ export async function loadReport(
     month,
     metrics: detail.metrics,
     water: detail.water,
+    individualMonths: detail.individualMonths,
+    checklists: detail.checklists,
     demo,
     revision: board.revision,
     sourceTime: board.now,

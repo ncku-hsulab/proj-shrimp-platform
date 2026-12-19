@@ -1,101 +1,708 @@
-.exchange-tools {
+.exchange {
+  container: exchange / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.exchange .page-head {
   margin-bottom: 18px;
 }
-.exchange-tools .search {
-  min-width: min(100%, 300px);
-}
-.shipment {
-  overflow: hidden;
-}
-.ship-head {
-  padding: 17px 24px;
-  border-bottom: 1px solid var(--line);
-}
-.ship-head h2 {
-  font-size: 17px;
-}
-.ship-flow {
-  display: grid;
+.exchange-tools,
+.exchange-filter,
+.exchange-detail-head,
+.exchange-journey,
+.exchange-state span,
+.exchange-links,
+.exchange-links button,
+.exchange-delta > div,
+.exchange-source > div,
+.exchange-more {
+  display: flex;
   align-items: center;
-  grid-template-columns: minmax(160px, 1fr) 65px minmax(160px, 1fr) minmax(160px, 0.6fr);
-  gap: 15px;
-  padding: 22px 25px;
+  gap: 9px;
 }
-.ship-arrow {
-  color: #959aa3;
+.exchange-tools {
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 21px;
 }
-.ship-flow strong {
-  font-size: 29px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-  line-height: 1.75;
+.exchange-tools .segments {
+  padding: 0;
+  gap: 22px;
+  background: transparent;
 }
-.ship-flow p {
-  font-size: 13px;
+.exchange-tools .segments button {
+  position: relative;
+  min-height: 56px;
+  padding: 0;
+  gap: 6px;
+  font-weight: 520;
+  border-radius: 0;
+  transition: color var(--fast);
+}
+.exchange-tools .segments button span {
+  font-size: 12px;
   color: var(--muted);
 }
-.ship-side {
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
-  border-left: 1px solid var(--line);
-  gap: 4px;
+.exchange-tools .segments button:hover,
+.exchange-tools .segments button[aria-pressed="true"] {
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
 }
-.ship-side b {
-  font-size: 19px;
-  font-variant-numeric: tabular-nums;
+.exchange-tools .segments button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
 }
-.ship-side .difference {
+.exchange-filter > label {
+  position: relative;
+}
+.exchange-options,
+.exchange-applied {
+  display: none;
+}
+.exchange-filter .search:focus-within svg {
+  color: var(--accent);
+}
+.exchange
+  :is(
+    .btn,
+    .exchange-links button,
+    .exchange-options,
+    .exchange-state span,
+    .exchange-comparison button,
+    .exchange-destinations button span
+  ) {
+  align-items: center;
+  line-height: 1.45;
+}
+.exchange-comparison button,
+.exchange-destinations button span {
+  display: inline-flex;
+  gap: 3px;
+}
+.exchange
+  :is(
+    .btn,
+    .exchange-links button,
+    .exchange-options,
+    .exchange-state span,
+    .exchange-comparison button,
+    .exchange-destinations button span
+  )
+  > svg {
+  align-self: center;
+  display: block;
+}
+.exchange-filter .search {
+  width: clamp(252px, 21vw, 310px);
+}
+.exchange-filter select,
+.exchange-filter .search input[type="search"]:not([type="checkbox"]) {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  min-height: 35px;
+  padding-block: 6px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.exchange-filter select {
+  padding-inline: 11px 26px;
+  appearance: none;
+  color: var(--ink);
+}
+.exchange-filter select + svg {
+  position: absolute;
+  inset: 50% 8px auto auto;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.exchange-filter select:focus-visible,
+.exchange-filter .search input[type="search"]:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+.exchange-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.exchange-list[data-preview="true"] {
+  grid-template-columns: minmax(0, 1fr) clamp(352px, 34%, 488px);
+  column-gap: clamp(18px, 2.2vw, 38px);
+}
+.exchange-columns,
+.exchange-line {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr) 16px;
+  gap: 12px;
+  align-items: center;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+}
+.exchange-columns {
+  padding-block: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.exchange-columns span:nth-child(n + 3),
+.exchange-amount,
+.exchange-state {
+  text-align: right;
+}
+.exchange-line {
+  width: 100%;
+  min-height: 74px;
+  padding-block: 14px;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 64px;
+  transition:
+    background var(--fast),
+    box-shadow var(--fast);
+}
+.exchange-line:focus-visible {
+  outline-offset: -2px;
+}
+.exchange-line[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent-wash) 62%, var(--paper));
+  box-shadow: inset 2px 0 var(--accent);
+}
+.exchange-line strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.exchange-journey {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.exchange-journey svg,
+.exchange-chevron,
+.exchange-line time,
+.exchange-line small {
+  color: var(--muted);
+}
+.exchange-line time,
+.exchange-amount > small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.exchange-amount > span {
+  font-weight: 600;
+}
+.exchange-amount small b {
+  font-weight: inherit;
+}
+.exchange-amount > span small {
+  display: none;
+}
+.exchange-state span {
+  gap: 5px;
+  justify-content: flex-end;
+  font-size: 13px;
+}
+.exchange-state[data-state="waiting"],
+.exchange-detail-head span[data-pending="true"] {
+  color: var(--accent);
+}
+.exchange-state[data-state="difference"],
+.exchange-delta[data-difference="true"] b {
   color: var(--amber);
 }
-.ship-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 23px;
-  padding: 16px 24px;
-  background: #fafbfa;
+.exchange-state[data-state="signed"] {
+  color: var(--positive);
+}
+.exchange-chevron {
+  transform: rotate(-90deg);
+  transition: transform var(--fast);
+}
+.exchange-line[aria-expanded="true"] .exchange-chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.exchange-more,
+.exchange-empty {
+  justify-content: center;
   font-size: 13px;
+  color: var(--muted);
+  padding-block: 20px;
+}
+.exchange-more {
+  grid-column: 1;
+}
+.exchange-empty {
+  text-align: center;
+}
+
+/* The same article follows its opener in DOM order at every width. */
+.exchange .shipment {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: sticky;
+  top: 66px;
+  min-width: 0;
+  max-height: calc(100dvh - 92px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  border-inline-start: 1px solid var(--line);
+  padding-inline: clamp(16px, 2.2vw, 36px) 3px;
+  padding-bottom: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.exchange .shipment[inert] {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+}
+.exchange-detail-head {
+  min-height: 39px;
+  gap: 13px;
+}
+.exchange-detail-head h2 {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.exchange-detail-head span {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--positive);
+}
+.exchange-detail-head button {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.exchange-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  align-items: center;
+  padding-block: 20px;
+}
+.exchange-comparison > div {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+}
+.exchange-comparison > div:last-child {
+  text-align: right;
+}
+.exchange-comparison > svg {
+  justify-self: center;
+  color: var(--muted);
+}
+.exchange-comparison > div > div {
+  font-weight: 600;
+  align-content: center;
+}
+.exchange-comparison button {
+  color: var(--accent);
+}
+.exchange-comparison p,
+.exchange-comparison small,
+.exchange-destinations small,
+.exchange-note {
+  font-size: 12px;
+  font-weight: 460;
+  color: var(--muted);
+}
+.exchange-comparison p:first-of-type {
+  margin-top: 13px;
+}
+.exchange-comparison b {
+  display: block;
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 570;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+}
+.exchange-delta,
+.exchange-facts,
+.exchange-destinations {
   border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+.exchange-delta > div,
+.exchange-source > div {
+  justify-content: space-between;
+}
+.exchange-delta b {
+  font-size: 16px;
+  font-weight: 620;
+}
+.exchange-delta p {
+  margin-top: 5px;
+  white-space: pre-line;
+}
+.exchange-delta p span {
+  color: var(--muted);
+  margin-right: 6px;
+}
+.exchange-destinations {
+  padding-bottom: 10px;
+}
+.exchange-destinations h3 {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.exchange-destinations h3 small {
+  margin-left: 6px;
+}
+.exchange-destinations button,
+.exchange-facts > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 34px;
+}
+.exchange-destinations button span {
+  color: var(--accent);
+}
+.exchange-destinations button b {
+  font-weight: 600;
+}
+.exchange-facts > div {
+  grid-template-columns: 85px minmax(0, 1fr);
+  align-items: start;
+  min-height: auto;
+}
+.exchange-facts > div + div {
+  margin-top: 10px;
+}
+.exchange-facts dt,
+.exchange-source p {
+  color: var(--muted);
+}
+.exchange-facts dd {
+  text-align: right;
+  white-space: pre-line;
+}
+.exchange-reference dd {
+  color: var(--muted);
+  font-size: 12px;
+  user-select: all;
+}
+.exchange-note {
+  padding-block: 0 14px;
+}
+.exchange .shipment .exchange-primary {
+  width: 100%;
+  min-height: 41px;
+  margin: 5px 0 6px;
+}
+.exchange-links {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+  padding-top: 7px;
+}
+.exchange-primary + .exchange-links {
+  border: 0;
+  padding-top: 0;
+}
+.exchange-links button {
+  gap: 5px;
+  min-height: 38px;
+  color: var(--muted);
+}
+.exchange-links .exchange-fold {
+  display: none;
+}
+.exchange-source {
+  font-size: 13px;
+  margin-top: 14px;
   overflow-wrap: anywhere;
 }
-@media (max-width: 740px) {
-  .ship-flow {
-    grid-template-columns: 1fr 20px 1fr;
-    gap: 14px 8px;
-    padding: 14px 0;
+.exchange-source > div {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.exchange-source b {
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .exchange-line:not([aria-expanded="true"]):hover,
+  .exchange-detail-head button:hover {
+    background: var(--hover);
   }
-  .ship-head {
-    padding: 13px 0;
+  .exchange-links button:hover,
+  .exchange-more:hover,
+  .exchange-detail-head button:hover {
+    color: var(--ink);
   }
-  .ship-foot {
-    padding: 12px 0;
-    background: transparent;
+  .exchange-comparison button:hover,
+  .exchange-destinations button:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .ship-flow h3 {
-    font-size: 13px;
+}
+@container exchange (max-width:950px) {
+  .exchange-detail-head {
+    display: none;
   }
-  .ship-flow strong {
-    font-size: 22px;
+  .exchange-links .exchange-fold {
+    display: flex;
   }
-  .ship-side {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-    align-items: center;
-    justify-content: space-between;
-    grid-column: 1/-1;
-    flex-direction: row;
+  .exchange-list {
+    display: block;
   }
-  .ship-side .btn,
-  .exchange-tools .search {
+  .exchange .shipment {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 12px 15px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .exchange .shipment[inert] {
+    visibility: hidden;
+  }
+  .exchange-line[aria-expanded="true"] .exchange-chevron {
+    transform: rotate(180deg);
+  }
+  .exchange-chevron {
+    transform: none;
+  }
+  .exchange-comparison b {
+    font-size: 24px;
+  }
+  .exchange-comparison {
+    padding-block: 14px;
+  }
+  .exchange-more {
     width: 100%;
   }
-  .exchange-tools .segments {
-    width: 100%;
+}
+@container exchange (max-width:780px) {
+  .exchange .page-head {
+    margin-bottom: 14px;
+  }
+  .exchange-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .exchange-filter .search {
+    flex: 1;
+    min-width: 0;
   }
   .exchange-tools .segments button {
-    flex: 1;
-    padding-inline: 9px;
+    min-height: 48px;
+  }
+  .exchange-filter .search input[type="search"]:not([type="checkbox"]),
+  .exchange-filter select {
+    min-height: 42px;
+  }
+}
+@container exchange (max-width:590px) {
+  .exchange-tools {
+    position: sticky;
+    top: var(--topbar);
+    z-index: 4;
+    padding-block: 6px;
+    background: var(--paper);
+    flex-direction: column;
+  }
+  .exchange-filter {
+    order: -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .exchange-filter .search {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+  }
+  .exchange-options {
+    display: inline-flex;
+    gap: 6px;
+    justify-content: center;
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 42px;
+    padding-inline: 11px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .exchange-options:is([aria-expanded="true"], [data-filtered="true"]) {
+    color: var(--accent);
+    background: var(--accent-wash);
+  }
+  .exchange-applied {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 3px;
+  }
+  .exchange-filter > label:not(.search) {
+    grid-column: 1/-1;
+  }
+  .exchange-tools[data-expanded="false"] :is(.segments, .exchange-filter > label:not(.search)) {
+    display: none;
+  }
+  .exchange-line {
+    scroll-margin-block-start: calc(var(--topbar) + 88px);
+  }
+  .exchange-tools[data-expanded="true"] + .exchange-list .exchange-line {
+    scroll-margin-block-start: calc(var(--topbar) + 165px);
+  }
+  .exchange-tools .segments {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .exchange-tools .segments button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .exchange-columns {
+    display: none;
+  }
+  .exchange-line {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-areas: "batch status more" "route count more";
+    gap: 6px 8px;
+    padding: 15px 11px;
+  }
+  .exchange-id {
+    grid-area: batch;
+  }
+  .exchange-line time {
+    font-size: 11.5px;
+  }
+  .exchange-state {
+    grid-area: status;
+    align-self: start;
+  }
+  .exchange-amount {
+    grid-area: count;
+    align-self: end;
+  }
+  .exchange-journey {
+    grid-area: route;
+    gap: 4px;
+    font-size: 12px;
+    align-self: end;
+  }
+  .exchange-chevron {
+    grid-area: more;
+  }
+  .exchange-amount > span small {
+    display: inline;
+    font-weight: 450;
+    font-size: 12px;
+  }
+  .exchange-amount[data-received="false"] > small,
+  .exchange-amount[data-received="true"] > span {
+    display: none;
+  }
+  .exchange-amount[data-received="true"] small b {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .exchange .shipment {
+    padding: 8px 10px 12px;
+  }
+  .exchange-links button,
+  .exchange-destinations button,
+  .exchange .shipment .exchange-primary {
+    min-height: 44px;
+  }
+  .exchange-comparison > div > div button {
+    min-height: 28px;
+  }
+  .exchange-comparison > div > div {
+    min-height: 28px;
+  }
+  .exchange-filter .search input[type="search"]:not([type="checkbox"]) {
+    font-size: 16px;
+    text-overflow: ellipsis;
+    padding-left: 32px;
+    padding-right: 7px;
+  }
+  .exchange-filter .search input::placeholder {
+    font-size: 13px;
+  }
+  .exchange-filter select {
+    padding-inline: 8px 22px;
+  }
+}
+@container exchange (max-width:355px) {
+  .exchange-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "batch status" "route count";
+  }
+  .exchange-chevron {
+    display: none;
+  }
+  .exchange-primary {
+    font-size: 12px;
+  }
+  .exchange-comparison {
+    font-size: 12px;
+    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  }
+  .exchange-comparison b {
+    font-size: 21px;
+  }
+  .exchange-filter select {
+    font-size: 12px;
+  }
+  .exchange-facts > div {
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .exchange-links button {
+    font-size: 12px;
+  }
+  .exchange-line time {
+    font-size: 11px;
+  }
+}
+@container exchange (max-width:320px) {
+  .exchange-tools .segments button span[aria-hidden="true"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exchange-tools[data-expanded="true"] :is(.segments, .exchange-filter > label:not(.search)) {
+    animation: exchange-in 0.16s ease-out;
+  }
+  @keyframes exchange-in {
+    from {
+      opacity: 0.45;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exchange-line,
+  .exchange-chevron,
+  .exchange-tools .segments button {
+    transition: none;
   }
 }

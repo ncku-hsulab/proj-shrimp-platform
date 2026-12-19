@@ -1,0 +1,153 @@
+.report-heading.page-head {
+  margin-bottom: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.report-scope {
+  position: sticky;
+  top: var(--topbar);
+  z-index: 9;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.scope-preview {
+  display: none;
+}
+.report-scope .toolbar {
+  padding: 10px 4px 15px;
+  flex-wrap: nowrap;
+}
+.report-scope .field {
+  min-width: 0;
+  gap: 4px;
+}
+.report-scope .field > span:first-child {
+  color: var(--muted);
+  font-size: 12px;
+}
+.report-scope .segments {
+  flex-shrink: 0;
+}
+.report-scope .segments button {
+  min-height: 34px;
+}
+.report-scope .toolbar :is(input, select, .btn) {
+  min-height: 40px;
+}
+.report-scope .field:has(input[type="month"]) {
+  min-width: 170px;
+}
+.report-scope .btn:focus-visible,
+.scope-trigger:focus-visible {
+  outline-offset: -2px;
+}
+.report-scope + .stack {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.report-scope + .stack :is(button, summary, input, select) {
+  scroll-margin-block-start: 94px;
+}
+@media screen and (max-width: 960px) {
+  .report-heading.page-head {
+    margin-bottom: 6px;
+  }
+  .report-heading.page-head p {
+    display: none;
+  }
+  .report-scope .toolbar {
+    padding: 6px 4px 13px;
+    flex-wrap: wrap;
+  }
+  .scope-fields {
+    max-height: max(125px, calc(100dvh - var(--topbar) - var(--tabs) - 96px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 5px;
+  }
+  .scope-preview {
+    display: block;
+    position: relative;
+    padding: 9px 31px 11px;
+    line-height: 1.4;
+    font-weight: 550;
+  }
+  .scope-trigger {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 2px 11px;
+  }
+  .scope-trigger > svg:first-child,
+  .scope-trigger[aria-expanded="true"] > svg {
+    color: var(--brand);
+  }
+  .scope-trigger > svg:last-child {
+    color: var(--muted);
+  }
+  .scope-trigger[aria-expanded="true"] > svg:last-child {
+    transform: rotate(180deg);
+  }
+  .scope-summary {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .scope-summary > span {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .scope-summary strong {
+    font-weight: 690;
+    overflow-wrap: anywhere;
+  }
+  .scope-period {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .scope-summary small {
+    color: var(--muted);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 460;
+  }
+  .report-scope + .stack :is(button, summary, input, select) {
+    scroll-margin-block-start: 67px;
+  }
+}
+@media screen and (max-width: 650px) {
+  .report-scope .toolbar {
+    display: grid;
+    gap: 10px;
+  }
+  .report-scope .segments {
+    grid-column: 1/-1;
+  }
+  .report-scope .segments button {
+    flex: 1;
+  }
+  .report-scope .field:has(input[type="month"]) {
+    min-width: 0;
+  }
+  .report-scope .toolbar :is(input, select) {
+    padding-inline: 7px;
+    min-height: 42px;
+  }
+  .report-scope .toolbar .btn {
+    padding-inline: 7px;
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scope-trigger > svg:last-child {
+    transition: transform var(--fast);
+  }
+}

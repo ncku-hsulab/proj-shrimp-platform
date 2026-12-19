@@ -1,0 +1,213 @@
+import { expect, test, type Page } from "@playwright/test";
+
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map((e) => e.message)).toEqual([]);
+});
+
+test.describe("單手場務", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  async function spread(page: Page, from: number, to: number) {
+    const client = await page.context().newCDPSession(page);
+    const bounds = await page.locator(".plan-scroll").boundingBox();
+    if (!bounds) throw new Error("無場圖");
+    const x = Math.round(bounds.x + bounds.width * 0.42),
+      y = Math.round(bounds.y + bounds.height * 0.48);
+    for (let n = 0; n <= 6; n++) {
+      const gap = Math.round(from + ((to - from) * n) / 6);
+      await client.send("Input.dispatchTouchEvent", {
+        type: n === 0 ? "touchStart" : "touchMove",
+        touchPoints: [
+          { x: x - gap, y, id: 0 },
+          { x: x + gap, y, id: 1 },
+        ],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await client.detach();
+    return { x, y };
+  }
+  test("兩指以落點縮放，切頁記住位置，一步回到全場", async ({ page }) => {
+    await page.goto("/");
+    const locator = page.getByLabel("定位區域");
+    await locator.selectOption({ label: "全場" });
+    const sheet = page.locator(".plan-size");
+    const before = await sheet.boundingBox();
+    if (!before) throw new Error("無場圖");
+    const center = await spread(page, 40, 120);
+    await expect(page.locator(".zone-locator span")).toHaveText("300%");
+    const after = await sheet.boundingBox();
+    if (!after) throw new Error("無場圖");
+    for (const [key, axis] of [
+      ["width", "x"],
+      ["height", "y"],
+    ] as const) {
+      expect(after[key] / before[key]).toBeCloseTo(3, 2);
+      expect(Math.abs(after[axis] + (center[axis] - before[axis]) * 3 - center[axis])).toBeLessThan(
+        2,
+      );
+    }
+    await page.getByRole("link", { name: "紙單作業" }).tap();
+    await expect(page.getByRole("navigation", { name: "紙單流程" })).toBeVisible();
+    await page.getByRole("link", { name: "場域總覽" }).tap();
+    await expect(page.locator(".zone-locator span")).toHaveText("300%");
+    await expect
+      .poll(async () => Math.abs((await sheet.boundingBox())!.x - after.x))
+      .toBeLessThan(2);
+    await locator.selectOption({ label: "全場" });
+    await expect(page.locator(".plan-scroll")).not.toHaveAttribute("data-zoomed", "true");
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  });
+  test("搜尋選擇池號後登記跟隨，切入紙單不留下原抽屜", async ({ page }) => {
+    await page.goto("/");
+    const search = page.getByRole("button", { name: "搜尋池號或批次" });
+    await search.tap();
+    const input = page.getByRole("searchbox");
+    await input.fill("D6");
+    await input.press("Enter");
+    const entry = page.getByRole("button", { name: /登記 · 快速新增 D6/ });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await entry.tap();
+    const tray = page.getByRole("dialog", { name: "D6 · 登記作業" });
+    await expect(tray).toBeVisible();
+    await tray.getByRole("link", { name: "列印與掃描紙單" }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("link", { name: "場域總覽" }).tap();
+    await expect(entry).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", async ({ page }) => {
+  const hits: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/history")) hits.push(r.url());
+  });
+  await page.goto("/");
+  const track = page.locator(".ruler-track input");
+  await expect(track).toHaveValue("168");
+  const box = await track.boundingBox();
+  if (!box) throw new Error("無時間軸");
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.85, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.52, y, { steps: 6 });
+  await expect(page.locator(".tick-tag")).toBeVisible();
+  expect(hits).toEqual([]);
+  await page.mouse.up();
+  await expect(page.locator(".replay .plan-stage")).toBeVisible();
+  expect(hits).toHaveLength(1);
+  for (const n of [30, 180]) {
+    await page.getByLabel("時間軸範圍").selectOption(String(n));
+    await expect(track).toHaveAttribute("max", n === 30 ? "120" : "180");
+  }
+  await page.locator(".moment-button").click();
+  await page.locator("#precise-time input").fill("2025-12-02T19:29:47");
+  await page.getByRole("button", { name: "前往這個時間" }).click();
+  await expect(page.locator(".moment-button time")).toHaveText("2025-12-02 19:29:47");
+  await page.locator(".return-live").click();
+  await expect(page.locator(".entry-action")).toBeVisible();
+});
+
+test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const find = page.locator(".pond-switcher");
+  await find.focus();
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("searchbox");
+  await expect(input).toBeFocused();
+  await input.fill("NR2");
+  await input.press("ArrowDown");
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
+  await input.press("Escape");
+  await expect(find).toBeFocused();
+  await page.locator(".account").click();
+  const root = page.locator("html");
+  await page.getByRole("button", { name: "深色" }).click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.locator(".account").click();
+  await page.getByRole("button", { name: "雙色" }).click();
+  await expect(root).not.toHaveAttribute("data-theme", "dark");
+});
+
+test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({ page }) => {
+  await page.goto("/");
+  // A machine without a GPU still exercises the fallback test below.
+  const webgl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  test.skip(!webgl, "沒有 WebGL2");
+  const canvas = page.locator(".site-figure[data-rendered] canvas.site-model");
+  await expect(canvas).toHaveCount(1, { timeout: 12000 });
+  const initial = await canvas.elementHandle();
+  if (!initial) throw new Error("找不到場圖");
+  await page.getByRole("link", { name: "作業紀錄" }).click();
+  await expect(page.locator(".log-row").first()).toBeVisible();
+  expect(await initial.evaluate((el) => el.isConnected)).toBe(false);
+  await page.getByRole("link", { name: "場域總覽" }).click();
+  await expect(canvas).toHaveCount(1);
+  expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
+  await page.getByRole("button", { name: "平面", exact: true }).click();
+  await page.locator('[data-pond-code="NR1-3"]').click();
+  await page.getByRole("button", { name: "立體", exact: true }).click();
+  await expect(canvas).toHaveCount(1);
+  await expect(page.locator('[data-pond-code="NR1-3"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
+  await initial.dispose();
+});
+
+test("窄螢幕排序與搜尋顯示完整池列，按 Enter 開啟排序後第一列", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 620 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "清單", exact: true }).click();
+  const sort = page.getByLabel("清單排序");
+  await sort.selectOption("count");
+  await page.getByRole("button", { name: "改為遞減" }).click();
+  const query = page.getByRole("searchbox");
+  await query.fill("NR");
+  const first = page.locator(".stream-pond").first();
+  await expect(first).toContainText("NR");
+  const code = await first.locator("strong").innerText();
+  await expect(page.locator(".pond-stream")).toBeVisible();
+  expect(
+    await page.locator(".pond-stream").evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await query.press("Enter");
+  await expect(page.getByRole("dialog", { name: code + " 池況" })).toBeVisible();
+});
+
+test("放著一班後，場域回看採用操作當下的時間，拖動中不飄移", async ({ page }) => {
+  const time = (s: string) => new Date("2026-11-03T" + s + "+08:00");
+  await page.clock.setFixedTime(time("01:00:00"));
+  await page.goto("/");
+  const open = page.locator(".time-link");
+  await expect(open).toBeVisible();
+  await page.clock.setFixedTime(time("08:05:32"));
+  await open.click();
+  const shown = page.locator(".moment-button time");
+  await expect(shown).toHaveText("2026-11-03 08:05:32");
+  await page.locator(".return-live").click();
+  const track = page.locator(".ruler-track input");
+  await expect(open).toBeVisible();
+  await page.clock.setFixedTime(time("14:06:17"));
+  await track.focus();
+  await track.press("ArrowLeft");
+  await page.clock.setFixedTime(time("14:06:31"));
+  await track.press("Enter");
+  await expect(shown).toHaveText("2026-11-03 13:06:17");
+});
+
+test("各池先顯示有資料的趨勢，切換後記住各自選擇", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.getByRole("group", { name: "趨勢項目" });
+  const metric = (name: string) => panel.getByRole("button", { name, exact: true });
+  await expect(metric("均重")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-pond-code="M1"]').click();
+  await expect(metric("水溫")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".preview-samples")).toBeVisible();
+  await metric("溶氧").click();
+  await page.locator('[data-pond-code="NR2-3"]').click();
+  await expect(metric("均重")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-pond-code="M1"]').click();
+  await expect(metric("溶氧")).toHaveAttribute("aria-pressed", "true");
+});

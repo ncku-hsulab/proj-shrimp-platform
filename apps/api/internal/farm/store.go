@@ -24,6 +24,12 @@ var evidenceSchema string
 //go:embed logbook.sql
 var workSchema string
 
+//go:embed paper.sql
+var paperSchema string
+
+//go:embed revisions.sql
+var revisionSchema string
+
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
 
 const clockLayout = "2006-01-02T15:04:05Z07:00"
@@ -81,7 +87,7 @@ func (s *Store) migrate() error {
 	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 3 {
+	if version > 5 {
 		return errors.New("資料庫版本較新，請先更新程式")
 	}
 	if version == 0 {
@@ -110,6 +116,22 @@ func (s *Store) migrate() error {
 			return fmt.Errorf("work schema: %w", err)
 		}
 		if _, err = tx.Exec("PRAGMA user_version=3"); err != nil {
+			return err
+		}
+	}
+	if version < 4 {
+		if _, err = tx.Exec(paperSchema); err != nil {
+			return fmt.Errorf("paper schema: %w", err)
+		}
+		if _, err = tx.Exec("PRAGMA user_version=4"); err != nil {
+			return err
+		}
+	}
+	if version < 5 {
+		if _, err = tx.Exec(revisionSchema); err != nil {
+			return fmt.Errorf("paper revision schema: %w", err)
+		}
+		if _, err = tx.Exec("PRAGMA user_version=5"); err != nil {
 			return err
 		}
 	}

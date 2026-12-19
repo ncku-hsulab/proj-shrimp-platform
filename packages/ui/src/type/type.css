@@ -1,0 +1,26 @@
+/* Use the same baseline and line extents for every script in a control.
+   The CJK ideographs centre at about .38 em above the baseline and
+   Manrope digits at .36 em. Keep the same baseline across numeric labels. */
+@font-face {
+  font-family: "Field Latin";
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  ascent-override: 92%;
+  descent-override: 12%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Field TC";
+  src: url("./noto-tc-ui.woff2") format("woff2");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  ascent-override: 92%;
+  descent-override: 12%;
+  line-gap-override: 0%;
+}

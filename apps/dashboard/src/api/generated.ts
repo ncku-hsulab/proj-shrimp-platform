@@ -247,6 +247,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 paper */
+        get: operations["get-api-v1-paper"];
+        put?: never;
+        post: operations["issue-paper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 paper by ID */
+        get: operations["get-api-v1-paper-by-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paper/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submit-paper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/photos/{id}": {
         parameters: {
             query?: never;
@@ -735,6 +785,13 @@ export interface components {
             /** @description 同次鏡檢可見多個發育階段 */
             stages?: components["schemas"]["StageShare"][];
         };
+        ChecklistEntry: {
+            /** Format: date-time */
+            at: string;
+            id: string;
+            paperId: string;
+            reading: components["schemas"]["PaperReading"];
+        };
         Cycle: {
             closedAt?: string;
             id: string;
@@ -742,8 +799,12 @@ export interface components {
             reason?: string;
         };
         Detail: {
+            /** @description 有效巡檢紙單，死亡觀察不扣庫存 */
+            checklists?: components["schemas"]["ChecklistEntry"][] | null;
             current?: string;
             cycles: components["schemas"]["Cycle"][];
+            /** @description 眼標觀測逐月統計，不併入全池抽樣 */
+            individualMonths?: components["schemas"]["IndividualMonth"][] | null;
             metrics: components["schemas"]["Metrics"];
             recent: components["schemas"]["Event"][];
             water: components["schemas"]["Reading"][];
@@ -821,6 +882,13 @@ export interface components {
             /** @enum {string} */
             kind: "water" | "feed" | "sample" | "journal" | "check" | "stock" | "move" | "harvest" | "receive" | "lifecycle" | "brood" | "lab";
             note?: string;
+            /** @description 原始紙單識別碼 */
+            paperId?: string;
+            /**
+             * Format: int64
+             * @description 紙單列索引，從 0 開始
+             */
+            paperIndex?: number;
             pond: string;
             recorded: string;
             replacedBy?: string;
@@ -984,6 +1052,38 @@ export interface components {
             count: number;
             /** @enum {string} */
             sex: "mixed" | "male" | "female" | "unknown";
+        };
+        IndividualMonth: {
+            /**
+             * Format: date
+             * @description 採用讀值的最早日期
+             */
+            firstDate: string;
+            /**
+             * Format: int64
+             * @description 實秤個體數，同一個體在此池期及月份只計一次
+             */
+            individuals: number;
+            /**
+             * Format: date
+             * @description 採用讀值的最晚日期
+             */
+            lastDate: string;
+            /** Format: double */
+            maxWeightG: number;
+            /**
+             * Format: double
+             * @description 每隻受測個體當月在此池期最後一次觀測的等權平均 g／尾
+             */
+            meanWeightG: number;
+            /** Format: double */
+            minWeightG: number;
+            month: string;
+            /**
+             * Format: int64
+             * @description 含複秤的有效觀測筆數
+             */
+            readings: number;
         };
         Journal: {
             /** @description 已採取處置 */
@@ -1283,6 +1383,162 @@ export interface components {
         Page: {
             items: components["schemas"]["Event"][];
             next?: string;
+        };
+        PaperForm: {
+            /**
+             * Format: date-time
+             * @description 首次入帳後鎖定的觀測時間
+             */
+            at?: string;
+            /** Format: date */
+            date: string;
+            feedCode?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            issuedAt: string;
+            issuedBy: string;
+            /** @enum {string} */
+            kind: "water" | "feed" | "weigh" | "checklist";
+            /** Format: int64 */
+            meal?: number;
+            rows: components["schemas"]["PaperRow"][];
+            /** @enum {string} */
+            site: "annan" | "hualien";
+        };
+        PaperIssue: {
+            /**
+             * Format: date
+             * @description 台北作業日
+             */
+            date: string;
+            /** @description 投餵紙單整頁使用同一料號，單位 g */
+            feedCode?: string;
+            /**
+             * Format: uuid
+             * @description 每張紙單的固定識別碼，補印沿用原單
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "water" | "feed" | "weigh" | "checklist";
+            /**
+             * Format: int64
+             * @description 安南逐餐投餵的餐次，從 1 開始
+             */
+            meal?: number;
+            rows: components["schemas"]["PaperTarget"][];
+            /** @enum {string} */
+            site: "annan" | "hualien";
+        };
+        PaperList: {
+            /** @description 最近開立的 30 份紙單 */
+            items: components["schemas"]["PaperForm"][];
+        };
+        PaperReading: {
+            /**
+             * Format: int64
+             * @description 現場觀察總隻數
+             */
+            count?: number;
+            /**
+             * Format: int64
+             * @description 觀察死亡數，不扣除庫存
+             */
+            deaths?: number;
+            /**
+             * Format: int64
+             * @description 現場觀察母蝦隻數
+             */
+            femaleCount?: number;
+            /**
+             * Format: int64
+             * @description 從 0 開始的紙單列索引
+             */
+            index: number;
+            /**
+             * Format: int64
+             * @description 現場觀察公蝦隻數
+             */
+            maleCount?: number;
+            /**
+             * Format: int64
+             * @description 脫殼數
+             */
+            molts?: number;
+            /** @description 可保留待查的紙本原始符號 */
+            note?: string;
+            /**
+             * Format: double
+             * @description 實投量 g
+             */
+            offeredG?: number;
+            /**
+             * Format: double
+             * @description 溶氧 mg/L
+             */
+            oxygen?: number;
+            /** Format: double */
+            ph?: number;
+            /**
+             * @description K 有無殘餌，未確認則省略
+             * @enum {string}
+             */
+            residualK?: "yes" | "no";
+            /**
+             * @description M 有無殘餌，未確認則省略
+             * @enum {string}
+             */
+            residualM?: "yes" | "no";
+            /**
+             * Format: double
+             * @description 鹽度 ppt
+             */
+            salinity?: number;
+            /** @description 明確停餌 */
+            stopped?: boolean;
+            /**
+             * Format: double
+             * @description 水溫 °C
+             */
+            temperature?: number;
+            /**
+             * Format: int64
+             * @description 本次核對時的池位版本，同池多眼標填同一版
+             */
+            version: number;
+            /**
+             * Format: double
+             * @description 眼標個體體重 g
+             */
+            weightG?: number;
+        };
+        PaperRow: {
+            animalId?: string;
+            batchId?: string;
+            cycleId: string;
+            /** Format: date-time */
+            enteredAt?: string;
+            enteredBy?: string;
+            /** @description 此列原始入帳紀錄 */
+            entryId?: string;
+            pond: string;
+            reading?: components["schemas"]["PaperReading"];
+            tag?: string;
+        };
+        PaperSubmit: {
+            /**
+             * Format: date-time
+             * @description 同張單共用的現場觀測時間，分次回填請沿用首次時間
+             */
+            at: string;
+            /** @description 核對紙單與讀值後才可入帳 */
+            confirmed: boolean;
+            rows: components["schemas"]["PaperReading"][];
+        };
+        PaperTarget: {
+            pond: string;
+            /** @description 安南個體秤重必填眼標 */
+            tag?: string;
         };
         Payload: {
             brood?: components["schemas"]["BroodCommand"];
@@ -2619,6 +2875,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-paper": {
+        parameters: {
+            query: {
+                site: "annan" | "hualien";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "issue-paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperIssue"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperForm"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-paper-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperForm"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "submit-paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperSubmit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperForm"];
                 };
             };
             /** @description Unauthorized */

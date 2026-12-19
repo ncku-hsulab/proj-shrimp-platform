@@ -6,8 +6,10 @@ import type { Session, Event, Entry } from "@/api/types";
 import type { Site } from "@/api/client";
 import type { Command } from "@/api/commands.generated";
 import { refreshChange, type Services } from "@/api/queries";
+import { watchChanges } from "@/api/live";
 import { Loading, Problem } from "@/components/States";
 import { Context, type EditRequest } from "./context";
+import { SceneProvider } from "@/features/map/SceneSession";
 import { useWorkspaceState } from "./state";
 import { Navigation } from "./Navigation";
 
@@ -28,6 +30,7 @@ export function Workspace({
 }) {
   const { client, api, queries } = services;
   const boardQuery = useQuery(queries.board());
+  useEffect(() => watchChanges(api, client), [api, client]);
   const [site, setSite] = useWorkspaceState<Site>("site", user.site ?? "annan");
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
   const [editor, setEditor] = useState<EditRequest>();
@@ -98,7 +101,7 @@ export function Workspace({
         notice,
       }}
     >
-      <Navigation logout={logout} updating={boardQuery.isFetching} />
+      <Navigation logout={logout} />
       {(!online || boardQuery.isError) && (
         <div aria-live="polite" className="offline">
           <CloudOff size={16} />
@@ -108,9 +111,11 @@ export function Workspace({
           </button>
         </div>
       )}
-      <main className="page" id="content">
-        {children}
-      </main>
+      <SceneProvider>
+        <main className="page" id="content">
+          {children}
+        </main>
+      </SceneProvider>
       <AnimatePresence>
         {toast && (
           <motion.output

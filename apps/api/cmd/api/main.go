@@ -61,7 +61,9 @@ func run() error {
 	if err = db.Prepare(*demo); err != nil {
 		return err
 	}
-	server := http.Server{Addr: *addr, Handler: httpapi.Handler(db, auth, *demo, *web), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	handler := httpapi.Handler(db, auth, *demo, *web)
+	server := http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	server.RegisterOnShutdown(handler.StopStreams)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	stopped := make(chan error, 1)

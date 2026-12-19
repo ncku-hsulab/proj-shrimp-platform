@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 
-// Keep native touch scrolling and page magnification. A mouse can pan the
+// Keep native single-finger scrolling. A mouse can pan the
 // enlarged view without having to find the scroll bars at its edges.
 export function useMapPan(frame: RefObject<HTMLDivElement | null>, enabled: boolean) {
   useEffect(() => {

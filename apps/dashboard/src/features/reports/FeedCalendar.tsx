@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@ui";
 import { useApp } from "@/app/context";
+import { useWorkspaceState } from "@/app/state";
 import { collectEvents } from "@/api/export";
 import type { Cycle, FeedDay, Pond } from "@/api/types";
 import { fmt, writable } from "@/lib/farm";
@@ -11,6 +11,7 @@ import { Problem, Loading } from "@/components/States";
 import { EventLine } from "@/features/ledger/EventLine";
 import { calendarDates, dayMark } from "./calendar";
 import { eventDay, eventFilter } from "./snapshot";
+import { reportData } from "./reportData";
 import "./calendar.css";
 
 interface Props {
@@ -18,13 +19,18 @@ interface Props {
   cycle: Cycle;
   month: string;
   feeding: FeedDay[];
+  stale: boolean;
 }
-export function FeedCalendar({ pond, cycle, month, feeding }: Props) {
+export function FeedCalendar({ pond, cycle, month, feeding, stale }: Props) {
   const { queries, api, user, edit } = useApp();
-  const [date, select] = useState("");
   const { site, code } = pond;
+  const [date, select] = useWorkspaceState(
+    ["reportDay", site, code, cycle.id, month].join("/"),
+    "",
+  );
   const report = useQuery(queries.month(site, month));
-  const row = report.data?.rows.find((v) => v.cycle.id === cycle.id && v.pond === code);
+  const data = reportData(report);
+  const row = data?.rows.find((v) => v.cycle.id === cycle.id && v.pond === code);
   const { dates, offset } = calendarDates(month);
   const active = new Set(row?.activeDates);
   const days = new Map(feeding.map((item) => [item.date, item]));
@@ -39,6 +45,7 @@ export function FeedCalendar({ pond, cycle, month, feeding }: Props) {
   const events = originals.data?.filter((e) => !e.replacedBy && eventDay(e) === date);
   const shift = site === "annan";
   const canAdd =
+    !stale &&
     active.has(date) &&
     date <= today() &&
     pond.status === "active" &&
@@ -49,7 +56,7 @@ export function FeedCalendar({ pond, cycle, month, feeding }: Props) {
     !originals.error &&
     !report.error &&
     (shift || (!target && !events.length));
-  if (!report.data)
+  if (!data)
     return report.error ? (
       <Problem error={report.error} retry={() => void report.refetch()} />
     ) : (

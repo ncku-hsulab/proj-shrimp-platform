@@ -1,21 +1,35 @@
-import { ChevronUp, ArrowUpRight } from "lucide-react";
+import { ChevronUp } from "lucide-react";
+import { EntryTray } from "@/app/EntryTray";
+import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
-import { balance, fmt, statusNames } from "@/lib/farm";
-import { useJump } from "@/hooks/useJump";
-import { QuickActions } from "./QuickActions";
+import { balance, fmt, statusNames, writable } from "@/lib/farm";
+
 import { useQuery } from "@tanstack/react-query";
 import { latestReadings } from "@/lib/water";
 import { motion } from "motion/react";
 
 export function PondPeek({ expand }: { expand: () => void }) {
-  const { selected: p, queries, site } = useApp();
+  const { selected: p, queries, site, user } = useApp();
   const { data } = useQuery(queries.pond(site, p.code));
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),
   );
-  const jump = useJump();
+
+  return <PondStrip pond={p} water={water} expand={expand} add={writable(user, site)} />;
+}
+export function PondStrip({
+  pond: p,
+  water,
+  expand,
+  add,
+}: {
+  pond: Pond;
+  add?: boolean;
+  water: ReturnType<typeof latestReadings>;
+  expand: () => void;
+}) {
   return (
-    <div className="pond-peek">
+    <div className="pond-peek" data-entry={add || undefined}>
       <motion.button
         className="peek-expand"
         onPanEnd={(_, info) => {
@@ -36,11 +50,12 @@ export function PondPeek({ expand }: { expand: () => void }) {
           {fmt(balance(p))} 尾 <ChevronUp size={17} />
         </span>
       </motion.button>
+      {add && <EntryTray />}
       <motion.div
         className="peek-data"
-        key={p.code}
-        initial={{ opacity: 0.7, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
+        key={p.site + ":" + p.code}
+        initial={{ y: 4 }}
+        animate={{ y: 0 }}
       >
         {water.map((v) => (
           <span key={v.name} title={v.at}>
@@ -48,11 +63,7 @@ export function PondPeek({ expand }: { expand: () => void }) {
             {v.unit !== "pH" && <small> {v.unit}</small>}
           </span>
         ))}
-        <button type="button" aria-label="開啟所選池報表" onClick={() => jump.report(p)}>
-          報表 <ArrowUpRight size={14} />
-        </button>
       </motion.div>
-      <QuickActions />
     </div>
   );
 }
