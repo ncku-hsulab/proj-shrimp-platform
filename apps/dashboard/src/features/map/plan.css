@@ -1,0 +1,170 @@
+.site-figure {
+  --slab: color-mix(in srgb, var(--ink) 3%, var(--canvas));
+  --seam: color-mix(in srgb, var(--ink) 34%, var(--canvas));
+  --fill: color-mix(in srgb, var(--ink) 8%, var(--canvas));
+  --active: color-mix(in srgb, var(--teal) 21%, var(--canvas));
+  --empty: color-mix(in srgb, var(--muted) 7%, var(--canvas));
+  --selected: var(--ink);
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+.site-model,
+.site-plan {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.site-model {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+  pointer-events: none;
+}
+.site-model[data-warm] {
+  transition: none;
+}
+.site-figure[data-rendered] .site-model {
+  opacity: 1;
+}
+.site-figure[data-rendered] :is(.plan-structure, .plan-tank) {
+  opacity: 0;
+}
+.plan-structure {
+  fill: var(--slab);
+  pointer-events: none;
+  transition: opacity 0.22s;
+}
+.plan-structure .plan-utility,
+.plan-structure circle {
+  fill: var(--fill);
+}
+.plan-structure .plan-reserve {
+  fill: var(--active);
+}
+.plan-structure path {
+  stroke: var(--seam);
+  stroke-width: 5;
+  stroke-linecap: square;
+}
+.plan-label,
+.plan-code {
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  font-weight: 550;
+}
+.plan-label .aux {
+  fill: var(--muted);
+  font-weight: 450;
+}
+.plan-pond {
+  outline: none;
+  cursor: pointer;
+  --face: var(--empty);
+  --rim: var(--seam);
+}
+.plan-pond[data-status="active"] {
+  --face: var(--active);
+  --rim: var(--teal);
+}
+.plan-pond[data-status="holding"] {
+  --face: var(--accent-wash);
+  --rim: var(--accent);
+}
+.plan-pond[data-attention] {
+  --face: var(--amber-wash);
+  --rim: var(--amber);
+}
+.plan-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.plan-tank {
+  fill: var(--face);
+  stroke: var(--rim);
+  stroke-width: 2;
+  transition: opacity 0.24s;
+}
+.plan-slash {
+  fill: none;
+  stroke: var(--seam);
+  stroke-width: 5;
+}
+.plan-flag {
+  fill: #ffab47;
+  stroke: #3b2a22;
+  stroke-width: 2;
+}
+.plan-pond[aria-pressed="true"] .plan-hit,
+.plan-pond:focus-visible .plan-hit {
+  stroke: var(--selected);
+}
+.plan-pond:focus-visible .plan-hit {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.plan-selected {
+  fill: #1a1b1c99;
+  stroke: white;
+  stroke-width: 3;
+  pointer-events: none;
+}
+.plan-selected circle + circle {
+  fill: white;
+  stroke: none;
+}
+.site-figure[data-tilt] .plan-pond[aria-pressed="true"]:not(:focus-visible) .plan-hit {
+  stroke: transparent;
+}
+.site-figure[data-tilt] .plan-pond[aria-pressed="true"] .plan-code {
+  display: none;
+}
+.site-figure[data-rendered] .plan-code {
+  fill: white;
+  stroke: #10111496;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.site-figure[data-rendered] .plan-pond:not([data-major]) .plan-code {
+  opacity: 0;
+}
+.plan-scroll[data-zoomed] .site-figure[data-rendered] .plan-pond .plan-code {
+  opacity: 1;
+}
+.plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label .aux {
+  display: none;
+}
+@media (hover: hover) {
+  .plan-pond:hover .plan-hit {
+    stroke: var(--ink);
+    stroke-width: 1.25;
+  }
+}
+@media (max-width: 680px) {
+  .plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label text {
+    font-size: 32px;
+  }
+  .plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label text:nth-child(8) {
+    display: none;
+  }
+}
+.plan-scroll[data-zoomed]
+  .site-figure[data-tilt]
+  .plan-pond[aria-pressed="true"]:not(:focus-visible)
+  .plan-hit {
+  stroke: var(--selected);
+}
+.plan-scroll[data-zoomed] .site-figure[data-tilt] .plan-pond[aria-pressed="true"] .plan-code {
+  display: block;
+  opacity: 1;
+  font-weight: 660;
+}
+.plan-scroll[data-zoomed] .plan-selected,
+.plan-scroll[data-zoomed] .map-beacon:not([hidden]) {
+  display: none;
+}

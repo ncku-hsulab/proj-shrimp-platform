@@ -1,0 +1,35 @@
+.photo-box {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.photo-box > .split {
+  width: 100%;
+  padding: 12px 14px;
+  font-weight: 650;
+}
+.photo-box input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  padding: 6px 0;
+}
+.photo-list {
+  padding: 8px 14px 14px;
+}
+.event-photo {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
+}
+.event-photo figcaption {
+  margin-top: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.event-photo img {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  background: var(--tint);
+  margin-top: 12px;
+  border-radius: 6px;
+}

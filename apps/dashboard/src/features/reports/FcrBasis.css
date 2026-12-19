@@ -1,0 +1,111 @@
+.fcr-basis {
+  min-width: 0;
+}
+.fcr-basis > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 42px;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.fcr-basis > summary::-webkit-details-marker {
+  display: none;
+}
+.fcr-basis > summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.fcr-basis[open] > summary svg {
+  transform: rotate(90deg);
+}
+.fcr-values {
+  container: fcr / inline-size;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fcr-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(22px, 4cqi, 56px);
+  align-items: start;
+}
+.fcr-values dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  padding: 6px 0;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+}
+.fcr-values .fcr-compare > div {
+  grid-template-columns: minmax(0, 0.95fr) repeat(2, minmax(0, 1fr));
+}
+.fcr-values dt,
+.fcr-window p,
+.fcr-method {
+  color: var(--muted);
+  font-size: 13px;
+}
+.fcr-values dd {
+  text-align: right;
+  min-width: 0;
+}
+.fcr-compare > div:first-child,
+.fcr-values dl > div:last-child dd,
+.fcr-window h4 {
+  font-weight: 670;
+}
+.fcr-window h4 {
+  margin: 0;
+  padding: 6px 0 0;
+  font-size: inherit;
+}
+.fcr-window p {
+  margin: 4px 0 3px;
+}
+.fcr-method {
+  padding-top: 10px;
+}
+.fcr-reason,
+.fcr-gap {
+  color: var(--amber);
+}
+.fcr-reason + .fcr-columns {
+  margin-top: 8px;
+}
+@container fcr (max-width: 690px) {
+  .fcr-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@container fcr (max-width: 375px) {
+  .fcr-columns {
+    font-size: 13px;
+  }
+  .fcr-values dt {
+    font-size: 12px;
+  }
+  .fcr-compare > div:first-child dd {
+    text-wrap: balance;
+  }
+}
+@media print {
+  .fcr-basis {
+    break-inside: avoid;
+  }
+  .fcr-basis:not([open]),
+  .fcr-basis > summary svg {
+    display: none;
+  }
+}

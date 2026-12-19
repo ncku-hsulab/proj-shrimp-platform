@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "草蝦場務 · 成大跨場養殖管理",
+  "short_name": "草蝦場務",
+  "description": "安南與花蓮的池況、作業登記、場務交班與批次追溯。",
+  "lang": "zh-Hant-TW",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1c1d20",
+  "background_color": "#1c1d20",
+  "icons": [
+    { "src": "/icons/field-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/field-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icons/field-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "作業紀錄", "url": "/records" },
+    { "name": "場務交班", "url": "/logbook" }
+  ]
+}

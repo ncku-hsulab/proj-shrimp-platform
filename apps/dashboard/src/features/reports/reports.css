@@ -1,0 +1,194 @@
+.cycle-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cycle-rule {
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.report-content > .hint {
+  margin-top: 14px;
+}
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 20px 0;
+  font-variant-numeric: tabular-nums;
+}
+.report-stats[data-monthly="true"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.report-stats > div + div {
+  padding: 0 clamp(14px, 1.8vw, 27px);
+  border-left: 1px solid var(--line);
+}
+.report-stats dt {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.report-stats dd {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.report-stats strong {
+  font-size: clamp(20px, 1.8vw, 28px);
+  color: var(--ink);
+  font-weight: 670;
+  letter-spacing: -0.025em;
+  margin-right: 3px;
+  overflow-wrap: anywhere;
+}
+.formula-note {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 11px;
+}
+.report-summary:not(:has(+ .fcr-basis)),
+.report-content > .fcr-basis {
+  border-bottom: 1px solid var(--line);
+}
+.report-content .fcr-basis > summary {
+  font-size: 13px;
+  margin-top: -7px;
+}
+.report-content .fcr-values {
+  padding-bottom: 15px;
+}
+.report-trends .inset {
+  padding-block: 2px 16px;
+}
+.report-content .section-head {
+  gap: 9px;
+}
+.report-samples table :is(td, th):nth-child(n + 3) {
+  text-align: end;
+}
+.chart-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.chart-controls select {
+  width: 146px;
+}
+@media screen and (max-width: 960px) {
+  .report-scope .refiner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr) minmax(155px, 1fr) auto;
+  }
+  .report-scope .refiner .field:has(input[type="month"]) {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 780px) {
+  .report-scope .refiner {
+    grid-template-columns: minmax(134px, 1.4fr) minmax(0, 1fr) 72px;
+  }
+  .refiner .segments {
+    grid-column: 1 / -1;
+  }
+  .refiner .segments button {
+    flex: 1;
+  }
+  .refiner .field.grow {
+    grid-column: 2/-1;
+  }
+  .refiner .field:has(input) {
+    grid-column: 1 / 3;
+  }
+  .report-stats,
+  .report-stats[data-monthly="true"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 15px 12px;
+    row-gap: 12px;
+  }
+  .report-stats > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .report-stats > div:nth-child(even) {
+    padding-right: 0;
+  }
+  .report-stats > div:nth-child(5) {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    border-top: 1px solid var(--line);
+    padding-top: 7px;
+  }
+  .report-stats dd {
+    margin-top: 1px;
+  }
+  .formula-note {
+    font-size: 12px;
+  }
+  .report-samples table :is(td, th) {
+    padding-inline: 9px;
+  }
+  .report-samples table :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    background: var(--paper);
+    box-shadow: inset -1px 0 var(--line);
+  }
+  .report-samples table th:first-child {
+    background: var(--canvas);
+  }
+}
+@media screen and (max-width: 610px) {
+  .chart-controls {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(98px, 31%);
+  }
+  .chart-controls .segments button {
+    flex: 1;
+    padding: 4px;
+    font-size: 12px;
+  }
+  .chart-controls select {
+    width: 100%;
+    font-size: 13px;
+    padding: 7px 4px;
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 380px) {
+  .report-scope .refiner select {
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+}
+@media screen and (max-width: 358px) {
+  .chart-controls .segments button {
+    padding-inline: 1px;
+  }
+}
+@media print {
+  .report-trends .chart-controls {
+    display: none;
+  }
+  .report-content .panel {
+    break-inside: avoid;
+  }
+  .report-content .scroll-table {
+    overflow: visible;
+  }
+  .report-content .scroll-table :is(th, td) {
+    padding: 6px;
+    white-space: normal;
+  }
+}

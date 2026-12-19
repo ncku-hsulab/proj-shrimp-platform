@@ -1,0 +1,150 @@
+/* Keep the selected pond beside the chart and leave the entire timeline
+   in reach on landscape phones. The map stays mounted across rotation. */
+@media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
+  .field-workspace {
+    --edge: 14px;
+    min-height: 225px;
+    flex-direction: row;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  .field-workspace .field-canvas:not(.list-mode) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "scope tools" "map map" "notice notice" "time time";
+  }
+  .field-canvas .plan-wrap {
+    display: contents;
+  }
+  .field-canvas .plan-controls {
+    grid-area: tools;
+    padding: 3px var(--edge) 3px 0;
+  }
+  .field-canvas .plan-footer {
+    bottom: 55px;
+    right: 9px;
+  }
+  .field-canvas:has(.inbound-note) .plan-footer {
+    bottom: 85px;
+  }
+  .field-canvas .plan-scroll {
+    grid-area: map;
+  }
+  .field-canvas .history-ruler {
+    grid-area: time;
+    margin-block: 0;
+    padding-block: 2px;
+  }
+  .field-canvas .field-brief,
+  .field-canvas .plan-head {
+    grid-area: scope;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .field-canvas:not(.list-mode) .field-brief {
+    justify-content: flex-start;
+  }
+  .field-canvas .inbound-note {
+    grid-area: notice;
+    justify-self: end;
+    margin: 0;
+  }
+  .field-canvas .plan-controls .segments button {
+    padding-inline: 8px;
+  }
+  .plan-controls .segments svg {
+    display: none;
+  }
+  .field-workspace .pond-peek {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(7px, 3vh, 16px);
+    border-top: 0;
+    width: clamp(148px, 25vw, 220px);
+    padding: 10px var(--edge);
+    overflow: auto;
+  }
+  .field-workspace .peek-expand {
+    padding: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+    flex: none;
+  }
+  .field-workspace .peek-expand::before {
+    display: none;
+  }
+  .field-workspace .peek-expand > span {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .field-workspace .peek-expand > span:first-child {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .field-workspace .peek-amount {
+    font-size: 13px;
+  }
+  .field-workspace .peek-data {
+    padding-block: clamp(4px, 2vh, 10px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    flex: none;
+    border-top: 1px solid var(--line);
+  }
+  .field-workspace .peek-data > span {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .field-workspace .peek-data b {
+    margin-left: auto;
+  }
+  .field-workspace .pond-peek .quick-entry {
+    order: 1;
+    margin: 0;
+    width: 100%;
+    flex: none;
+  }
+}
+@media screen and (min-width: 540px) and (max-width: 760px) and (max-height: 540px) {
+  .field-workspace {
+    --edge: 10px;
+  }
+  .field-canvas .field-brief time,
+  .field-canvas .days-ago,
+  .field-canvas .zone-locator svg:first-child {
+    display: none;
+  }
+  .field-workspace .moment-button {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .field-workspace .time-selector .icon-btn {
+    width: 30px;
+    min-width: 30px;
+  }
+  .field-canvas .field-brief:not(:has(.segments)) {
+    gap: 7px;
+    padding-right: 6px;
+  }
+  .field-canvas .plan-controls .segments button {
+    padding-inline: 6px;
+  }
+}
+@media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 355px) {
+  .field-workspace .pond-peek {
+    gap: 4px;
+    padding-block: 4px;
+    --edge: 10px;
+  }
+  .field-workspace .peek-data {
+    padding-block: 1px;
+    gap: 0;
+    line-height: 1.38;
+  }
+}

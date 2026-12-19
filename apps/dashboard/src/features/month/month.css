@@ -1,0 +1,337 @@
+.month-toolbar .search {
+  margin-left: auto;
+  flex: 0 1 300px;
+}
+.month-toolbar .field:has(select) {
+  flex-shrink: 0;
+}
+.month-asof {
+  display: none;
+}
+.month-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 20px 0;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+}
+.month-stats > div {
+  padding: 0 clamp(14px, 1.8vw, 27px);
+  min-width: 0;
+}
+.month-stats > div:first-child {
+  padding-left: 0;
+}
+.month-stats > div + div {
+  border-left: 1px solid var(--line);
+}
+.month-stats dt,
+.month-stats dd {
+  color: var(--muted);
+  font-size: 13px;
+}
+.month-stats dt {
+  font-weight: 550;
+}
+.month-stats dd {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.month-stats strong {
+  font-size: clamp(20px, 1.8vw, 28px);
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+}
+.month-stats div:first-child strong {
+  color: var(--brand-dark);
+}
+.month-scroll {
+  border-radius: 0;
+  max-height: clamp(350px, 60dvh, 860px);
+  scrollbar-gutter: stable;
+  container-type: inline-size;
+  scroll-padding: 45px 0 0 120px;
+}
+.month-table {
+  font-size: 14px;
+  text-align: right;
+}
+.month-table th,
+.month-table td {
+  padding: 11px 13px;
+}
+.month-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tint);
+  color: var(--muted);
+  padding-block: 3px;
+}
+.month-table thead button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  gap: 5px;
+  min-height: 37px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.month-table thead button:hover,
+.month-table thead th:not([aria-sort="none"]) > button {
+  color: var(--brand);
+}
+.month-table thead th[aria-sort="none"] svg {
+  color: var(--muted);
+}
+.month-table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  box-shadow: inset -1px 0 var(--line);
+  padding-left: 20px;
+}
+.month-table thead tr > :first-child {
+  z-index: 3;
+}
+.month-table tbody th {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.month-table tbody th > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.month-table tbody th .chip {
+  font-size: 11px;
+  padding: 3px 6px;
+}
+.month-table tbody tr:focus-within,
+.month-table tbody tr:focus-within th,
+.month-table tbody tr:hover,
+.month-table tbody tr:hover th {
+  background: linear-gradient(var(--brand-wash) 0 0), var(--paper);
+}
+.month-table tbody small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.month-table .month-gap {
+  color: var(--amber);
+}
+.month-table tr > :last-child {
+  padding-right: 20px;
+}
+.month-table tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+.month-growth td:nth-child(2) {
+  white-space: normal;
+  min-width: 120px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.month-fcr,
+.month-lots {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 155px;
+  max-width: 260px;
+  margin-left: auto;
+}
+.month-sample {
+  margin-left: auto;
+  max-width: 185px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.month-check {
+  min-height: 34px;
+  padding-inline: 8px 0;
+  font-size: 13px;
+}
+.month-check[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.month-table .month-detail > td:first-child {
+  position: static;
+  padding: 0;
+  box-shadow: none;
+  white-space: normal;
+  background: var(--tint);
+}
+/* Keep the expanded calculation visible even when the user scrolls to
+   the rightmost column in a narrow table. */
+.month-detail-inner {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  padding: 14px clamp(10px, 2cqi, 20px);
+}
+.month-stock td:last-child {
+  font-weight: 750;
+  background: var(--canvas);
+  color: var(--positive);
+}
+.month-coverage tr > :nth-child(2),
+.month-coverage tr > :nth-child(3) {
+  text-align: left;
+}
+.month-lots {
+  margin-left: 0;
+}
+.month-foot {
+  padding: 13px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.month-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.month-content .section-head {
+  gap: 9px;
+}
+.month-tabs {
+  max-width: 100%;
+  overflow: auto;
+}
+@media (max-width: 960px) {
+  .month-asof {
+    display: block;
+  }
+  .month-toolbar .search {
+    margin-left: 0;
+    flex-grow: 1;
+  }
+  .month-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .month-stats > div:nth-child(4) {
+    border-left: none;
+  }
+}
+@media (max-width: 650px) {
+  .report-scope .month-toolbar {
+    grid-template-columns: minmax(153px, 1.35fr) minmax(113px, 1fr);
+  }
+  .month-toolbar .search,
+  .month-toolbar > .btn {
+    grid-column: 1/-1;
+  }
+  .report-scope .month-toolbar .field :is(input[type="month"], select) {
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+  .month-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+    padding-block: 15px 12px;
+  }
+  .month-stats dd {
+    margin-top: 1px;
+  }
+  .month-stats > div:nth-child(even) {
+    padding-right: 0;
+  }
+  .month-stats > div:nth-child(4) {
+    border-left: 1px solid var(--line);
+  }
+  .month-stats > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: none;
+  }
+  .month-stats > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .month-stats > div:last-child dd {
+    margin: 0;
+  }
+  .month-stats > div:last-child strong {
+    font-size: 16px;
+  }
+  .month-table tbody tr > :first-child {
+    padding: 9px 10px;
+  }
+  .month-table thead tr > :first-child {
+    padding-left: 10px;
+  }
+  .month-table tr > :last-child {
+    padding-right: 10px;
+  }
+  .month-table tbody th > div {
+    gap: 5px;
+  }
+  .month-table tbody th small {
+    font-size: 11px;
+  }
+  .month-table tbody th .chip {
+    font-size: 10px;
+  }
+  .month-table tbody th svg {
+    display: none;
+  }
+  .month-fcr {
+    min-width: 135px;
+  }
+  .month-check {
+    min-height: 40px;
+  }
+  .month-table th,
+  .month-table td {
+    padding-inline: 10px;
+  }
+  .month-scroll {
+    max-height: min(65dvh, calc(100dvh - var(--topbar) - var(--tabs) - 110px));
+    min-height: min(200px, 40dvh);
+    scrollbar-gutter: auto;
+  }
+  .month-foot {
+    padding-inline: 0;
+  }
+  .month-tabs,
+  .month-tabs fieldset {
+    width: 100%;
+  }
+  .month-tabs .segments button {
+    padding: 6px;
+    flex: auto;
+    font-size: 12px;
+  }
+}
+@media (max-width: 385px) {
+  .month-table :is(th, td),
+  .month-table tbody tr > :first-child,
+  .month-table thead tr > :first-child {
+    padding-inline: 5px;
+  }
+  .month-table thead button,
+  .month-table tbody th > div {
+    gap: 2px;
+  }
+  .month-table tbody th .chip {
+    padding-inline: 3px;
+  }
+  .month-growth td:nth-child(2) {
+    width: clamp(76px, 100cqi - 208px, 120px);
+    min-width: 76px;
+  }
+}
