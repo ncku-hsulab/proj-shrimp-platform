@@ -7,7 +7,15 @@ import { formatPH } from "@/lib/water";
 import { formatTime } from "@/lib/time";
 import { Status } from "@/components/FarmControls";
 
-export function AtTime({ snapshot, prior }: { snapshot: Snapshot; prior: Pond }) {
+export function AtTime({
+  snapshot,
+  prior,
+  compact,
+}: {
+  snapshot: Snapshot;
+  prior: Pond;
+  compact: boolean;
+}) {
   const { board, selected, site } = useApp();
   const jump = useJump();
   return (
@@ -18,10 +26,12 @@ export function AtTime({ snapshot, prior }: { snapshot: Snapshot; prior: Pond })
           <span className="zone-name">{prior.zone}</span>
           <Status pond={prior} />
         </div>
-        <div className="split">
-          <h2>{prior.code}</h2>
-          <span className="fine">當時池況</span>
-        </div>
+        {!compact && (
+          <div className="split">
+            <h2>{prior.code}</h2>
+            <span className="fine">當時池況</span>
+          </div>
+        )}
       </div>
       <div className="pond-section stack">
         <h3>當時的占池紀錄</h3>

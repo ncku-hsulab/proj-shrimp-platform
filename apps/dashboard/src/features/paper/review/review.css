@@ -210,12 +210,12 @@
 .review-cell :is(input, select) {
   height: var(--reading-height);
   font-size: 15px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 10px;
   padding: 6px 8px;
 }
 .review-cell select {
-  padding-inline: 4px 13px;
+  --picker-inset: 5px;
+  padding-inline: 4px 18px;
   font-size: 14px;
 }
 .review-cell {

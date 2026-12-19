@@ -19,16 +19,18 @@ export function Segments<T extends string>({
   items,
   choose,
   group,
+  floating,
 }: {
   name: string;
   value: T;
   items: readonly Item<T>[];
   choose: (value: T) => void;
   group?: string;
+  floating?: boolean;
 }) {
   const instance = useId();
   return (
-    <fieldset className="segments" aria-label={name}>
+    <fieldset className={floating ? "segments floating-tool" : "segments"} aria-label={name}>
       {items.map((item) => (
         <button
           key={item.value}

@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { defaultSnapshot, localSecond } from "@/lib/time";
+import { defaultSnapshot, localSecond, timestamp } from "@/lib/time";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { Site, EventFilter } from "@/api/client";
 import type { Pond } from "@/api/types";
 
 export function useJump() {
-  const { select } = useApp();
+  const { select, client, queries } = useApp();
   const navigate = useNavigate();
   const [, setSnapshot] = useWorkspaceState("snapshotTime", defaultSnapshot);
   const [, setBatch] = useWorkspaceState("focusBatch", "");
@@ -21,7 +21,11 @@ export function useJump() {
   return {
     snapshot: (pond: Pond, at: string) => {
       select(pond.site, pond.code);
-      setSnapshot(localSecond(new Date(at)));
+      const local = localSecond(new Date(at));
+      setSnapshot(local);
+      // Start the selected snapshot in parallel with route loading. TanStack
+      // Query shares this request with History. Never fetch while scrubbing.
+      void client.prefetchQuery(queries.history(pond.site, timestamp(local)));
       void navigate({ to: "/history" });
     },
     batch: (id: string) => {

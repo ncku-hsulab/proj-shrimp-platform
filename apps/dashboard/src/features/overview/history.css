@@ -81,9 +81,8 @@
   font-weight: 540;
   min-width: 68px;
   justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--hover);
+  border-radius: 12px;
+  background: var(--control);
   white-space: nowrap;
 }
 .range-window select {
@@ -94,7 +93,7 @@
   width: 100%;
   height: 100%;
 }
-.range-window:focus-within {
+.range-window:has(:focus-visible) {
   outline: 2px solid var(--accent);
 }
 .replay .plan-head {
@@ -104,6 +103,9 @@
 }
 .replay .legend {
   margin-left: auto;
+}
+.replay .legend strong {
+  min-width: 2ch;
 }
 .time-selector {
   margin-left: -10px;
@@ -116,6 +118,9 @@
 }
 .replay .plan-head h2 {
   font-size: clamp(17px, 1.6vw, 24px);
+}
+.moment-button time span {
+  white-space: nowrap;
 }
 .moment-button svg {
   color: var(--muted);
@@ -206,4 +211,19 @@
   #handheld-title .return-live span {
     display: none;
   }
+}
+
+.snapshot-status {
+  font-size: 13px;
+  color: var(--muted);
+}
+.replay .field-detail > .snapshot-status {
+  display: block;
+  padding: 6px 20px;
+}
+.pond-peek[data-placeholder] .peek-expand::before {
+  display: none;
+}
+.pond-peek[data-placeholder] .peek-data {
+  border: none;
 }

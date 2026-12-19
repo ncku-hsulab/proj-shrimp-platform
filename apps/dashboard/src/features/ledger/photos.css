@@ -1,6 +1,6 @@
 .photo-box {
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  background: var(--hover);
+  border-radius: 13px;
 }
 .photo-box > .split {
   width: 100%;

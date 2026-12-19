@@ -19,7 +19,7 @@ import { latestReadings } from "@/lib/water";
 import { statusNames } from "@/lib/farm";
 import { HandheldTitle } from "@/app/HandheldTitle";
 import { SitePicker } from "@/components/FarmControls";
-import { Problem, Loading } from "@/components/States";
+import { Problem } from "@/components/States";
 import { AtTime } from "./AtTime";
 import { MapFrame } from "./MapFrame";
 import { PondStrip } from "./PondPeek";
@@ -91,7 +91,11 @@ export function History() {
   }
   const days = Math.max(0, dayCount(time));
   const shown = (snapshot?.at ?? time).slice(0, 19).replace("T", " ");
-  const info = snapshot && prior ? <AtTime prior={prior} snapshot={snapshot} /> : null;
+  const info =
+    snapshot && prior ? <AtTime compact={compact} prior={prior} snapshot={snapshot} /> : null;
+  const missing = !prior && !query.error && (
+    <output className="snapshot-status">{snapshot ? "此時沒有池況資料" : "讀取池況中"}</output>
+  );
   const toolbar = (
     <div className="replay-top">
       <button
@@ -116,7 +120,7 @@ export function History() {
             <h1>場域回看</h1>
             <SitePicker />
           </header>
-          {info}
+          {info ?? missing}
         </div>
       )}
       <section className="field-canvas" aria-label="歷史場域" aria-busy={query.isFetching}>
@@ -140,7 +144,9 @@ export function History() {
                 onClick={() => edit(true)}
               >
                 <CalendarClock size={18} />
-                <time dateTime={snapshot?.at ?? timestamp(time)}>{shown}</time>
+                <time dateTime={snapshot?.at ?? timestamp(time)}>
+                  <span>{shown.slice(0, 10)}</span> <span>{shown.slice(11)}</span>
+                </time>
                 <ChevronDown size={14} />
               </button>
             </h2>
@@ -157,37 +163,36 @@ export function History() {
           <span className="days-ago">
             {query.isPlaceholderData ? "更新中" : days ? days + " 天前" : "今日"}
           </span>
-          {!compact && snapshot && (
+          {!compact && (
             <div className="legend">
               {(["active", "holding", "empty", "disabled"] as const).map((s) => (
                 <span key={s}>
                   <i className={s} />
                   {statusNames[s]}
-                  <strong>{snapshot.ponds.filter((p) => p.status === s).length}</strong>
+                  <strong>{snapshot?.ponds.filter((p) => p.status === s).length ?? "—"}</strong>
                 </span>
               ))}
             </div>
           )}
         </div>
-        {snapshot && prior ? (
+        {!snapshot && query.error ? (
+          <Problem error={query.error} retry={() => void query.refetch()} />
+        ) : (
           <MapFrame
             history
             relief={relief}
             key={site + relief}
-            ponds={snapshot.ponds}
+            ponds={snapshot?.ponds ?? []}
             pick={choose}
           >
             <Segments
+              floating
               name="回看檢視"
               value={relief ? "map" : "flat"}
               choose={setView}
               items={display}
             />
           </MapFrame>
-        ) : query.error ? (
-          <Problem error={query.error} retry={() => void query.refetch()} />
-        ) : (
-          <Loading label="重建場域" />
         )}
         <div className="history-ruler">
           <label className="range-window">
@@ -211,6 +216,15 @@ export function History() {
           <TimeTrack at={at} end={until} range={range} onJump={focus} present={until === end} />
         </div>
       </section>
+      {compact && missing && (
+        <div className="pond-peek" data-placeholder="">
+          <div className="peek-expand">
+            <b>{selected.code}</b>
+            {missing}
+          </div>
+          <div className="peek-data" aria-hidden="true" />
+        </div>
+      )}
       {compact && prior && (
         <PondStrip
           pond={prior}
@@ -220,7 +234,7 @@ export function History() {
           )}
         />
       )}
-      <Dialog open={detail} onOpenChange={show} title={selected.code + " 當時池況"}>
+      <Dialog open={detail && !!prior} onOpenChange={show} title={selected.code + " 當時池況"}>
         {info}
       </Dialog>
       <Dialog

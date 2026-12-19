@@ -114,15 +114,7 @@
 .brood-refine select {
   min-height: 36px;
   font-size: 13px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
   padding: 7px 10px 7px 35px;
-  background: var(--surface);
-}
-.brood-refine select:focus-visible,
-.brood-search input[type="search"]:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
 }
 .brood-filters,
 .brood-views {
@@ -270,8 +262,6 @@
 .brood-picker .brood-mobile-select {
   font-size: 14px;
   border-radius: 8px;
-  border-color: var(--line);
-  background: var(--tint);
 }
 .brood-tag h2 {
   font-size: 22px;
@@ -550,8 +540,8 @@
   margin-top: 8px;
 }
 .brood-draft {
-  background: var(--paper);
-  border: 1px solid var(--border);
+  background: var(--hover);
+  border-radius: 12px;
   padding: 8px 14px;
 }
 .brood-empty {
@@ -744,8 +734,8 @@
     padding-inline: 11px;
     color: var(--ink);
     font-size: 13px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    background: var(--control);
+    border-radius: 12px;
   }
   .brood-filter-toggle:is([aria-expanded="true"], [data-filtered="true"]) {
     color: var(--accent);
@@ -831,6 +821,16 @@
 @media (max-width: 510px) {
   .brood-source {
     grid-column: 1/-1;
+  }
+}
+@media (max-width: 360px) {
+  .brood-picker {
+    gap: 2px;
+  }
+  .brood-picker .brood-mobile-select {
+    --picker-inset: 6px;
+    padding-inline: 7px 19px;
+    text-overflow: ellipsis;
   }
 }
 @container brood (max-width:320px) {

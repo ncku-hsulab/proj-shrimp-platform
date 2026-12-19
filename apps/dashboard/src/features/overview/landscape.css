@@ -20,13 +20,6 @@
     grid-area: tools;
     padding: 3px var(--edge) 3px 0;
   }
-  .field-canvas .plan-footer {
-    bottom: 55px;
-    right: 9px;
-  }
-  .field-canvas:has(.inbound-note) .plan-footer {
-    bottom: 85px;
-  }
   .field-canvas .plan-scroll {
     grid-area: map;
   }
@@ -35,14 +28,14 @@
     margin-block: 0;
     padding-block: 2px;
   }
-  .field-canvas .field-brief,
   .field-canvas .plan-head {
     grid-area: scope;
     gap: 10px;
     white-space: nowrap;
   }
-  .field-canvas:not(.list-mode) .field-brief {
-    justify-content: flex-start;
+  .field-canvas:not(:has(.plan-head)) .plan-controls {
+    grid-column: 1/-1;
+    padding-inline: var(--edge);
   }
   .field-canvas .inbound-note {
     grid-area: notice;
@@ -115,9 +108,7 @@
   .field-workspace {
     --edge: 10px;
   }
-  .field-canvas .field-brief time,
-  .field-canvas .days-ago,
-  .field-canvas .zone-locator svg:first-child {
+  .field-canvas .days-ago {
     display: none;
   }
   .field-workspace .moment-button {
@@ -128,9 +119,9 @@
     width: 30px;
     min-width: 30px;
   }
-  .field-canvas .field-brief:not(:has(.segments)) {
-    gap: 7px;
-    padding-right: 6px;
+  .replay .map-tools .zone-locator {
+    max-width: 80px;
+    padding-inline-start: 8px;
   }
   .field-canvas .plan-controls .segments button {
     padding-inline: 6px;
@@ -146,5 +137,61 @@
     padding-block: 1px;
     gap: 0;
     line-height: 1.38;
+  }
+}
+
+@media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
+  .dialog:has(.pond-panel .mini-plot) {
+    width: min(840px, 100%);
+  }
+  .dialog:has(.pond-panel) .dialog-head {
+    min-height: 44px;
+    padding-block: 7px 3px;
+  }
+  .dialog:has(.pond-panel) .dialog-head h2 {
+    font-size: 19px;
+  }
+  .dialog:has(.pond-panel) .dialog-body {
+    padding-block: 0 2px;
+  }
+  .dialog .pond-panel:has(.mini-plot) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: clamp(15px, 4vw, 46px);
+    align-items: center;
+    font-size: 14px;
+  }
+  .dialog .pond-panel:has(.mini-plot) > :not(.mini-plot) {
+    grid-column: 2;
+  }
+  .dialog .pond-panel .mini-plot {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    min-height: 0;
+    margin: 0;
+    align-self: start;
+  }
+  .dialog .detail-toggle > span:has(.chip) {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .dialog .measure-select .segments {
+    margin-left: -7px;
+  }
+  .dialog .measure-select .segments button {
+    min-height: 36px;
+    padding-inline: 7px;
+  }
+  .dialog .preview-samples {
+    margin-top: 3px;
+  }
+  .dialog .trend[data-readout] {
+    gap: 4px;
+  }
+  .dialog .trend-value strong {
+    font-size: 26px;
+  }
+  .dialog .watch-pond {
+    min-height: 38px;
   }
 }

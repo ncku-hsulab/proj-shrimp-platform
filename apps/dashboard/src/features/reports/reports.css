@@ -162,14 +162,16 @@
   .chart-controls select {
     width: 100%;
     font-size: 13px;
-    padding: 7px 4px;
+    --picker-inset: 7px;
+    padding: 7px 21px 7px 7px;
     min-width: 0;
   }
 }
 @media screen and (max-width: 380px) {
   .report-scope .refiner select {
     font-size: 14px;
-    padding-inline: 5px;
+    --picker-inset: 6px;
+    padding-inline: 5px 19px;
   }
 }
 @media screen and (max-width: 358px) {

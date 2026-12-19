@@ -19,6 +19,9 @@ export interface TrendProps {
   label: string;
   height?: number;
   decimals?: number;
+  /** One series can report into the heading instead of covering the plot. */
+  readout?: boolean;
+  onOpen?: () => void;
 }
 
 type Reading = TrendPoint & { time: number };
@@ -99,7 +102,7 @@ function nearest(frames: Frame[], time: number) {
 }
 
 function verticalScale(min: number, max: number, height: number, decimals: number) {
-  const top = 11,
+  const top = 13,
     bottom = height - 27;
   const intervals = Math.max(2, Math.min(6, Math.round((bottom - top) / 40)));
   if (min === max) {
@@ -123,7 +126,7 @@ function verticalScale(min: number, max: number, height: number, decimals: numbe
   return { ticks, top, bottom, y };
 }
 
-function scale(data: Data, width: number, height: number, decimals: number) {
+function scale(data: Data, width: number, height: number, decimals: number, compact: boolean) {
   const { frames, min, max } = data;
   const { ticks, top, bottom, y } = verticalScale(min, max, height, decimals);
   const first = frames[0].time,
@@ -139,12 +142,13 @@ function scale(data: Data, width: number, height: number, decimals: number) {
     return long ? day.format(t) : shortDay.format(t);
   }
   const halfLabel = Math.ceil(formatX(first).length * 3.25);
-  const left = Math.max(halfLabel + 3, ...ticks.map((tick) => tick.label.length * 7 + 12));
-  const right = Math.max(left + 1, width - halfLabel - 4);
+  const scaleWidth = Math.max(...ticks.map((tick) => tick.label.length * 7 + 11));
+  const left = compact ? 6 : Math.max(halfLabel + 3, scaleWidth);
+  const right = Math.max(left + 1, width - (compact ? scaleWidth : halfLabel + 4));
   const x = (t: number) =>
     span ? left + ((right - left) * (t - first)) / span : (left + right) / 2;
-  const spacing = 2 * halfLabel + 18;
-  const columns = Math.min(6, Math.max(1, Math.floor((right - left) / spacing)));
+  const spacing = 2 * halfLabel + (compact ? 34 : 22);
+  const columns = Math.min(compact ? 2 : 6, Math.max(1, Math.floor((right - left) / spacing)));
   const dates = [first];
   for (let i = 1; i < columns; i++) {
     const t = frames[nearest(frames, first + (span * i) / columns)].time;
@@ -154,6 +158,8 @@ function scale(data: Data, width: number, height: number, decimals: number) {
   }
   if (span && right - left >= 2 * halfLabel + 4) dates.push(last);
   return {
+    compact,
+    width,
     ticks,
     top,
     bottom,
@@ -208,7 +214,12 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
     <>
       {axes.ticks.map((tick, i) => (
         <g key={i}>
-          <text textAnchor="end" x={left - 10} y={tick.y} dy=".34em">
+          <text
+            textAnchor="end"
+            x={axes.compact ? axes.width - 1 : left - 10}
+            y={tick.y}
+            dy=".34em"
+          >
             {tick.label}
           </text>
           <line
@@ -221,7 +232,20 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
         </g>
       ))}
       {axes.dates.map((date, i) => (
-        <text key={i} x={date.x} y={bottom + 20} textAnchor="middle">
+        <text
+          key={i}
+          x={date.x}
+          y={bottom + 21}
+          textAnchor={
+            !axes.compact || !axes.span
+              ? "middle"
+              : i === 0
+                ? "start"
+                : i === axes.dates.length - 1
+                  ? "end"
+                  : "middle"
+          }
+        >
           {date.label}
         </text>
       ))}
@@ -247,6 +271,21 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
           }
           if (dense && !start && readings[j + 1]?.value != null && readings[j + 1]?.time !== time)
             return null;
+          if (shaded) {
+            const isolated =
+              start && (readings[j + 1]?.value == null || readings[j + 1]?.time === time);
+            return (
+              <circle
+                key={j}
+                cx={px}
+                cy={py}
+                r={isolated ? 3.5 : 2.25}
+                fill={color}
+                stroke="var(--plot-paper)"
+                strokeWidth={isolated ? 1 : 0.8}
+              />
+            );
+          }
           return <SymbolMark key={j} index={i} x={px} y={py} />;
         });
         return (
@@ -261,15 +300,27 @@ const Curves = memo(function Curves({ data, axes }: { data: Data; axes: Scale })
             {shaded && (
               <>
                 <defs>
-                  <linearGradient id={shade} x2="0" y2="1">
-                    <stop stopColor={color} stopOpacity=".18" />
-                    <stop offset="1" stopColor={color} stopOpacity=".015" />
+                  <linearGradient
+                    id={shade}
+                    gradientUnits="userSpaceOnUse"
+                    x2="0"
+                    y1={axes.top}
+                    y2={bottom}
+                  >
+                    <stop stopColor={color} stopOpacity=".24" />
+                    <stop offset=".65" stopColor={color} stopOpacity=".075" />
+                    <stop offset="1" stopColor={color} stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 <path d={area} stroke="none" fill={"url(#" + shade + ")"} />
               </>
             )}
-            <path d={path} fill="none" strokeWidth="2.25" className="trend-curve" />
+            <path
+              d={path}
+              fill="none"
+              strokeWidth={axes.compact ? 2 : 2.25}
+              className="trend-curve"
+            />
             {marks}
           </g>
         );
@@ -311,15 +362,18 @@ function Chart({
   label,
   height,
   decimals,
+  readout,
+  onOpen,
 }: {
   data: Data;
+  readout: boolean;
+  onOpen?: () => void;
   unit: string;
   label: string;
   height: number;
   decimals: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const control = useRef<HTMLInputElement>(null);
   const instructions = useId();
   const [width, setWidth] = useState(480);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -332,14 +386,49 @@ function Chart({
     observer.observe(plot);
     return () => observer.disconnect();
   }, []);
-  const axes = useMemo(() => scale(data, width, height, decimals), [data, width, height, decimals]);
+  const axes = useMemo(
+    () => scale(data, width, height, decimals, readout),
+    [data, width, height, decimals, readout],
+  );
   const frames = data.frames;
-  const index = cursor === null ? frames.length - 1 : nearest(frames, cursor);
+  const scrubbing = cursor !== null;
+  // Keep the chosen reading visible after lifting a finger. The first action
+  // outside this plot returns to the latest measurement, even on iOS, where
+  // tapping a button need not move the DOM focus.
+  useEffect(() => {
+    if (!scrubbing) return;
+    function dismiss(event: Event) {
+      if (event.target instanceof Node && !host.current?.contains(event.target)) setCursor(null);
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss, true);
+    };
+  }, [scrubbing]);
+  const latest = useMemo(
+    () =>
+      readout
+        ? frames.findLastIndex((item) => item.readings[0].some((point) => point.value !== null))
+        : frames.length - 1,
+    [frames, readout],
+  );
+  const index = cursor === null ? latest : nearest(frames, cursor);
   const frame = frames[index];
   const { rows, title, summary } = useMemo(
     () => describe(data, frame, unit, decimals),
     [data, frame, unit, decimals],
   );
+  const chosen = rows.findLast((row) => row.value != null) ?? rows[0];
+  const hasNotes = useMemo(
+    () => readout && data.lines[0].readings.some((r) => r.note),
+    [readout, data],
+  );
+  const sameMinute = (other: Frame | undefined) =>
+    other && Math.floor(other.time / 60000) === Math.floor(frame.time / 60000);
+  const timestamp =
+    sameMinute(frames[index - 1]) || sameMinute(frames[index + 1]) ? preciseClock : clock;
   const x = axes.x(frame.time);
   const tipRight = x < width / 2;
   const tooltipSpace = Math.min(240, (tipRight ? width - x : x) - 12);
@@ -352,87 +441,123 @@ function Chart({
     setCursor(frames[nearest(frames, time)].time);
   }
   return (
-    <div
-      className="trend-plot"
-      ref={host}
-      style={{ height }}
-      onPointerDown={(event) => {
-        event.preventDefault();
-        control.current?.focus({ preventScroll: true });
-        locate(event);
-      }}
-      onPointerMove={locate}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") setCursor(null);
-      }}
-      onPointerCancel={() => setCursor(null)}
-    >
-      <span id={instructions} hidden>
-        方向鍵逐筆瀏覽，Home 和 End 移到首末筆，Esc 收起提示
-      </span>
-      <input
-        ref={control}
-        type="range"
-        aria-label={label}
-        aria-valuetext={summary}
-        aria-describedby={instructions}
-        min={1}
-        max={frames.length}
-        step={1}
-        value={index + 1}
-        onChange={(e) => setCursor(frames[e.currentTarget.valueAsNumber - 1].time)}
-        onFocus={() => setCursor((current) => current ?? frames[frames.length - 1].time)}
-        onBlur={() => setCursor(null)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setCursor(null);
-        }}
-      />
-      <svg aria-hidden="true" width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
-        <Curves data={data} axes={axes} />
-        {cursor !== null && (
-          <g>
-            <line className="trend-cursor" x1={x} x2={x} y1={axes.top} y2={axes.bottom} />
-            {rows.map(({ color, value }, i) =>
-              value == null ? null : (
-                <g key={i} transform={`translate(${x} ${axes.y(value)})`}>
-                  <circle r="9" fill={color} opacity=".16" />
-                  <circle r="4.5" fill={color} stroke="var(--surface)" strokeWidth="2" />
-                </g>
-              ),
-            )}
-          </g>
-        )}
-      </svg>
-      {cursor !== null && (
-        <div
-          aria-hidden="true"
-          className="trend-tip"
-          data-compact={tooltipSpace < 175 || undefined}
-          style={{
-            maxWidth: tooltipSpace,
-            [tipRight ? "left" : "right"]: (tipRight ? x : width - x) + 12,
-          }}
-        >
-          <strong>{title}</strong>
-          {rows.map(({ name, color, note, text }, i) => (
-            <div key={i} className="trend-reading">
-              <i style={{ backgroundColor: color }} />
-              <span>{name}</span>
-              <b>{text}</b>
-              {note && <small>{note}</small>}
-            </div>
-          ))}
+    <>
+      {readout && (
+        <div className="trend-value" data-cursor={scrubbing || undefined}>
+          {chosen.value == null ? (
+            <strong>缺測</strong>
+          ) : (
+            <>
+              <strong>
+                {chosen.value.toLocaleString("zh-TW", { maximumFractionDigits: decimals })}
+              </strong>
+              <span>{unit}</span>
+            </>
+          )}
+          <time dateTime={new Date(frame.time).toISOString()} title={title}>
+            {shortDay.format(frame.time)}
+            {frame.timed && " " + timestamp.format(frame.time)}
+          </time>
         </div>
       )}
-    </div>
+      <div
+        className="trend-plot"
+        ref={host}
+        style={{ height }}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          locate(event);
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse" || event.buttons) locate(event);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") setCursor(null);
+        }}
+        onPointerCancel={() => setCursor(null)}
+      >
+        <span id={instructions} hidden>
+          方向鍵逐筆瀏覽，Home 和 End 移到首末筆，Esc 收起提示{onOpen && "，Enter 開啟池期報表"}
+        </span>
+        <input
+          type="range"
+          aria-label={label}
+          aria-valuetext={summary}
+          aria-describedby={instructions}
+          min={1}
+          max={frames.length}
+          step={1}
+          value={index + 1}
+          onChange={(e) => setCursor(frames[e.currentTarget.valueAsNumber - 1].time)}
+          onFocus={() => setCursor((current) => current ?? frames[latest].time)}
+          onBlur={() => setCursor(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              setCursor(null);
+            }
+            if (event.key === "Enter") onOpen?.();
+          }}
+        />
+        <svg aria-hidden="true" width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
+          <Curves data={data} axes={axes} />
+          {(readout || cursor !== null) && (
+            <g>
+              {cursor !== null && (
+                <line className="trend-cursor" x1={x} x2={x} y1={axes.top} y2={axes.bottom} />
+              )}
+              {rows.map(({ color, value }, i) =>
+                value == null ? null : (
+                  <g key={i} transform={`translate(${x} ${axes.y(value)})`}>
+                    <circle r="5" fill={color} stroke="var(--plot-paper)" strokeWidth="2" />
+                  </g>
+                ),
+              )}
+            </g>
+          )}
+        </svg>
+        {cursor !== null && (!readout || rows.length > 1) && (
+          <div
+            aria-hidden="true"
+            className="trend-tip"
+            data-compact={tooltipSpace < 175 || undefined}
+            style={{
+              maxWidth: tooltipSpace,
+              [tipRight ? "left" : "right"]: (tipRight ? x : width - x) + 12,
+            }}
+          >
+            <strong>{title}</strong>
+            {rows.map(({ name, color, note, text }, i) => (
+              <div key={i} className="trend-reading">
+                <i style={{ backgroundColor: color }} />
+                <span>{name}</span>
+                <b>{text}</b>
+                {note && <small>{note}</small>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {hasNotes && <small className="trend-footnote">{chosen.note}</small>}
+    </>
   );
 }
 
-export function Trend({ series, unit, label, height = 200, decimals = 1 }: TrendProps) {
+export function Trend({
+  series,
+  unit,
+  label,
+  height = 200,
+  decimals = 1,
+  readout = false,
+  onOpen,
+}: TrendProps) {
   const data = useMemo(() => prepare(series), [series]);
+  const single = readout && series.length === 1;
   return (
-    <div className="trend">
-      <Legend data={data} unit={unit} />
+    <div className="trend" data-readout={single || undefined}>
+      {!single && <Legend data={data} unit={unit} />}
       {Number.isFinite(data.min) ? (
         <Chart
           data={data}
@@ -440,6 +565,8 @@ export function Trend({ series, unit, label, height = 200, decimals = 1 }: Trend
           label={label}
           height={Math.max(106, height)}
           decimals={Math.max(0, Math.min(12, Math.trunc(decimals)))}
+          readout={single}
+          onOpen={onOpen}
         />
       ) : (
         <div className="trend-empty" style={{ height }}>

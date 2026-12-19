@@ -1,25 +1,25 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   ChevronRight,
+  ChevronDown,
   Plus,
   Activity,
   QrCode,
   ClipboardCheck,
   Droplets,
 } from "lucide-react";
-import { Button } from "@ui";
+import { Button, Dialog, AutoHeight } from "@ui";
 import { useApp } from "@/app/context";
 import { latestReadings } from "@/lib/water";
 import { useJump } from "@/hooks/useJump";
-import { balance, fmt, getBatch, sexNames, writable } from "@/lib/farm";
+import { balance, fmt, getBatch, kinds, sexNames, writable } from "@/lib/farm";
 import { dayCount, formatTime } from "@/lib/time";
 import { Status } from "@/components/FarmControls";
 import { Problem } from "@/components/States";
 import { EventLine } from "@/features/ledger/EventLine";
 import { Measurements } from "./Measurements";
-import { QuickActions } from "./QuickActions";
 
 const PondLabel = lazy(() => import("./PondLabel"));
 
@@ -54,110 +54,233 @@ function Occupants() {
   );
 }
 
-export function PondPanel({ rounds }: { rounds?: () => void }) {
-  const { board, selected: p, site, user, edit, queries } = useApp();
+function PondCode() {
+  const [open, show] = useState(false);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="icon-btn pond-label"
+        title="池位連結與 QR Code"
+        aria-label="池位連結與 QR Code"
+        onClick={() => show(true)}
+      >
+        <QrCode size={18} />
+      </Button>
+      <Suspense fallback={null}>{open && <PondLabel close={() => show(false)} />}</Suspense>
+    </>
+  );
+}
+
+function DetailsRow({
+  name,
+  value,
+  children,
+}: {
+  name: string;
+  value: ReactNode;
+  children: ReactNode;
+}) {
+  const [expanded, toggle] = useState(false);
+  const id = useId();
+  return (
+    <section className="pond-disclosure">
+      <button
+        type="button"
+        className="detail-toggle"
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => toggle((v) => !v)}
+      >
+        <span>{name}</span>
+        <span>{value}</span>
+        <ChevronDown size={16} />
+      </button>
+      <div id={id}>
+        <AutoHeight>{expanded && <div className="detail-content">{children}</div>}</AutoHeight>
+      </div>
+    </section>
+  );
+}
+
+function PondCommands({ rounds }: { rounds?: () => void }) {
+  const { selected: pond, edit } = useApp();
+  const open = !!pond.cycleId;
+  return (
+    <>
+      {open && !rounds && (
+        <Button onClick={() => edit({ pond, kind: "water" })}>
+          <Droplets size={16} />
+          測水質
+        </Button>
+      )}
+      <Button className="entry-action" variant="primary" onClick={() => edit({ pond })}>
+        <Plus size={17} />
+        {open ? "新增紀錄" : "管理池位"}
+      </Button>
+      {rounds && (
+        <Button className="rounds-action" onClick={rounds}>
+          <ClipboardCheck size={16} />
+          批次巡池
+        </Button>
+      )}
+    </>
+  );
+}
+
+function useLocationText() {
+  const { board, selected: p } = useApp();
+  return p.openedAt ? p.zone + " · 第 " + (dayCount(p.openedAt, board.now) + 1) + " 天" : p.zone;
+}
+
+export function PondSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+}) {
+  const { selected: p, user, site } = useApp();
+  const location = useLocationText();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={p.code + " 池況"}
+      description={location}
+      headerAction={<PondCode />}
+      footer={writable(user, site) ? <PondCommands /> : undefined}
+    >
+      <PondPanel layout="sheet" />
+    </Dialog>
+  );
+}
+
+type PanelProps = { layout: "sheet"; rounds?: never } | { layout: "inspector"; rounds: () => void };
+
+export function PondPanel({ layout, rounds }: PanelProps) {
+  const { selected: p, site, user, edit, queries } = useApp();
   const jump = useJump();
-  const [label, show] = useState(false);
+  const location = useLocationText();
   const { data, error, refetch } = useQuery(queries.pond(site, p.code));
   const open = p.status === "active" || p.status === "holding";
   const allowed = writable(user, site);
+  const sheet = layout === "sheet";
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),
   );
   const mixedTimes = water.some((v) => v.at && v.at !== p.waterAt);
-  return (
-    <aside className="pond-panel" aria-label="池缸詳情">
-      <Suspense fallback={null}>{label && <PondLabel close={() => show(false)} />}</Suspense>
-      <div className="pond-summary" key={p.code}>
-        <div className="split inspector-location">
-          <span>{p.zone}</span>
-          <Status pond={p} />
+  const lastTime = p.waterAt ? formatTime(p.waterAt) : "尚未量測";
+  const waterDetail = (
+    <section className="water-snapshot">
+      {!sheet && (
+        <div className="split">
+          <h3>最近水質</h3>
+          <time dateTime={p.waterAt}>{lastTime}</time>
         </div>
-        <div className="inspector-id">
-          <h2 aria-live="polite">{p.code}</h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="icon-btn pond-label"
-            title="池位連結與 QR Code"
-            aria-label="池位連結與 QR Code"
-            onClick={() => show(true)}
-          >
-            <QrCode size={16} />
-          </Button>
-          {p.openedAt && <span>第 {dayCount(p.openedAt, board.now) + 1} 天</span>}
-        </div>
-        {p.attention && (
-          <button
-            type="button"
-            className="watch-pond"
-            onClick={() => jump.records({ site, pond: p.code, kind: "journal" })}
-          >
-            <Activity size={14} />
-            異常待追蹤
-            <ChevronRight size={14} />
-          </button>
-        )}
-        {open && <Occupants />}
+      )}
+      <div className="readings">
+        {water.map((v) => (
+          <div key={v.name}>
+            <span>
+              {v.name} <small>{v.unit}</small>
+            </span>
+            <strong className={v.value.length > 5 ? "range" : undefined}>{v.value}</strong>
+            {mixedTimes && <small>{v.at ? formatTime(v.at) : "未量測"}</small>}
+          </div>
+        ))}
       </div>
-      {open && !rounds && <QuickActions />}
+      {(p.water?.color || (!sheet && allowed)) && (
+        <div className="water-foot">
+          {p.water?.color &&
+            (sheet ? (
+              <time dateTime={p.waterAt}>量測於 {lastTime}</time>
+            ) : (
+              <p className="last-color">水色 · {p.water.color}</p>
+            ))}
+          {!sheet && allowed && (
+            <button type="button" onClick={() => edit({ pond: p, kind: "water" })}>
+              <Droplets size={15} />
+              測水質
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+  return (
+    <aside className="pond-panel" aria-label="池缸詳情" key={site + p.code}>
+      {!sheet && (
+        <div className="inspector-id">
+          <div>
+            <h2 aria-live="polite">{p.code}</h2>
+            <span>{location}</span>
+          </div>
+          <PondCode />
+        </div>
+      )}
+      {p.attention && (
+        <button
+          type="button"
+          className="watch-pond"
+          onClick={() => jump.records({ site, pond: p.code, kind: "journal" })}
+        >
+          <Activity size={15} />
+          異常待追蹤
+          <ChevronRight size={15} />
+        </button>
+      )}
       {open ? (
-        <div className="pond-insights" key={site + p.code}>
-          <section className="water-snapshot">
-            <div className="split">
-              <h3>最近水質</h3>
-              <time>{p.waterAt ? formatTime(p.waterAt) : "尚未量測"}</time>
-            </div>
-            <div className="readings">
-              {water.map((v) => (
-                <div key={v.name}>
-                  <span>
-                    {v.name} <small>{v.unit}</small>
-                  </span>
-                  <strong className={v.value.length > 5 ? "range" : undefined}>{v.value}</strong>
-                  {mixedTimes && <small>{v.at ? formatTime(v.at) : "未量測"}</small>}
-                </div>
-              ))}
-            </div>
-            <div className="water-foot">
-              {p.water?.color && <p className="last-color">水色 · {p.water.color}</p>}
-              {rounds && allowed && (
-                <button type="button" onClick={() => edit({ pond: p, kind: "water" })}>
-                  <Droplets size={14} />
-                  測水質
-                </button>
-              )}
-            </div>
-          </section>
+        <>
+          <DetailsRow
+            name="在池批次"
+            value={
+              <>
+                <Status pond={p} /> {fmt(balance(p))} 尾
+              </>
+            }
+          >
+            <Occupants />
+          </DetailsRow>
           {data ? (
-            <Measurements data={data} />
+            <Measurements data={data} sheet={sheet} />
           ) : error ? (
             <Problem error={error} retry={() => void refetch()} />
           ) : (
             <div className="mini-plot" aria-label="讀取量測" />
           )}
+          {sheet ? (
+            <DetailsRow
+              name="最近水質"
+              value={p.water?.color ? "水色 · " + p.water.color : lastTime}
+            >
+              {waterDetail}
+            </DetailsRow>
+          ) : (
+            waterDetail
+          )}
           <section className="brief-feed">
-            <div>
-              <h3>今日投餵</h3>
-              <p>
-                {p.todayFeeds === 0
-                  ? "尚無登記"
-                  : site === "annan"
-                    ? p.todayFeeds + " 餐有紀錄"
-                    : "日總量已登記"}
-              </p>
-            </div>
-            <strong>
-              {p.hasWeight
-                ? fmt(p.todayGrams) + " g" + (p.otherUnits ? " ＋ 其他" : "")
-                : p.otherUnits
-                  ? "非重量單位"
-                  : "—"}
-            </strong>
+            <h3>今日投餵</h3>
+            <span>
+              {p.todayFeeds === 0 ? "尚無登記" : site === "annan" ? p.todayFeeds + " 餐" : "日總量"}
+            </span>
+            {p.todayFeeds > 0 && (
+              <strong>
+                {p.hasWeight
+                  ? fmt(p.todayGrams) + " g" + (p.otherUnits ? " ＋ 其他" : "")
+                  : p.otherUnits
+                    ? "非重量單位"
+                    : "—"}
+              </strong>
+            )}
           </section>
-        </div>
+        </>
       ) : (
         <div className="idle-pond stack">
+          <div>
+            <Status pond={p} />
+          </div>
           <p>
             {!allowed
               ? "目前沒有在養批次。"
@@ -174,53 +297,33 @@ export function PondPanel({ rounds }: { rounds?: () => void }) {
               {p.status === "empty" ? "登記放養" : "啟用池位"}
             </Button>
           )}
-          {!!data?.cycles.length && (
-            <button
-              className="inline-link"
-              type="button"
-              onClick={() => jump.report(p, data.cycles[0]?.id)}
-            >
-              查看最近封存池期
-              <ArrowUpRight size={14} />
-            </button>
-          )}
+          <button
+            className="inline-link"
+            type="button"
+            onClick={() => jump.report(p, data?.cycles[0]?.id)}
+          >
+            {data?.cycles.length ? "查看最近封存池期" : "池期報表"}
+            <ArrowUpRight size={14} />
+          </button>
         </div>
       )}
-      <div className="panel-actions">
-        {allowed && !rounds && (
-          <Button size="sm" onClick={() => edit({ pond: p })}>
-            {open ? "其他作業" : "管理池位"}
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" onClick={() => jump.report(p)}>
-          池期報表
-          <ArrowUpRight size={14} />
-        </Button>
-      </div>
       {!!data?.recent.length && (
-        <div className="recent-pond">
-          <div className="split">
-            <h3>最近作業</h3>
-            <button type="button" onClick={() => jump.records({ site, pond: p.code })}>
-              全部
-              <ChevronRight size={14} />
-            </button>
-          </div>
+        <DetailsRow name="最近作業" value={kinds[data.recent[0].kind]}>
           {data.recent.slice(0, 3).map((e) => (
             <EventLine key={e.id} event={e} compact />
           ))}
-        </div>
+          <button
+            type="button"
+            className="all-activity"
+            onClick={() => jump.records({ site, pond: p.code })}
+          >
+            全部作業紀錄 <ArrowUpRight size={14} />
+          </button>
+        </DetailsRow>
       )}
       {rounds && allowed && (
         <div className="field-commands">
-          <Button className="entry-action" variant="primary" onClick={() => edit({ pond: p })}>
-            <Plus size={17} />
-            {open ? "新增紀錄" : "管理池位"}
-          </Button>
-          <Button className="rounds-action" onClick={rounds}>
-            <ClipboardCheck size={16} />
-            批次巡池
-          </Button>
+          <PondCommands rounds={rounds} />
         </div>
       )}
     </aside>

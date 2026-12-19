@@ -1,4 +1,4 @@
-import { memo, useCallback, useState, type KeyboardEvent } from "react";
+import { memo, useCallback, useId, useState, type KeyboardEvent } from "react";
 import { adjacentPond, planViewBox, pondLayout, type PlanSite, type PondSlot } from "./geometry";
 import { Scene } from "./Scene";
 import { basis, project, frame, floorTransform } from "./projection";
@@ -96,6 +96,7 @@ function shape(slot: PondSlot, extra = 0) {
 }
 
 export function SitePlan({ site, ponds, selected, onSelect, relief = false }: SitePlanProps) {
+  const reflection = useId();
   const [focused, setFocused] = useState("");
   const [rendered, setRendered] = useState(false);
   const slots = pondLayout[site];
@@ -135,6 +136,15 @@ export function SitePlan({ site, ponds, selected, onSelect, relief = false }: Si
         viewBox={relief ? `0 0 ${frame.width} ${frame.height}` : planViewBox}
         aria-label={`${site === "annan" ? "安南試驗場" : "花蓮場"}池位圖，方向鍵移動，Enter 或空白鍵選取`}
       >
+        {relief && (
+          <defs>
+            <linearGradient id={reflection} x1="0" y1="0" x2="1" y2="1">
+              <stop stopColor="#edfffd" />
+              <stop offset=".5" stopColor="#9edcda" />
+              <stop offset="1" stopColor="#c7e4ee" />
+            </linearGradient>
+          </defs>
+        )}
         <Floor site={site} tilt={relief} />
         <Names site={site} tilt={relief} />
         {slots.map((slot) => {
@@ -170,7 +180,11 @@ export function SitePlan({ site, ponds, selected, onSelect, relief = false }: Si
             >
               <title>{label}</title>
               <g transform={relief ? basis : undefined}>
-                <rect {...shape(slot, 3)} className="plan-hit" />
+                <rect
+                  {...shape(slot, 3)}
+                  className="plan-hit"
+                  stroke={active && relief ? "url(#" + reflection + ")" : undefined}
+                />
                 <rect {...shape(slot)} className="plan-tank" />
                 {status === "disabled" && (
                   <path

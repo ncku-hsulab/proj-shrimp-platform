@@ -21,14 +21,9 @@
 }
 .log-panel .toolbar .search input[type="search"] {
   width: 100%;
-  background: var(--surface);
 }
 .log-panel .toolbar .search:focus-within svg {
   color: var(--accent);
-}
-.log-panel .toolbar .search input[type="search"]:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
 }
 .log-meta {
   min-height: 45px;
@@ -240,40 +235,40 @@
 .log-preview {
   display: none;
 }
-@container ledger (min-width:855px) {
-  .log-results[data-preview="true"] {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, 27%, 365px);
-    background: var(--surface);
-  }
-  .log-list {
-    --pin-width: 37px;
-    background: var(--paper);
-    align-self: stretch;
-  }
-  .log-pin {
-    display: grid;
-  }
-  .log-show-preview {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 30px;
-    color: var(--accent);
-    font-size: 13px;
-  }
-  .log-item[data-active="true"] {
-    background: var(--accent-wash);
-    outline: 1px solid color-mix(in srgb, var(--accent) 47%, transparent);
-    outline-offset: -1px;
-    border-radius: 7px;
-  }
-  .log-preview {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    max-height: calc(var(--log-height) + var(--log-head));
-    border-left: 1px solid var(--line);
-    background: var(--surface);
+@media (min-width: 961px) {
+  @container ledger (min-width:855px) {
+    .log-results[data-preview="true"] {
+      grid-template-columns: minmax(0, 1fr) clamp(280px, 27%, 365px);
+      background: var(--surface);
+    }
+    .log-list {
+      --pin-width: 37px;
+      background: var(--paper);
+      align-self: stretch;
+    }
+    .log-pin {
+      display: grid;
+    }
+    .log-show-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      color: var(--accent);
+      font-size: 13px;
+    }
+    .log-item[data-active="true"] {
+      background: var(--accent-wash);
+      box-shadow: inset 2px 0 var(--accent);
+    }
+    .log-preview {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      max-height: calc(var(--log-height) + var(--log-head));
+      border-left: 1px solid var(--line);
+      background: var(--surface);
+    }
   }
 }
 .log-preview header {
@@ -363,11 +358,7 @@
   margin: 0 0 10px;
   padding: 6px 7px 6px 15px;
   border-radius: 14px;
-  border: 1px solid var(--border);
   color: var(--ink);
-  background: var(--glass);
-  backdrop-filter: blur(20px);
-  box-shadow: var(--glass-shadow);
   pointer-events: auto;
 }
 .log-selection-position[inert] .log-selection {
@@ -486,16 +477,61 @@
   }
 }
 @media (max-width: 960px) {
+  .log-list {
+    --check-width: 0px;
+    --pin-width: 0px;
+    --log-head: 44px;
+  }
+  .log-list:not([data-selecting]) .log-check {
+    display: none;
+  }
+  .log-list[data-selecting] {
+    --check-width: 44px;
+  }
+  .log-row,
+  .log-header .log-cols {
+    grid-column: 2;
+  }
+  .log-header {
+    background: var(--paper);
+    grid-template-columns: var(--check-width) minmax(0, 1fr) auto;
+  }
+  .log-select-toggle {
+    font-size: 14px;
+    color: var(--accent);
+    padding-inline-start: 16px;
+    min-width: 52px;
+    min-height: 44px;
+  }
+  .log-header .log-cols {
+    display: block;
+    font-size: 12px;
+  }
+  .log-header .log-cols > span:not(:last-child) {
+    display: none;
+  }
+  .log-item,
+  .log-header {
+    transition:
+      grid-template-columns 0.2s ease,
+      background-color var(--fast);
+  }
+  .log-item[data-checked="true"] {
+    box-shadow: none;
+  }
   .log-panel {
     --log-height: max(315px, calc(100dvh - 358px - var(--tabs, 0px)));
   }
 }
 @media (max-width: 740px) {
+  .ledger-heading p {
+    display: none;
+  }
   .ledger-heading {
     margin-bottom: 14px;
   }
   .log-panel {
-    --log-height: max(296px, calc(100dvh - 278px - var(--tabs, 0px)));
+    --log-height: max(296px, calc(100dvh - 262px - var(--tabs, 0px)));
   }
   .log-panel .toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -561,5 +597,21 @@
   from {
     opacity: 0.68;
     transform: translateY(2px);
+  }
+}
+
+@container ledger (max-width:325px) {
+  .log-panel .toolbar .filter-toggle {
+    min-width: 52px;
+    padding-inline: 9px;
+  }
+  .log-panel .filter-toggle .lucide {
+    display: none;
+  }
+  .log-panel .toolbar .search input[type="search"] {
+    padding-right: 6px;
+  }
+  .filter-fields input[type="date"] {
+    padding-inline: 6px;
   }
 }

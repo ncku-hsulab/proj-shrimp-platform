@@ -104,8 +104,12 @@ test.describe("單手巡查", () => {
     await search.fill("nr2-3");
     await expect(rows(page).first().locator("strong mark")).toHaveText("NR2-3");
     await expect(page.getByRole("complementary", { name: "作業預覽" })).not.toBeVisible();
+    await expect(checkboxes(page).first()).toBeHidden();
+    await button(page, "選取").tap();
     await checkboxes(page).first().check();
-    await checkboxes(page).nth(1).check();
+    await rows(page).nth(1).tap();
+    await expect(checkboxes(page).nth(1)).toBeChecked();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(bar(page)).toContainText("已選 2 筆");
     await expect(button(bar(page), "匯出所選")).toBeInViewport({ ratio: 0.95 });
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
@@ -113,6 +117,11 @@ test.describe("單手巡查", () => {
     await expect(rows(page).first().locator("strong mark")).toHaveText("12E-1");
     await expect(bar(page)).toHaveCount(0);
     await expect(checkboxes(page).first()).not.toBeChecked();
+    await expect(checkboxes(page).first()).toBeHidden();
+    await button(page, "選取").tap();
+    await rows(page).first().tap();
+    await button(page, "取消").tap();
+    await expect(bar(page)).toHaveCount(0);
     await rows(page).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
   });

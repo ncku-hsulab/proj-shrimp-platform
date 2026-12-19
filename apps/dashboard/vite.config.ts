@@ -19,6 +19,18 @@ export default defineConfig({
           output: {
             codeSplitting: {
               groups: [
+                // The scene changes independently of Three's engine. Keep both
+                // engine chunks cacheable and loaded only by the map.
+                {
+                  name: "three-core",
+                  test: /\/node_modules\/three\/build\/three\.core\.js$/,
+                  priority: 15,
+                },
+                {
+                  name: "three-webgl",
+                  test: /\/node_modules\/three\/build\/three\.module\.js$/,
+                  priority: 15,
+                },
                 {
                   name: "react-runtime",
                   test: /\/node_modules\/(react-dom|react|scheduler)\//,

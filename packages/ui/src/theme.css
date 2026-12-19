@@ -10,6 +10,7 @@
   background: var(--paper);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: var(--hover);
   text-rendering: optimizeLegibility;
 }
 *,
@@ -35,6 +36,9 @@ figure {
 }
 body {
   min-width: 320px;
+}
+time {
+  word-spacing: 0.25em;
 }
 h1,
 h2,
@@ -89,22 +93,26 @@ select,
 textarea {
   outline-offset: 3px;
 }
+:focus-visible[data-pointer-return] {
+  outline: none;
+}
 :focus-visible {
   outline: 2px solid var(--accent);
 }
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 select,
 textarea {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  min-height: 38px;
-  background: var(--paper);
-  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  min-height: 40px;
+  background: var(--field-fill);
+  padding: 8px 12px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   transition:
     border-color var(--fast),
+    background-color var(--fast),
     box-shadow var(--fast);
 }
 input::placeholder,
@@ -114,27 +122,100 @@ textarea::placeholder {
 }
 select {
   cursor: pointer;
-  padding-right: 24px;
+  padding-right: 28px;
+}
+/* Retain the native picker while keeping WebKit's bevel off the closed field.
+   Map and filter controls that supply their own arrow don't need another. */
+@media screen and (forced-colors: none) {
+  select:where(:not([multiple], [size], :has(+ svg))) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75L6 6.25l4.5-4.5' fill='none' stroke='%2385858a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--picker-inset, 12px) center;
+    background-size: 11px 8px;
+  }
 }
 textarea {
   resize: vertical;
   min-height: 78px;
 }
 :is(input, select, textarea):disabled {
-  background: var(--tint);
+  background-color: var(--tint);
   color: var(--muted);
 }
 :is(input, select, textarea):focus-visible {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus);
+  background-color: var(--field-active);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  caret-color: var(--accent);
+}
+[aria-invalid="true"]:is(input, select, textarea) {
+  border-color: var(--brand);
 }
 input:is([type="checkbox"], [type="radio"]) {
   height: 16px;
   width: 16px;
-  accent-color: var(--brand);
+  accent-color: var(--accent);
   margin: 0;
   flex-shrink: 0;
+  cursor: pointer;
+}
+/* The mark conveys checked/partial state independently of colour. Keep
+   system checkboxes for forced colours, greater contrast and print. */
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+    background: var(--field-fill);
+    box-shadow: inset 0 0 0 1px var(--choice-edge);
+    border: 0;
+    border-radius: 5px;
+    transition:
+      background-color var(--fast),
+      box-shadow var(--fast);
+  }
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+  input:is([type="checkbox"], [type="radio"]):is(:checked, [type="checkbox"]:indeterminate) {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  input:is([type="checkbox"], [type="radio"])::before {
+    content: "";
+    display: block;
+    width: 12px;
+    height: 12px;
+    background: var(--paper);
+    transform: scale(0);
+    transition: transform var(--fast);
+  }
+  input[type="checkbox"]::before {
+    clip-path: polygon(4% 49%, 16% 37%, 39% 61%, 84% 12%, 97% 24%, 39% 86%);
+  }
+  input[type="checkbox"]:indeterminate::before {
+    clip-path: inset(40% 10% round 2px);
+  }
+  input[type="radio"]::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  input:is([type="checkbox"], [type="radio"]):is(
+      :checked,
+      [type="checkbox"]:indeterminate
+    )::before {
+    transform: scale(1);
+  }
+  input:is([type="checkbox"], [type="radio"]):focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  input:is([type="checkbox"], [type="radio"]):disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
 table {
   border-spacing: 0;
@@ -179,7 +260,7 @@ svg.lucide {
   line-height: 1.4;
   font-weight: 510;
   white-space: nowrap;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid transparent;
   padding: 8px 13px;
   min-height: 36px;
@@ -197,9 +278,8 @@ svg.lucide {
   border-radius: 8px;
 }
 .btn.secondary {
-  background: var(--tint);
-  border-color: var(--line);
-  box-shadow: 0 1px 2px #00000009;
+  background-color: var(--control);
+  box-shadow: var(--lift);
 }
 .btn .lucide {
   display: block;
@@ -219,7 +299,7 @@ a svg.lucide {
 }
 .btn.primary,
 .btn.danger {
-  background: var(--action);
+  background: linear-gradient(155deg, #ffffff0f, transparent 55%), var(--action);
   color: var(--action-text);
   box-shadow:
     inset 0 1px 0 #fff1,
@@ -259,7 +339,9 @@ a svg.lucide {
   min-width: 33px;
 }
 @media (hover: hover) {
-  .btn.secondary:hover:enabled,
+  .btn.secondary:hover:enabled {
+    background-color: color-mix(in srgb, var(--control), var(--ink) 7%);
+  }
   .btn.ghost:hover:enabled {
     background: var(--hover);
     color: var(--ink);
@@ -271,17 +353,6 @@ a svg.lucide {
     background: var(--action-hover);
   }
 }
-.dialog:has(.dialog-surface) {
-  isolation: isolate;
-}
-.dialog-surface {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--surface);
-  border-radius: inherit;
-  pointer-events: none;
-}
 .segments {
   min-inline-size: 0;
   margin: 0;
@@ -289,8 +360,8 @@ a svg.lucide {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border-radius: 9px;
-  background: var(--tint);
+  border-radius: 12px;
+  background: var(--field-fill);
   gap: 2px;
   white-space: nowrap;
 }
@@ -304,7 +375,7 @@ a svg.lucide {
   justify-content: center;
   gap: 5px;
   color: var(--muted);
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 5px 12px;
   font-size: 13px;
   font-weight: 510;
@@ -314,10 +385,8 @@ a svg.lucide {
 }
 .segments button[aria-pressed="true"]:not(:has(.segment-thumb)),
 .segment-thumb {
-  background: var(--raised);
-  box-shadow:
-    0 1px 3px #0001,
-    inset 0 0 0 1px var(--line);
+  background: var(--segment-active, var(--raised));
+  box-shadow: var(--lift);
 }
 .segment-thumb {
   position: absolute;
@@ -334,14 +403,19 @@ a svg.lucide {
     min-height: 34px;
   }
 }
-.dialog-veil {
+.dialog-veil,
+.lookup-veil {
   position: fixed;
-  inset: 0;
+  inset: var(--overlay-top, 0px) 0 auto;
+  height: var(--overlay-height, 100dvh);
+}
+.dialog-veil {
   display: grid;
   place-items: center;
   z-index: 60;
   background: var(--overlay);
-  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
+  backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
   padding: 24px;
   overflow-y: auto;
 }
@@ -350,14 +424,17 @@ a svg.lucide {
   flex-direction: column;
   min-width: 0;
   position: relative;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(var(--overlay-height, 100dvh) - 48px);
   width: min(548px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 15px;
+  --control: var(--sheet-control);
+  --field-fill: var(--sheet-input);
+  --segment-active: color-mix(in srgb, var(--sheet-control), var(--ink) 8%);
+  background: var(--material-shine), var(--sheet);
+  border-radius: 24px;
   box-shadow:
-    0 24px 90px #100b1636,
-    0 3px 9px #100b160d;
+    0 24px 80px #06060d38,
+    0 5px 16px #06060d16;
+  isolation: isolate;
   outline: none;
   overflow: hidden;
 }
@@ -369,14 +446,35 @@ a svg.lucide {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 18px 22px;
+  padding: 22px 24px 8px;
   flex-shrink: 0;
 }
 .dialog-head {
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
 }
-.dialog-head > div {
+.dialog-head .icon-btn {
+  background: var(--control);
+  border-radius: 50%;
+  min-width: 34px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--ink);
+}
+.dialog-head .icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.dialog-head .icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.dialog-head .icon-btn {
+  position: relative;
+}
+.dialog-head > div:first-child {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -389,17 +487,23 @@ a svg.lucide {
   margin-top: 4px;
 }
 .dialog-head h2 {
-  font-size: 17px;
+  font-size: 20px;
+  font-weight: 590;
   letter-spacing: -0.02em;
 }
 .dialog-footer {
   justify-content: flex-end;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  padding-block: 14px;
+  padding-block: 14px 22px;
+}
+.dialog-footer .btn {
+  min-height: 42px;
+  padding-inline: 17px;
+  font-size: 14px;
+  border-radius: 999px;
 }
 .dialog-body {
-  padding: 22px;
+  min-height: 0;
+  padding: 16px 24px 24px;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -461,13 +565,15 @@ a svg.lucide {
     padding: 0;
   }
   .dialog {
-    border-radius: 25px 25px 0 0;
-    max-height: 94dvh;
+    border-radius: 30px 30px 0 0;
+    max-height: calc(
+      var(--overlay-height, 100dvh) - max(18px, env(safe-area-inset-top, 0px) + 10px)
+    );
   }
   .dialog-head,
   .dialog-body,
   .dialog-footer {
-    padding: 16px;
+    padding: 14px clamp(17px, 5vw, 24px);
   }
   .dialog-footer {
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
@@ -499,20 +605,20 @@ a svg.lucide {
   .sheet-grip {
     display: grid;
     place-items: center;
-    height: 24px;
+    height: 25px;
     flex-shrink: 0;
     touch-action: none;
   }
   .sheet-grip::after {
     content: "";
     border-radius: 4px;
-    width: 40px;
-    height: 4px;
-    background: var(--border);
+    width: 36px;
+    height: 5px;
+    background: var(--grip);
   }
   .dialog-head {
-    padding-top: 0;
-    min-height: 50px;
+    padding-block: 2px 4px;
+    min-height: 48px;
   }
   .dialog-body:last-child {
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
@@ -527,4 +633,224 @@ a svg.lucide {
   textarea {
     font-size: max(16px, var(--input-size, 1rem)) !important;
   }
+}
+
+/* A single reflected edge belongs to the outer material. Content, nested
+   buttons and text fields keep opaque fills, with no stacked blur. */
+.floating-tool {
+  position: relative;
+  border: 0;
+  background: var(--material-shine), var(--material);
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(1.32));
+  backdrop-filter: var(--glass-filter, blur(18px) saturate(1.32));
+  box-shadow: var(--material-shadow);
+  --segment-active: var(--material-selection);
+}
+@supports (mask-composite: exclude) {
+  :is(.dialog, .lookup-sheet, .floating-tool)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--material-edge);
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --veil-filter: none;
+    --glass-filter: none;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  /* Forced colours remove inset shadows. Keep a boundary around each whole
+     field and put focus on the row, including its label and unit. */
+  :is(
+    input,
+    select,
+    textarea,
+    .btn:where(:not(.ghost)),
+    .dialog,
+    .lookup-sheet,
+    .segments,
+    .field-list,
+    .lookup-line label
+  ) {
+    outline: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    outline-offset: -1px;
+  }
+  :is(button, a, input, select, textarea):focus-visible,
+  .field-list .field:focus-within,
+  .lookup-line label:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .field-list .field input,
+  .lookup-line label input {
+    outline: none;
+  }
+  .field-list .field + .field::before {
+    border-top: 1px solid var(--muted);
+  }
+  :is([aria-pressed="true"], [aria-current="page"], [role="option"][aria-selected="true"]):not(
+    :focus-visible
+  ) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+.choice-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 14px;
+}
+.choice-cursor {
+  background: var(--sheet-control);
+  border-radius: 15px;
+  pointer-events: none;
+}
+.choice-list [role="option"] {
+  position: relative;
+  cursor: pointer;
+}
+.dialog-body {
+  scroll-padding-block: 16px;
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  [data-slot="scroll-fade"] {
+    mask-image: none !important;
+  }
+}
+
+/* Related short readings share one surface, with a single focus row. */
+.field-list {
+  background: var(--field-fill);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.field-list .field {
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  gap: 12px;
+  padding-inline: 16px;
+  cursor: text;
+  transition: background-color var(--fast);
+}
+.field-list .field + .field:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 16px;
+  height: 1px;
+  background: var(--line);
+}
+.field-list .field > span:first-child {
+  font-size: 14px;
+  font-weight: 480;
+  flex-shrink: 0;
+}
+.field-list .field input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  padding: 0;
+  min-height: 47px;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: textfield;
+  box-shadow: none;
+}
+.field-list input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+.field-list .field:focus-within {
+  background-color: var(--field-active);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.field-list .field:focus-within::before,
+.field-list .field:focus-within + .field::before {
+  opacity: 0;
+}
+.field-list .field:focus-within > span:first-child {
+  color: var(--accent);
+}
+.field-list .field input:focus::placeholder {
+  color: transparent;
+}
+
+/* On short touch displays keep the title and actions reachable without
+   giving the top and bottom bars most of the available height. */
+@media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
+  .dialog-veil {
+    --edge-top: max(6px, env(safe-area-inset-top));
+    --edge-bottom: max(6px, env(safe-area-inset-bottom));
+    align-items: center;
+    padding: var(--edge-top) max(10px, env(safe-area-inset-right)) var(--edge-bottom)
+      max(10px, env(safe-area-inset-left));
+  }
+  .dialog {
+    max-height: calc(var(--overlay-height, 100dvh) - var(--edge-top) - var(--edge-bottom));
+    border-radius: 21px;
+  }
+  .sheet-grip {
+    display: none;
+  }
+  .dialog-head,
+  .dialog-body,
+  .dialog-footer {
+    padding-inline: 18px;
+  }
+  .dialog-head {
+    min-height: 48px;
+    padding-block: 10px 4px;
+  }
+  .dialog-body {
+    padding-block: 6px 10px;
+  }
+  .dialog-head > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 4px 14px;
+    flex-wrap: wrap;
+  }
+  .dialog-head h2 {
+    font-size: 18px;
+  }
+  .dialog-head p {
+    margin-top: 0;
+  }
+  .dialog-footer {
+    padding-block: 6px 10px;
+  }
+  .dialog-footer .btn {
+    min-height: 42px;
+  }
+  .dialog:has(.field-list) {
+    width: min(750px, 100%);
+  }
+}
+
+.dialog-veil[data-keyboard] .dialog-footer {
+  padding-block: 6px;
+}
+.dialog-veil[data-keyboard] .sheet-grip {
+  height: 18px;
+}
+.dialog-veil[data-short] .sheet-grip,
+.dialog-veil[data-short] .dialog-head p {
+  display: none;
+}
+.dialog-veil[data-short] .dialog-head {
+  min-height: 40px;
+  padding-block: 3px;
 }

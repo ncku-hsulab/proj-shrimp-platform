@@ -111,4 +111,50 @@ describe("time-series plot", () => {
     expect(curves(html)[0].match(/[ML]/g)).toHaveLength(500);
     expect(html.match(/<circle/g)?.length).toBeLessThan(10);
   });
+
+  it("keeps a zero on the small readout when the newest sample has no value", () => {
+    const html = render(
+      [
+        point("2026-12-01", 12.5),
+        point("2026-12-02T18:01:00Z", 0),
+        point("2026-12-03T12:00:00+08:00", null),
+      ],
+      { readout: true },
+    );
+    expect(html).toContain("<strong>0</strong><span>g</span>");
+    expect(html).toContain("12/03 02:01");
+    expect(html).toContain('value="2"');
+    expect(html).toContain('max="3"');
+    expect(html).not.toContain("trend-legend");
+    expect(html).toContain("linearGradient");
+  });
+
+  it("preserves the series legend and different sample times for mixed ponds", () => {
+    const html = render([], {
+      readout: true,
+      series: [
+        { name: "公蝦", points: [point("2026-12-01", 3.5)] },
+        { name: "母蝦", points: [point("2026-12-02", 7.6)] },
+      ],
+    });
+    expect(html).toContain("trend-legend");
+    expect(html).not.toContain("trend-value");
+    expect(html).not.toContain("linearGradient");
+    expect(html).toContain("公蝦 無紀錄，母蝦 7.6 g");
+  });
+
+  it("shows seconds for neighbouring readings in the same minute and retains simultaneous notes", () => {
+    const html = render(
+      [
+        point("2026-12-01T08:07:10", 2),
+        { ...point("2026-12-01T08:07:48", 3), note: "首次" },
+        { ...point("2026-12-01T08:07:48", 5), note: "複測" },
+      ],
+      { readout: true },
+    );
+    expect(html).toContain("<strong>5</strong>");
+    expect(html).toContain("12/01 08:07:48");
+    expect(html).toContain("3.0 g 首次，安南 5.0 g 複測");
+    expect(html).toContain('class="trend-footnote">複測');
+  });
 });

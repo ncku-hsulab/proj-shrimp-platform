@@ -6,6 +6,7 @@ import { Pin, PinOff } from "lucide-react";
 import { Button } from "@ui";
 import type { EventFilter } from "@/api/client";
 import type { Batch, Event } from "@/api/types";
+import { useCompact } from "@/hooks/useCompact";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { kinds, sites } from "@/lib/farm";
@@ -48,12 +49,15 @@ export function LogResults({
   const [offset, setOffset] = useWorkspaceState("logScroll", 0);
   const [state, setState] = useWorkspaceState<LedgerState>("logSelection", { filter, ids: empty });
   const [focused, setFocused] = useState<string>();
+  const compact = useCompact();
+  const [editing, edit] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const events = useMemo(() => new Map(rows.map((e) => [e.id, e])), [rows]);
   // The filter object is owned by the signed-in workspace. Returning to this
   // same query restores its selection, while a new search always starts clean.
   const current = state.filter === filter && !changing ? state : undefined;
   const ids = current?.ids ?? empty;
+  const selecting = compact && (editing || ids.size > 0);
   const selected = useMemo(() => selectedEvents(rows, ids), [rows, ids]);
   const pinned = current?.pinned && previewOpen ? events.get(current.pinned) : undefined;
   const choose = useCallback(
@@ -121,7 +125,11 @@ export function LogResults({
   const all = selected.length > 0 && selected.length === events.size;
   return (
     <div className="log-results" data-preview={previewOpen} aria-busy={changing}>
-      <div className="log-list" data-selected={selected.length > 0}>
+      <div
+        className="log-list"
+        data-selected={selected.length > 0}
+        data-selecting={selecting || undefined}
+      >
         <div className="log-header">
           <label className="log-check" title={"選取已載入的 " + rows.length + " 筆"}>
             <input
@@ -142,6 +150,19 @@ export function LogResults({
             <span className="log-actor">登記人</span>
             <span>發生時間 ↓</span>
           </div>
+          {compact && (
+            <button
+              className="log-select-toggle"
+              type="button"
+              disabled={changing || exporting}
+              onClick={() => {
+                if (selecting) selectLoaded(false);
+                edit(!selecting);
+              }}
+            >
+              {selecting ? "取消" : "選取"}
+            </button>
+          )}
         </div>
         <div
           className="log-window"
@@ -162,6 +183,7 @@ export function LogResults({
                   search={search}
                   checked={ids.has(event.id)}
                   disabled={changing}
+                  selecting={selecting}
                   active={previewOpen && preview?.id === event.id}
                   pinned={pinned?.id === event.id}
                   choose={choose}
@@ -186,7 +208,10 @@ export function LogResults({
         <SelectionBar
           count={selected.length}
           busy={exporting || changing}
-          clear={() => selectLoaded(false)}
+          clear={() => {
+            selectLoaded(false);
+            edit(false);
+          }}
           download={() => download(selected)}
         />
       </div>
@@ -212,6 +237,7 @@ type EntryProps = {
   size: number;
   search: string;
   checked: boolean;
+  selecting: boolean;
   disabled: boolean;
   active: boolean;
   pinned: boolean;
@@ -228,6 +254,7 @@ const LogEntry = memo(function LogEntry({
   size,
   search,
   checked,
+  selecting,
   active,
   pinned,
   disabled,
@@ -265,7 +292,8 @@ const LogEntry = memo(function LogEntry({
         className={"log-cols log-row" + (e.replacedBy ? " corrected" : "")}
         type="button"
         disabled={disabled}
-        onClick={() => inspect(e)}
+        aria-pressed={selecting ? checked : undefined}
+        onClick={() => (selecting ? choose(e.id, !checked) : inspect(e))}
       >
         <span className="log-kind">
           <EntryIcon kind={e.kind} />

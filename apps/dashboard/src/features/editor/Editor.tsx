@@ -89,7 +89,7 @@ export default function Editor({ request, close }: Props) {
                 作業
               </Button>
             )}
-            <Button onClick={() => setOpen(false)} disabled={pending}>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               取消
             </Button>
             <Button form={id} type="submit" variant="primary" loading={pending}>

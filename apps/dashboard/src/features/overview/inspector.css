@@ -1,457 +1,336 @@
+.field-detail {
+  --panel-space: clamp(18px, 1.65vw, 28px);
+}
+.find-pond {
+  display: flex;
+  align-items: center;
+  padding: 22px calc(var(--panel-space) - 6px) 8px var(--panel-space);
+  gap: 6px;
+  background: var(--paper);
+}
 .pond-panel {
   min-width: 0;
-  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+.field-detail .pond-panel {
+  min-height: calc(100% - 71px);
+  padding-inline: var(--panel-space);
+}
 .pond-panel h3 {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
-  font-weight: 490;
-}
-.pond-summary,
-.pond-insights {
-  animation: inspect-in 0.25s ease-out both;
-}
-@keyframes inspect-in {
-  from {
-    translate: 0 3px;
-    opacity: 0.6;
-  }
-}
-.pond-summary {
-  padding-block: 22px 16px;
-}
-.inspector-location,
-.inspector-location .chip {
-  font-size: 12px;
-}
-.inspector-location {
-  color: var(--muted);
-}
-.inspector-location .chip {
-  padding: 0;
-  background: none;
-  display: flex;
-  gap: 7px;
-  font-weight: 440;
-}
-.inspector-location .chip:before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: currentColor;
+  font-weight: 520;
 }
 .inspector-id {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-block: 5px 6px;
+  justify-content: space-between;
+  padding-block: 21px 8px;
 }
 .inspector-id h2 {
-  font-size: clamp(30px, 2.26vw, 38px);
-  font-weight: 420;
+  font-size: clamp(30px, 2.4vw, 40px);
+  font-weight: 510;
   letter-spacing: -0.045em;
+  line-height: 1.2;
 }
-.inspector-id > span {
-  font-size: 12px;
+.inspector-id span {
+  display: block;
+  margin-top: 6px;
   color: var(--muted);
-  margin-left: auto;
-  white-space: nowrap;
+  font-size: 13px;
+}
+.inspector-id .pond-label {
+  border-radius: 50%;
+  background: var(--field-fill);
 }
 .watch-pond,
+.detail-toggle,
+.detail-toggle > span,
 .occupants button,
+.water-foot,
+.water-foot button,
 .brief-feed,
-.trend-value,
-.sample-source,
-.adg,
-.panel-actions {
+.expand-chart,
+.all-activity {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 .watch-pond {
-  gap: 6px;
-  font-size: 12px;
   color: var(--amber);
-  min-height: 29px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.detail-toggle,
+.brief-feed {
+  width: 100%;
+  min-height: 49px;
+  text-align: left;
+}
+.detail-toggle {
+  font-weight: 510;
+}
+.detail-toggle > span + span,
+.brief-feed > span {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.detail-toggle > span:has(.chip) {
+  color: var(--ink);
+  font-size: 14px;
+  gap: 12px;
+}
+.detail-toggle .chip {
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  gap: 6px;
+}
+.detail-toggle .chip::before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.detail-toggle > svg {
+  color: var(--muted);
+  transition: rotate 180ms;
+}
+.detail-toggle[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.detail-toggle:hover svg,
+.detail-toggle:hover > span,
+.occupants button:hover {
+  color: var(--ink);
+}
+.detail-content {
+  padding: 0 2px 10px;
+}
+.detail-content button {
+  outline-offset: -2px;
 }
 .occupants button {
-  width: 100%;
+  min-height: 39px;
   justify-content: space-between;
-  gap: 9px;
+  width: 100%;
+  font-size: 13px;
   text-align: left;
-  font-size: 12px;
-  min-height: 26px;
 }
 .occupants button span:first-child {
-  min-width: 0;
   overflow-wrap: anywhere;
   color: var(--muted);
-}
-.occupants button span + span {
-  white-space: nowrap;
 }
 .occupants button:hover span:first-child {
   color: var(--ink);
 }
-.occupants button svg {
-  margin-inline-start: 4px;
-}
-.occupants .fine {
-  font-size: 12px;
-}
-.shortcuts {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  gap: 2px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 2px;
-}
-.shortcuts button {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 34px;
+.occupants button span + span {
   white-space: nowrap;
-  font-size: 12px;
-  color: var(--ink);
-  border-radius: 6px;
-}
-.shortcuts button span {
-  color: var(--muted);
-  display: grid;
-  place-items: center;
-}
-.shortcuts button:hover {
-  background: var(--hover);
-}
-.shortcuts button:focus-visible span,
-.shortcuts button:hover span {
-  color: var(--ink);
-}
-.field-detail .shortcuts button {
-  flex-direction: column;
-  gap: 5px;
-  min-height: 54px;
-}
-.pond-insights > section,
-.recent-pond {
-  border-top: 1px solid var(--line);
-  padding-block: 18px;
-}
-.pond-insights .water-snapshot {
-  margin-top: 18px;
-}
-.water-snapshot time,
-.last-color,
-.brief-feed p,
-.sample-source {
-  font-size: 11px;
-  color: var(--muted);
-}
-.readings {
-  display: grid;
-  grid-template-columns: 1fr 0.94fr 0.84fr;
-  gap: 8px;
-  margin-top: 14px;
-}
-.readings small,
-.readings span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.readings div {
-  display: flex;
-  flex-direction: column;
-  max-width: 100%;
-  min-width: 0;
-}
-.readings strong,
-.brief-feed strong {
-  font-weight: 400;
-  letter-spacing: -0.045em;
-  font-size: clamp(21px, 1.63vw, 31px);
-}
-.readings strong.range {
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-.readings small {
-  font-size: 10px;
-  line-height: 1.5;
-}
-.last-color {
-  margin-top: 7px;
 }
 .mini-plot {
-  min-height: 198px;
+  margin-block: 12px 19px;
+  min-height: 218px;
 }
-.mini-plot .segments {
-  gap: 2px;
+.measure-select {
+  gap: 8px;
+}
+.measure-select .segments {
+  background: transparent;
   padding: 0;
-  background: none;
-  margin-left: -8px;
+  gap: 4px;
+  margin-left: -9px;
 }
-.mini-plot .segments button {
-  min-height: 27px;
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 450;
-  border-radius: 6px;
+.measure-select .segments button {
+  height: 36px;
+  padding: 4px 10px;
+  border-radius: 13px;
+  font-size: 14px;
 }
-.mini-plot .segments button[aria-pressed="true"] {
-  background: var(--tint);
+.measure-select .segment-thumb {
+  box-shadow: none;
+  background: var(--control);
 }
-.expand-chart {
-  width: 28px;
-  height: 28px;
+.expand-chart,
+.all-activity {
+  gap: 4px;
+  min-height: 38px;
   color: var(--muted);
-  border-radius: 7px;
+  font-size: 13px;
 }
-.expand-chart:hover {
+.expand-chart:hover,
+.all-activity:hover,
+.water-foot button:hover {
   color: var(--ink);
-  background: var(--tint);
-}
-.trend-value {
-  gap: 5px;
-  color: var(--muted);
-  margin-top: 9px;
-  font-size: 11px;
-  align-items: baseline;
-}
-.trend-value strong {
-  font-size: 27px;
-  font-weight: 380;
-  letter-spacing: -0.04em;
-  color: var(--ink);
-}
-.trend-value time {
-  margin-left: auto;
 }
 .preview-samples {
-  position: relative;
-  margin-block: 10px 8px;
+  margin-top: 12px;
 }
-.sample-bars {
+.measure-context {
   display: flex;
-  align-items: stretch;
   justify-content: space-between;
-  height: 54px;
-  gap: 3px;
-}
-.sample-bars i {
-  display: grid;
-  place-items: center;
-  flex: 1;
-  height: 100%;
-  max-width: 24px;
-}
-.sample-bars span {
-  width: min(5px, 80%);
-  height: 100%;
-  background: color-mix(in srgb, var(--ink) 41%, transparent);
-  transform-origin: bottom;
-  border-radius: 1px;
-  transition: background 0.16s;
-}
-.sample-bars i[data-current] span {
-  background: var(--ink);
-}
-.sample-bars i[data-null] {
-  border-bottom: 1px dotted var(--muted);
-}
-.preview-samples input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: crosshair;
-}
-.preview-samples:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.sample-source,
-.adg,
-.brief-feed {
-  justify-content: space-between;
-}
-.sample-source {
-  gap: 9px;
-}
-.sample-source span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.sample-source span + span {
-  white-space: nowrap;
-}
-.adg {
-  margin-top: 14px;
+  gap: 10px;
+  color: var(--muted);
   font-size: 12px;
+  margin-top: 9px;
 }
-.adg b {
-  font-weight: 460;
+.measure-context span:first-child {
+  overflow-wrap: anywhere;
+}
+.measure-context span + span {
+  white-space: nowrap;
 }
 .no-samples {
   display: grid;
-  min-height: 118px;
-  justify-items: center;
-  align-items: center;
-  font-size: 12px;
+  place-items: center;
+  height: 155px;
   color: var(--muted);
 }
-.mini-plot .trend {
+.water-snapshot {
+  padding-block: 18px 12px;
+}
+.water-snapshot time,
+.water-foot {
+  color: var(--muted);
+  font-size: 12px;
+}
+.readings {
   margin-top: 14px;
-}
-.brief-feed p {
-  margin-top: 4px;
-}
-.brief-feed strong {
-  font-size: 19px;
-}
-.idle-pond {
-  padding-block: 15px;
-  color: var(--muted);
-}
-.panel-actions {
-  gap: 6px;
-}
-.panel-actions .btn {
-  flex: 1;
-  font-size: 12px;
-  font-weight: 470;
-  padding: 6px;
-}
-.panel-actions .btn.ghost {
-  color: var(--ink);
-  border: 1px solid var(--border);
-}
-.recent-pond {
-  margin-top: 18px;
-}
-.recent-pond .split button {
-  color: var(--muted);
-  font-size: 12px;
-}
-.recent-pond .event-line {
-  font-size: 12px;
-}
-.recent-pond .event-line .chip {
-  background: var(--surface);
-  font-size: 11px;
-  font-weight: 420;
-}
-.recent-pond .event-line time {
-  font-size: 11px;
-}
-@media (max-width: 960px) {
-  .pond-panel {
-    padding: 0;
-  }
-  .pond-summary {
-    padding: 8px 0 15px;
-  }
-  .pond-panel .shortcuts button {
-    min-height: 41px;
-  }
-  .pond-peek > .shortcuts {
-    margin-top: 8px;
-  }
-  .pond-peek > .shortcuts button {
-    min-height: 36px;
-  }
-  .shortcuts button svg {
-    width: 15px;
-    height: 15px;
-  }
-}
-@media (max-width: 365px) {
-  .shortcuts button {
-    gap: 3px;
-    font-size: 11px;
-  }
-  .shortcuts button svg {
-    width: 13px;
-    height: 13px;
-  }
-}
-.find-pond {
-  position: sticky;
-  top: 0;
-  z-index: 3;
   display: flex;
-  gap: 7px;
-  align-items: center;
-  padding: 16px 12px 12px 19px;
-  background: var(--paper);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
 }
-.field-detail .pond-summary {
-  padding-block: 7px 14px;
-}
-.field-detail .pond-insights .water-snapshot {
-  margin-top: 0;
-}
-.field-detail .pond-panel {
-  min-height: calc(100% - 65px);
+.readings > div {
   display: flex;
   flex-direction: column;
-  padding-bottom: 0;
+  font-size: 12px;
+  color: var(--muted);
 }
-.field-detail .panel-actions {
-  margin-bottom: 14px;
+.readings > div:last-child {
+  text-align: right;
 }
-.field-detail .recent-pond {
-  margin-top: 0;
+.readings strong {
+  font-size: 23px;
+  font-weight: 485;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.readings strong.range {
+  font-size: 17px;
+  line-height: 1.95;
+}
+.readings span small {
+  font-size: 11px;
+}
+.readings > div > small {
+  font-size: 11px;
 }
 .water-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 8px;
-  gap: 6px;
-}
-.water-foot .last-color {
-  margin: 0;
+  margin-top: 6px;
+  min-height: 28px;
 }
 .water-foot button {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 5px;
+  font-size: 13px;
   color: var(--brand);
-  font-weight: 550;
-  min-height: 27px;
+  min-height: 35px;
+}
+.brief-feed strong {
+  font-size: 16px;
+  font-weight: 510;
+  margin-left: 4px;
 }
 .field-commands {
   position: sticky;
   bottom: 0;
-  margin-top: auto;
+  background: linear-gradient(transparent, var(--paper) 15px);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 14px 17px;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
+  gap: 9px;
+  margin-top: auto;
+  padding: 22px 0 max(19px, env(safe-area-inset-bottom));
   z-index: 2;
 }
-.field-commands .btn {
+.field-commands .btn,
+.dialog-footer:has(.entry-action) .btn {
   flex: 1;
+  font-size: 14px;
+  min-height: 44px;
   padding-inline: 6px;
+  border-radius: 16px;
+}
+.idle-pond {
+  padding-block: 26px;
+}
+.idle-pond p {
+  line-height: 1.72;
+  color: var(--muted);
+}
+.idle-pond .inline-link {
   min-height: 40px;
 }
-.field-commands .btn svg {
-  stroke-width: 1.9;
+.dialog:has(.pond-panel) .dialog-body {
+  padding-block: 4px 9px;
+}
+.dialog:has(.pond-panel) .dialog-body:last-child {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.dialog .pond-panel {
+  font-size: 15px;
+}
+.dialog .water-snapshot {
+  padding-block: 0;
+}
+.dialog .readings {
+  margin-top: 0;
+}
+.dialog .detail-toggle,
+.dialog .brief-feed {
+  min-height: 46px;
+}
+.dialog .mini-plot {
+  margin-block: 10px 12px;
+}
+.dialog .measure-select .segments button {
+  min-height: 39px;
+}
+.dialog .measure-select .segments {
+  margin-left: 0;
+}
+.dialog:has(.pond-panel) .dialog-footer {
+  padding-top: 4px;
+}
+.dialog:has(.pond-panel) .dialog-head h2 {
+  font-size: 23px;
+}
+@media (max-width: 355px) {
+  .measure-select .segments button {
+    padding-inline: 8px;
+  }
+  .measure-context {
+    font-size: 11px;
+  }
+}
+@media (min-width: 961px) and (max-height: 800px) {
+  .inspector-id {
+    padding-block: 9px 2px;
+  }
+  .water-snapshot {
+    padding-block: 8px 4px;
+  }
+  .mini-plot {
+    margin-block: 6px;
+  }
+  .find-pond {
+    padding-top: 14px;
+  }
 }

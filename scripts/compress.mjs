@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../apps/dashboard/dist/client/", import.meta
 const notices = join(root, "third-party-notices.txt");
 let licenses = readFileSync(notices, "utf8");
 for (const [label, file] of [
-  ["Animate UI · Auto Height", "packages/ui/src/Animate-UI-LICENSE.md"],
+  ["Animate UI · Highlight, Scroll Fade & Auto Height", "packages/ui/src/Animate-UI-LICENSE.md"],
   ["Noto Sans TC · UI subset", "packages/ui/src/type/OFL.txt"],
   ["Manrope", "node_modules/@fontsource-variable/manrope/LICENSE"],
   ["ZXing WASM", "node_modules/zxing-wasm/LICENSE"],

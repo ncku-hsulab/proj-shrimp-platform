@@ -130,10 +130,10 @@
   grid-template-columns: 29px minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 7px 9px;
-  border: 1px solid color-mix(in srgb, var(--muted) 20%, var(--line));
+  border: 1px solid transparent;
   border-radius: 12px;
   text-align: left;
-  background: var(--surface);
+  background: var(--field-fill);
   transition:
     transform var(--fast),
     border-color var(--fast),

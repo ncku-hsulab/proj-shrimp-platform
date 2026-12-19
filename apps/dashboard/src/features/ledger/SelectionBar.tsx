@@ -16,7 +16,7 @@ export function SelectionBar({ count, busy, download, clear }: Props) {
       <AnimatePresence>
         {count > 0 && (
           <motion.fieldset
-            className="log-selection"
+            className="log-selection floating-tool"
             aria-label="所選作業"
             initial={{ opacity: 0, y: reduce ? 0 : 8 }}
             animate={{ opacity: 1, y: 0 }}

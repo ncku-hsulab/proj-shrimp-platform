@@ -5,11 +5,19 @@
 ## 操作規則
 
 - 場圖保持可見。桌機左邊是可收合的池況，右邊是場圖。手機先看到所選池、尾數與水質，點池切換，再點一次或拉起池況看詳細資料。登記跟著所選池，紙單則保留獨立入口。橫拿手機時將池況移到場圖旁，回到即時和場別選擇放在頂部。切頁與旋轉依場圖相對座標還原位置。
-- 手機固定四個常用入口與「更多」。唯讀帳號把沒有權限的紙單入口換成報表。桌機的窄導覽可展開，鍵盤焦點和滑鼠停留都能看見名稱。操作離開現場頁後，記錄和交班使用自己的篩選條件與選取。
-- 點「搜尋」能直接看到最近查過與待追蹤的池位。輸入後精確池號優先，方向鍵和 Enter 直接選擇。手機清單可在場內篩選與更換讀數，使用整列觸控。滑鼠則有多欄排序。
-- 以發生時間為主線。場圖下方直接滑動，放開才讀取快照。回看按 7、30 或 180 天選擇尺度，需精確比對可直接選日期與秒。歷史畫面不開放登記。池期、作業、眼標和批次各保留原始時間與來源。池況優先顯示有量測的均重、水溫或溶氧，手動挑選後，在該池期繼續採用指定的項目。
-- 選取操作才顯示所需工具。作業紀錄能跨虛擬清單頁勾選並匯出，電腦可在旁邊直接讀原始值。回掃則保留原紙對照，手機只固定當前列。
+- 手機只在場圖和回看保留頂部工具列，其他畫面從當前任務開始。固定四個常用入口與「更多」。唯讀帳號把沒有權限的紙單入口換成報表。桌機的窄導覽可展開，鍵盤焦點和滑鼠停留都能看見名稱。操作離開現場頁後，記錄和交班使用自己的篩選條件與選取。
+- 點放大鏡能直接看到最近查過與待追蹤的池位。輸入後精確池號優先，方向鍵和 Enter 直接選擇。手機清單可在場內篩選與更換讀數，使用整列觸控。滑鼠則有多欄排序。
+- 以發生時間為主線。場圖下方直接滑動，放開才讀取快照。切到回看的同時開始查詢。第一次等待時保留地圖和池位，隱去即時尾數與水質，歷史讀數就緒才顯示。回看按 7、30 或 180 天選擇尺度，需精確比對可直接選日期與秒。歷史畫面不開放登記。池期、作業、眼標和批次各保留原始時間與來源。池況優先顯示有量測的均重、水溫或溶氧，手動挑選後，在該池期繼續採用指定的項目。
+- 選取操作才顯示所需工具。作業紀錄在手機按「選取」才出現勾選欄，整列都能選。桌機保留勾選欄和側邊預覽。切頁保留選取，改查詢就清除。回掃則保留原紙對照，手機只固定當前列。
 - 大量清單不逐項等待動畫。動效用於切換位置、揭示關係和確認操作。減少動態時保留選取、鍵盤焦點與進度回饋。
+
+## 表面、焦點與讀圖
+
+- 全站使用同一組材質。底層保留畫布。輸入框、次要動作和已選項以實色分層。水質的常用數字共用一個區塊，欄位聚焦時只標示該列。表格、待核欄位和鍵盤焦點保留必要的線條。
+- 依照 [Apple 的材質指引](https://developer.apple.com/design/human-interface-guidelines/materials) 分開處理內容和控制項。場圖工具、池位標籤和多選工具列使用 `.floating-tool`，只在外緣以遮罩做方向性反光。底板文字與量測值使用不透明底色，遮罩後方的場圖降亮度、降彩度並模糊。系統要求降低透明度或提高對比時會關閉模糊和反光。瀏覽器不支援背景模糊時使用實色。
+- 搜尋結果由搜尋框持有焦點。鍵盤操作會讓選中列捲入可見區。關閉底板後將焦點還給原控制項，觸控關閉時消除瀏覽器從文字欄位帶回的焦點圈。見 [焦點管理](../packages/ui/src/useDialogFocus.ts) 和 [互動測試](../tests/surfaces.spec.ts)。
+- 手機池況把批次、水質明細和最近作業收進可展開的列，常用動作固定在底部。橫向畫面把圖和摘要並排。短欄位群組可用 `.field-list`，相鄰列以內縮細線分隔。虛擬鍵盤縮小或平移可見範圍時，只有浮層跟著調整，保持焦點欄和儲存鍵可見。使用系統強制色彩時，焦點提示會包含整列與單位。
+- [趨勢圖](../packages/ui/src/Trend.tsx) 的橫軸依台北時間換算實際間距，縱軸刻度依觀測範圍決定。單序列的池況摘要以最近有效值和對應時間起始。缺測處斷線，實測 0 保留。移動手指或按方向鍵逐筆查看，同分鐘內的相鄰讀值會顯示秒數。混養池依批次和性別分線，保留獨立標籤。
 
 ## 視覺與字體
 
@@ -37,20 +45,22 @@ pnpm test:e2e tests/alignment.spec.ts tests/native.spec.ts
 
 - [池位座標](../apps/dashboard/src/features/map/geometry.ts)、[場內結構](../apps/dashboard/src/features/map/survey.ts)和[投影](../apps/dashboard/src/features/map/projection.ts)共用基準。編號與區域標示都跟隨現場位置。
 - [模型](../apps/dashboard/src/features/map/scene/model.ts)重用相同幾何。水體以[水面材質](../apps/dashboard/src/features/map/scene/water.ts)取不同方向的波面斜率與反射，空池保留乾燥內襯。使用低反差明暗和實線標記。閒置時不跑每幀重繪。
-- 兩指在地圖內以觸點中間縮放，單指使用原生捲動。放開才調整繪圖緩衝區。每次登入保留至多一個[立體場景](../apps/dashboard/src/features/map/SceneSession.tsx)，回到同場時更新狀態，換場、登出或移離場圖 60 秒會釋放。紙單與報表單獨進站不必載入 Three.js。
+- 兩指在地圖內以觸點中間縮放，單指使用原生捲動。放開才調整繪圖緩衝區。每次登入保留至多一個[立體場景](../apps/dashboard/src/features/map/SceneSession.tsx)，回到同場時更新狀態，換場、登出或移離場圖 60 秒會釋放。紙單與報表單獨進站不必載入 Three.js。[建置設定](../apps/dashboard/vite.config.ts)將 Three.js 核心與 WebGL 模組各自分檔，調整模型與水面材質後仍可沿用引擎的快取。
 
 ## 哪些動效值得留
 
-五段操作參考中，值得延用的是選取後才浮現操作、清單和詳細資料相互對應、選中節點後突出路徑，以及時間滑動與地圖同步。分色參考則用來決定哪一塊持續顯示環境、哪一塊讓人讀寫和核對。介面沒有引用參考影片或截圖作為圖層。
+五段操作參考中，值得沿用的是選取後才浮現操作、清單和詳細資料相互對應、選中節點後突出路徑，以及時間滑動與地圖同步。介面沒有引用參考影片或截圖作為圖層。
 
 | 參考                                                                                                   | 採用位置和取捨                                                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Animate UI 的 Auto Height](https://animate-ui.com/r/v1/primitives-effects-auto-height.json)           | 實際改寫成共用 [AutoHeight](../packages/ui/src/AutoHeight.tsx)。以內層真實高度和像素密度驅動報表篩選、搜尋等展開動畫。保留[原作者聲明](../packages/ui/src/Animate-UI-LICENSE.md)。 |
-| [Motion Primitives 的 Morphing Dialog](https://motion-primitives.com/docs/morphing-dialog)             | 參考同一物件延伸成對話框的連續感。搜尋、登記和選取底板使用 Motion 共用位置轉場，焦點、Escape、忙碌時的關閉限制留給共用對話框。                                                     |
-| [React Bits 的 Animated List](https://reactbits.dev/components/animated-list)                          | 參考清單進場、鍵盤定位和追隨選取。搜尋只讓前幾筆依序進場，長紀錄使用 TanStack Virtual。                                                                                            |
+| [Animate UI 的 Highlight](https://animate-ui.com/docs/primitives/animate-ui/highlight)                 | [ChoiceList](../packages/ui/src/ChoiceList.tsx) 直接使用 Highlight 與 HighlightItem，鍵盤和滑鼠共用同一個選取背景。                                                                |
+| [Animate UI 的 Scroll Fade](https://animate-ui.com/docs/primitives/animate-ui/scroll-fade)             | 搜尋清單與[對話框](../packages/ui/src/Dialog.tsx)直接使用 ScrollFade。捲動邊緣只淡出短距離，數值維持原尺寸與清晰度。                                                               |
+| [Motion Primitives 的 Morphing Dialog](https://motion-primitives.com/docs/morphing-dialog)             | 只在頁籤和選取項目共用位置動畫。搜尋按鈕保持原位，搜尋面板輕移淡入，登記底板從底部進場。                                                                                           |
+| [React Bits 的 Animated List](https://reactbits.dev/components/animated-list)                          | 參考鍵盤定位和追隨選取。每次輸入都即時顯示可選結果，長紀錄使用 TanStack Virtual。                                                                                                  |
 | [Cult UI 的 Toolbar Expandable](https://www.cult-ui.com/docs/components/toolbar-expandable)            | 篩選只在需要時展開。已選取的作業才出現批次處理工具，離開可恢復。                                                                                                                   |
 | [Aceternity 的 Stateful Button](https://ui.aceternity.com/components/stateful-button)                  | 參考非同步回饋。按鈕保留原寬，送出中鎖定，伺服器確認後才顯示結果。                                                                                                                 |
 | [Animate UI 的 Bottom Navigation](https://animate-ui.com/docs/primitives/animate-ui/bottom-navigation) | 使用一個移動的選取底板，保留真實連結、手勢與焦點。                                                                                                                                 |
 | [Libraries.dev](https://libraries.dev/)                                                                | 作為互動元件索引。場圖和數字需要穩定輪廓，省略游標光暈、模糊變形與全頁特效。                                                                                                       |
 
-實作由 React、Radix 與 [Motion](https://motion.dev/docs/react-accessibility) 統一負責。共用元件在 [packages/ui](../packages/ui/src)，其餘參考採互動原則。正式建置的 `/third-party-notices.txt` 收錄套件、字型與改寫元件聲明。
+[共用元件](../packages/ui/src)由 React、Radix、Animate UI 與 [Motion](https://motion.dev/docs/react-accessibility) 組成。正式建置的 `/third-party-notices.txt` 收錄套件、字型與改寫元件聲明。

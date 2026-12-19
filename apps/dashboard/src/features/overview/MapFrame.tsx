@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Minus, Plus, Scan, LocateFixed, Focus, ChevronDown } from "lucide-react";
+import { Minus, Plus, Scan, LocateFixed, ChevronDown } from "lucide-react";
 import { balance, fmt, statusNames } from "@/lib/farm";
 import { Button } from "@ui";
 import type { Pond } from "@/api/types";
@@ -38,7 +38,10 @@ export function MapFrame({
   request?: number;
 }) {
   const { site, selected: current } = useApp();
-  const selected = ponds.find((p) => p.code === current.code) ?? current;
+  // The live selection gives us the location while a snapshot is loading,
+  // but only the displayed dataset may supply a status or a count.
+  const marker = ponds.find((p) => p.code === current.code);
+  const selected = marker ?? current;
   const frame = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function MapFrame({
   const initialViewRef = useWorkspaceRef("initialArea-" + scope, false);
   const [preview, showPreview] = useState("");
   const hovered = preview ? ponds.find((p) => p.code === preview) : undefined;
-  const tagged = hovered ?? selected;
+  const tagged = hovered ?? marker;
   const [focus, setFocus] = useState(0);
   const centered = useRef(false);
   const targetZoom = useRef(0);
@@ -188,7 +191,7 @@ export function MapFrame({
     previousRef,
     initialViewRef,
     preview,
-    tagged.version,
+    tagged?.version,
     setZoom,
     request,
     setZone,
@@ -201,77 +204,29 @@ export function MapFrame({
     setFocus((n) => n + 1);
   }
   return (
-    <div className="plan-wrap">
+    <div className="plan-wrap" inert={history && !ponds.length}>
       <div className="plan-controls">
         {children}
-        <label className="zone-locator">
-          <Focus size={16} />
-          <span>{customZoom ? Math.round(zoom * 100) + "%" : zone || "全場"}</span>
-          <ChevronDown size={14} />
-          <select
-            value={zone}
-            aria-label="定位區域"
-            onChange={(e) => (e.target.value === "__fit" ? change(1) : moveTo(e.target.value))}
-          >
-            {customZoom && (
-              <option hidden disabled value="">
-                {Math.round(zoom * 100)}%
-              </option>
-            )}
-            <option value={customZoom ? "__fit" : ""}>全場</option>
-            {areas.map((area) => (
-              <option key={area}>{area}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div
-        className="plan-scroll"
-        ref={frame}
-        data-zoomed={zoom > 1 || undefined}
-        onPointerOver={(e) => {
-          if (!relief || e.pointerType !== "mouse" || e.buttons || !(e.target instanceof Element))
-            return;
-          showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
-        }}
-        onPointerLeave={() => showPreview("")}
-        onPointerDown={() => showPreview("")}
-        onFocusCapture={(e) => {
-          if (e.target instanceof Element)
-            showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
-        }}
-        onBlurCapture={() => showPreview("")}
-      >
-        <div
-          className="plan-stage"
-          style={
-            {
-              "--plan-ratio": relief ? sceneSize.width / sceneSize.height : 1800 / 1268,
-              "--plan-zoom": zoom,
-            } as CSSProperties
-          }
-        >
-          <div ref={surface} className="plan-size">
-            <SitePlan
-              site={site}
-              ponds={ponds}
-              selected={selected.code}
-              onSelect={pick}
-              relief={relief}
-            />
-            <span hidden={!relief} className="map-beacon" aria-hidden="true" ref={label}>
-              <span key={tagged.code}>
-                <b>{tagged.code}</b>
-                <small>
-                  {tagged.cycleId ? fmt(balance(tagged)) + " 尾" : statusNames[tagged.status]}
-                </small>
-              </span>
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="plan-footer">
-        <fieldset className="map-tools" aria-label="地圖工具">
+        <fieldset className="map-tools floating-tool" aria-label="地圖工具">
+          <label className="zone-locator">
+            <span>{customZoom ? Math.round(zoom * 100) + "%" : zone || "全場"}</span>
+            <ChevronDown size={14} />
+            <select
+              value={zone}
+              aria-label="定位區域"
+              onChange={(e) => (e.target.value === "__fit" ? change(1) : moveTo(e.target.value))}
+            >
+              {customZoom && (
+                <option hidden disabled value="">
+                  {Math.round(zoom * 100)}%
+                </option>
+              )}
+              <option value={customZoom ? "__fit" : ""}>全場</option>
+              {areas.map((area) => (
+                <option key={area}>{area}</option>
+              ))}
+            </select>
+          </label>
           <Button
             variant="ghost"
             size="sm"
@@ -315,6 +270,58 @@ export function MapFrame({
             <Scan size={17} />
           </Button>
         </fieldset>
+      </div>
+      <div
+        className="plan-scroll"
+        ref={frame}
+        data-zoomed={zoom > 1 || undefined}
+        onPointerOver={(e) => {
+          if (!relief || e.pointerType !== "mouse" || e.buttons || !(e.target instanceof Element))
+            return;
+          showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
+        }}
+        onPointerLeave={() => showPreview("")}
+        onPointerDown={() => showPreview("")}
+        onFocusCapture={(e) => {
+          if (e.target instanceof Element)
+            showPreview(e.target.closest<SVGGElement>("[data-pond-code]")?.dataset.pondCode ?? "");
+        }}
+        onBlurCapture={() => showPreview("")}
+      >
+        <div
+          className="plan-stage"
+          style={
+            {
+              "--plan-ratio": relief ? sceneSize.width / sceneSize.height : 1800 / 1268,
+              "--plan-zoom": zoom,
+            } as CSSProperties
+          }
+        >
+          <div ref={surface} className="plan-size">
+            <SitePlan
+              site={site}
+              ponds={ponds}
+              selected={selected.code}
+              onSelect={pick}
+              relief={relief}
+            />
+            <span
+              hidden={!relief || !tagged}
+              className="map-beacon floating-tool"
+              aria-hidden="true"
+              ref={label}
+            >
+              {tagged && (
+                <span key={tagged.code}>
+                  <b>{tagged.code}</b>
+                  <small>
+                    {tagged.cycleId ? fmt(balance(tagged)) + " 尾" : statusNames[tagged.status]}
+                  </small>
+                </span>
+              )}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

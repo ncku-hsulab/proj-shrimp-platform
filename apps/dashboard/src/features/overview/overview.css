@@ -50,14 +50,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-@media (max-width: 960px) {
-  .dialog-body > .pond-panel {
-    margin: -10px 0;
-  }
-  .dialog-body .recent-pond {
-    border-bottom: 0;
-  }
-}
 .pond-qr {
   display: grid;
   place-items: center;

@@ -12,10 +12,32 @@
   font-variant-numeric: tabular-nums;
   min-height: 48px;
 }
-.field-brief time {
-  color: var(--muted);
-  margin-inline-start: auto;
-  font-size: 11px;
+.brief-scope {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 10px;
+  font-size: 13px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.field-head > .brief-scope,
+#handheld-title .brief-scope {
+  margin-left: auto;
+}
+.field-head > .brief-scope {
+  padding-inline: 12px;
+}
+#handheld-title .brief-scope {
+  gap: 7px;
+}
+#handheld-title .brief-scope + .pond-switcher {
+  margin-left: 0;
+}
+.brief-scope:hover {
+  background: var(--hover);
 }
 .field-brief button {
   gap: 7px;
@@ -24,11 +46,20 @@
 .brief-attention {
   color: var(--amber);
 }
-.brief-attention i {
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-  background: currentColor;
+@media (max-width: 374px) {
+  .brief-scope:has(.brief-attention) {
+    position: relative;
+  }
+  .brief-attention {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 6px;
+    height: 6px;
+    font-size: 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
 }
 .status-options .legend {
   display: block;
@@ -39,7 +70,11 @@
   gap: 13px;
   color: var(--ink);
   font-size: 15px;
-  border-bottom: 1px solid var(--line);
+  border-radius: 12px;
+  padding-inline: 10px;
+}
+.status-options button:hover {
+  background: var(--hover);
 }
 .status-options strong {
   font-size: 14px;
@@ -73,37 +108,29 @@
   .field-canvas .zone-locator {
     font-size: 13px;
     gap: 6px;
-    min-height: 41px;
-    border: 0;
-    background: none;
-    padding-inline: 4px;
+    min-height: 44px;
+    padding: 0 4px 0 14px;
   }
   .plan-controls .segments button,
   .field-brief .segments button {
     font-size: 13px;
-    min-height: 35px;
+    min-height: 36px;
     padding-inline: 11px;
   }
-  .field-canvas .plan-controls .segments,
-  .field-brief .segments {
-    background: var(--hover);
-    border: 0;
-  }
   .field-canvas .map-tools .btn.icon-btn.sm {
-    min-height: 37px;
-    min-width: 37px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 50%;
   }
-  .field-canvas .map-tools button:not(:first-child) {
+  .field-canvas .map-tools button:not(:first-of-type) {
     display: none;
-  }
-  .field-canvas .plan-footer {
-    right: var(--edge);
-    bottom: 67px;
   }
   .field-canvas .map-tools {
     padding: 0;
-    border-radius: 50%;
-    background: var(--glass);
+    gap: 0;
+  }
+  .field-canvas .zone-locator {
+    min-width: 0;
   }
   .map-beacon:not([hidden]) {
     padding: 5px 9px;
@@ -128,7 +155,6 @@
     display: block;
     background: var(--paper);
     padding: 0 var(--edge) 13px;
-    border-top: 1px solid var(--line);
     color: var(--ink);
   }
   .peek-expand,
@@ -155,9 +181,9 @@
     left: 50%;
     top: 7px;
     translate: -50% 0;
-    height: 4px;
-    width: 32px;
-    background: var(--border);
+    height: 5px;
+    width: 36px;
+    background: var(--grip);
     border-radius: 6px;
   }
   .peek-expand b {
@@ -252,9 +278,6 @@
     font-size: 12px;
     padding-inline: 7px;
   }
-  .field-canvas .zone-locator > svg:first-child {
-    display: none;
-  }
   .peek-expand > span {
     gap: 5px;
   }
@@ -327,33 +350,21 @@
   .pond-peek .quick-entry {
     margin-top: 11px;
     width: 72px;
-    height: 40px;
-    border-radius: 12px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 540;
     gap: 4px;
     font-size: 13px;
-  }
-  .pond-peek .entry-shape {
-    border-radius: inherit;
-  }
-  .pond-peek .quick-entry {
-    position: relative;
-    isolation: isolate;
-    background: transparent;
+    background: linear-gradient(150deg, #fff1, transparent 70%), var(--action);
     color: var(--action-text);
+    border-radius: 999px;
+    box-shadow: var(--lift);
   }
   .quick-entry span {
     display: grid;
     place-items: center;
-  }
-  .entry-shape {
-    position: absolute;
-    inset: 0;
-    background: var(--action);
-    z-index: -1;
   }
 }
 @media (max-width: 374px) {
@@ -405,7 +416,7 @@
     height: 100%;
     font-size: 16px;
   }
-  .stream-head label:focus-within {
+  .stream-head label:has(:focus-visible) {
     box-shadow: var(--focus);
     border-radius: 6px;
   }

@@ -12,8 +12,8 @@
   --brand-wash: #faebef;
   --ink: #242427;
   --muted: #605f65;
-  --line: #2925291a;
-  --border: #2925292e;
+  --line: #29252914;
+  --border: #29252928;
   --paper: #faf9f6;
   --surface: #f3f2ef;
   --chrome: #f6f5f2;
@@ -31,13 +31,25 @@
   --action: var(--ncku);
   --action-text: #fffbfa;
   --action-hover: #89182d;
-  --overlay: #17182057;
+  --choice-edge: #86868a;
+  --control: #e9e9e6;
+  --field-fill: #ecece9;
+  --field-active: #ffffff;
+  --sheet: #fffefa;
+  --sheet-control: #ededea;
+  --sheet-input: #f0f0ed;
+  --grip: #cac9c6;
+  --overlay: #191b2066;
+  --material: #f7f7f4d8;
+  --material-selection: #fff;
+  --material-edge: linear-gradient(148deg, #fff 3%, #fff4 28%, #fff0 51%, #26283010 78%, #fff7);
+  --material-shine: linear-gradient(156deg, #ffffff80, transparent 46%, #fff1);
+  --material-shadow: 0 2px 5px #11141c08, 0 9px 28px -8px #11141c26;
+  --lift: inset 0 1px 0 #ffffff55, 0 1px 2px #18182008;
   --radius: 11px;
   --shade: 0 1px 2px #15171c09, 0 6px 22px -4px #15171c0d;
   --focus: 0 0 0 3px #5b81d72e;
-  --glass: #faf9f6eb;
-  --glass-edge: #22242c18;
-  --glass-shadow: 0 4px 26px -8px #0002;
+
   --series-1: #096c70;
   --series-2: #a31f34;
   --series-3: #966335;
@@ -54,14 +66,14 @@
     --brand-wash: #ec6d831a;
     --ink: #e9e9eb;
     --muted: #a3a3a9;
-    --line: #ffffff1b;
-    --border: #ffffff32;
+    --line: #eeeeff12;
+    --border: #e5e5f024;
     --paper: #000000;
     --chrome: var(--paper);
     --canvas: var(--paper);
     --surface: #101012;
-    --raised: #1a1a1d;
-    --tint: #222225;
+    --raised: #28282c;
+    --tint: #1e1e21;
     --hover: #ffffff12;
     --teal: #8fcec8;
     --positive: #92cbad;
@@ -72,12 +84,31 @@
     --accent-wash: #6a90f526;
     --action: var(--ncku);
     --action-hover: #b62941;
-    --overlay: #000000ad;
+    --choice-edge: #73737a;
+    --control: #212124;
+    --field-fill: #1b1b1e;
+    --field-active: #313136;
+    --sheet: #1d1d20;
+    --sheet-control: #313135;
+    --sheet-input: #2b2b2f;
+    --grip: #5b5b61;
+    --overlay: #02020499;
+    --material: #25262aca;
+    --material-selection: #46474d;
+    --material-edge: linear-gradient(
+      148deg,
+      #ffffff3d,
+      #ffffff10 28%,
+      #ffffff03 52%,
+      #ffffff07 83%,
+      #ffffff24
+    );
+    --material-shine: linear-gradient(155deg, #ffffff0e 0%, #ffffff01 45%, #b3c1da04);
+    --material-shadow: 0 3px 6px #0001, 0 8px 22px -6px #0006;
+    --lift: inset 0 1px 0 #ffffff0b, 0 2px 6px #0001;
     --shade: 0 12px 40px -10px #000a;
     --focus: 0 0 0 3px #739eff38;
-    --glass: #141416eb;
-    --glass-edge: #ffffff22;
-    --glass-shadow: 0 4px 16px #0004;
+
     --series-1: #a3ced1;
     --series-2: #efa9b3;
     --series-3: #dfc38c;
@@ -91,5 +122,25 @@
     --paper: #fff;
     --surface: #fff;
     --ink: #111;
+  }
+}
+
+/* Keep controls over the moving map legible without a blur pass. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  :root:not([data-theme="light"]) {
+    --material: var(--raised);
+    --material-selection: var(--control);
+    --material-shine: none;
+    --material-edge: none;
+    --material-shadow: none;
+    --lift: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  :root:not([data-theme="light"]) {
+    --material: var(--raised);
   }
 }

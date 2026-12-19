@@ -1,8 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { slideSelection } from "./Segments";
+import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
+import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "./Button";
 
 export interface DialogProps {
@@ -14,7 +15,7 @@ export interface DialogProps {
   footer?: ReactNode;
   busy?: boolean;
   wide?: boolean;
-  surfaceId?: string;
+  headerAction?: ReactNode;
   onExited?: () => void;
 }
 export function Dialog({
@@ -26,17 +27,19 @@ export function Dialog({
   footer,
   busy,
   wide,
-  surfaceId,
+  headerAction,
   onExited,
 }: DialogProps) {
   const sheet = useDragControls();
   const reduced = useReducedMotion();
   // Read the form factor on presentation. Resizing an open sheet only needs CSS.
   const handheld =
-    open && typeof window !== "undefined" && window.matchMedia("(max-width:600px)").matches;
-  const shift = reduced ? 0 : handheld ? Math.min(180, window.innerHeight * 0.24) : 12;
+    open &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width:539px), (max-width:600px) and (min-height:541px)").matches;
+  const shift = reduced ? 0 : handheld ? "100%" : 10;
   const shrink = handheld || reduced ? 1 : 0.989;
-  const opener = useRef<HTMLElement | SVGElement | null>(null);
+  const focus = useDialogFocus();
   return (
     <Radix.Root
       open={open}
@@ -50,6 +53,7 @@ export function Dialog({
             <Radix.Overlay forceMount asChild key="veil">
               <motion.div
                 className="dialog-veil"
+                {...focus.capture}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -60,24 +64,14 @@ export function Dialog({
                   asChild
                   {...(description ? {} : { "aria-describedby": undefined })}
                   onOpenAutoFocus={(event) => {
-                    const active = document.activeElement;
-                    opener.current =
-                      active instanceof HTMLElement || active instanceof SVGElement ? active : null;
+                    focus.remember();
                     if (handheld && event.currentTarget instanceof HTMLElement) {
                       // Avoid summoning the software keyboard before the sheet settles.
                       event.preventDefault();
                       event.currentTarget.focus({ preventScroll: true });
                     }
                   }}
-                  onCloseAutoFocus={(e) => {
-                    // Controlled dialogs have no Radix.Trigger. A replacement
-                    // dialog or a route change can take focus during the exit.
-                    e.preventDefault();
-                    const target = opener.current;
-                    if (target?.isConnected && document.activeElement === document.body) {
-                      target.focus({ preventScroll: true });
-                    }
-                  }}
+                  onCloseAutoFocus={focus.restore}
                   onEscapeKeyDown={(e) => {
                     if (busy) e.preventDefault();
                   }}
@@ -103,22 +97,17 @@ export function Dialog({
                       opacity: 0,
                       y: shift,
                       scale: shrink,
-                      transition: { duration: reduced ? 0.08 : 0.18, ease: [0.32, 0, 0.68, 1] },
+                      transition: {
+                        duration: reduced ? 0.08 : handheld ? 0.23 : 0.16,
+                        ease: [0.32, 0, 0.68, 1],
+                      },
                     }}
                     transition={{
-                      duration: reduced ? 0.08 : handheld ? 0.3 : 0.18,
-                      ease: [0.16, 0.9, 0.26, 1],
+                      duration: reduced ? 0.08 : handheld ? 0.39 : 0.21,
+                      ease: [0.22, 0.93, 0.28, 1],
                       opacity: { duration: 0.12 },
                     }}
                   >
-                    {surfaceId && (
-                      <motion.span
-                        aria-hidden="true"
-                        className="dialog-surface"
-                        layoutId={surfaceId}
-                        transition={slideSelection}
-                      />
-                    )}
                     <div
                       aria-hidden="true"
                       className="sheet-grip"
@@ -131,6 +120,7 @@ export function Dialog({
                         <Radix.Title>{title}</Radix.Title>
                         {description && <Radix.Description>{description}</Radix.Description>}
                       </div>
+                      {headerAction}
                       <Radix.Close asChild>
                         <Button
                           className="icon-btn"
@@ -142,7 +132,9 @@ export function Dialog({
                         </Button>
                       </Radix.Close>
                     </header>
-                    <div className="dialog-body">{children}</div>
+                    <ScrollFade size={14} blur={0} shrink={0} className="dialog-body">
+                      {children}
+                    </ScrollFade>
                     {footer && <footer className="dialog-footer">{footer}</footer>}
                   </motion.div>
                 </Radix.Content>

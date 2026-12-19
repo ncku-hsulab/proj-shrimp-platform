@@ -2,7 +2,8 @@
   --trend-text: var(--muted);
   --trend-secondary: var(--muted);
   --trend-border: var(--line);
-  --trend-background: var(--surface);
+  --trend-background: var(--sheet);
+  --plot-paper: var(--paper);
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -77,17 +78,18 @@
 }
 
 .trend-axis {
-  stroke: var(--border);
+  stroke: var(--trend-border);
 }
 
 .trend-grid {
   stroke: var(--trend-border);
-  stroke-dasharray: 3 4;
+  stroke-dasharray: 2 4;
 }
 
 .trend-cursor {
   stroke: var(--muted);
-  stroke-dasharray: 4 3;
+  stroke-width: 1;
+  opacity: 0.65;
 }
 
 .trend-tip {
@@ -99,13 +101,10 @@
   width: max-content;
   line-height: 1.36;
   padding: 9px 12px;
-  border: 1px solid var(--trend-border);
   background: var(--trend-background);
-  border-radius: 8px;
-  box-shadow:
-    0 5px 16px #12252b12,
-    0 1px 3px #12252b08;
-  color: var(--trend-text);
+  border-radius: 14px;
+  box-shadow: var(--shade);
+  color: var(--ink);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -172,5 +171,52 @@
   from {
     opacity: 0;
     transform: translateY(3px);
+  }
+}
+
+.dialog .trend {
+  --plot-paper: var(--sheet);
+}
+.trend[data-readout] {
+  gap: 9px;
+  --trend-border: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.trend-value {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.trend-value strong {
+  font-size: clamp(30px, 2.6vw, 38px);
+  line-height: 1.18;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.trend-value time {
+  margin-left: auto;
+  font-size: 12px;
+}
+.trend-value[data-cursor] time {
+  color: var(--ink);
+}
+.trend-footnote {
+  min-height: 1lh;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trend[data-readout] .trend-plot svg {
+    animation: curve-in 0.28s cubic-bezier(0.22, 0.88, 0.26, 1);
+  }
+  @keyframes curve-in {
+    from {
+      opacity: 0.35;
+      translate: 0 4px;
+    }
   }
 }

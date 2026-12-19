@@ -43,7 +43,8 @@ export function PondStrip({
           <b>{p.code}</b>
           <span className="sr-only">展開池況</span>
           <span className="fine">
-            {p.zone} · {statusNames[p.status]}
+            <span className="sr-only">{p.zone} · </span>
+            {statusNames[p.status]}
           </span>
         </span>
         <span className="peek-amount">

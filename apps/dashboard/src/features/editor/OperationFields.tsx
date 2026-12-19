@@ -1,5 +1,5 @@
 import { Button } from "@ui";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { EditRequest, EditorKind } from "@/app/context";
 import { useApp } from "@/app/context";
 import { Input, Pick, Targets } from "./Inputs";
@@ -97,9 +97,11 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
         <>
           <Pick {...controls} name="kind" label="量測類別" options={waterKinds} required />
           {input("color", "水色", "text", false, "可只記水色")}
-          {Object.entries(readings)
-            .slice(0, 4)
-            .map(([key, name]) => input(key, name, "decimal"))}
+          <div className="span field-list">
+            {Object.entries(readings)
+              .slice(0, 4)
+              .map(([key, name]) => input(key, name, "decimal", false, "—"))}
+          </div>
           <details
             className="span extra-fields"
             open={
@@ -108,11 +110,14 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
                 .some((k) => !!f[k]) || undefined
             }
           >
-            <summary>其他檢測與 pH 範圍</summary>
-            <div className="form-grid">
+            <summary>
+              其他檢測與 pH 範圍
+              <ChevronDown size={16} />
+            </summary>
+            <div className="field-list">
               {Object.entries(readings)
                 .slice(4)
-                .map(([k, name]) => input(k, name, "decimal"))}
+                .map(([k, name]) => input(k, name, "decimal", false, "—"))}
             </div>
           </details>
           <p className="span fine">未量測請留空。實測 0 請填 0。複測會另外保留一筆。</p>

@@ -10,7 +10,6 @@ import {
   Dna,
   ScanLine,
   PanelLeft,
-  ChevronRight,
   ExternalLink,
   MapPinned,
   Ellipsis,
@@ -49,8 +48,7 @@ export function Navigation({ logout }: { logout: () => void }) {
   useEffect(() => {
     if (!expanded) return;
     function close(e: Event) {
-      if (e.target instanceof Element && !e.target.closest(".panel-trigger,.rail-nav"))
-        setExpanded(false);
+      if (e.target instanceof Element && !e.target.closest(".rail-shell")) setExpanded(false);
     }
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -69,12 +67,6 @@ export function Navigation({ logout }: { logout: () => void }) {
   }, [expanded]);
   const [menu, setMenu] = useState(false);
   const pending = board.shipments.filter((s) => s.received === undefined).length;
-  const currentTitle =
-    current === "/history"
-      ? "場域回看"
-      : current === "/month"
-        ? "月結報表"
-        : nav.find((item) => item.to === active)?.label;
   const available = nav.filter(
     (item) => item.to !== "/paper" || user.role === "operator" || user.role === "admin",
   );
@@ -90,7 +82,11 @@ export function Navigation({ logout }: { logout: () => void }) {
         }
         data-label={label}
         activeOptions={{ exact: true }}
-        className={"nav-link" + (selected ? " active" : "")}
+        className={
+          "nav-link" +
+          (selected ? " active" : "") +
+          (mode === "rail" && to === "/paper" ? " paper-launch" : "")
+        }
         onClick={() => {
           setMenu(false);
           setExpanded(false);
@@ -128,58 +124,61 @@ export function Navigation({ logout }: { logout: () => void }) {
     nav[2],
   ];
   const moreActive = !mobileTabs.some(({ to }) => to === active);
+  const accountName = user.demo ? "示範資料" : user.name;
+  const profileButton = (inMenu = false) => (
+    <button
+      className={inMenu ? "menu-profile" : "account"}
+      type="button"
+      onClick={() => {
+        setMenu(false);
+        setExpanded(false);
+        setProfile(true);
+      }}
+      title={accountName + " · 帳號與外觀"}
+      aria-label={accountName + " · 帳號與資料來源"}
+    >
+      <span className="avatar">
+        <UserRound size={17} />
+      </span>
+      <span className="account-name">{accountName}</span>
+      {user.demo && !inMenu && <small aria-hidden="true">示範</small>}
+    </button>
+  );
   return (
     <>
       <a className="skip-link" href="#content">
         跳到主要內容
       </a>
       <header className="masthead" data-field={active === "/" || undefined}>
-        <button
-          aria-label={expanded ? "收合導覽" : "展開導覽"}
-          type="button"
-          className="panel-trigger"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-        >
-          <PanelLeft size={17} />
-        </button>
-        <Link className="logo" to="/" aria-label="草蝦場務首頁" title="草蝦場務">
-          <span className="brand-mark">
-            <img src="/brand.svg" width="21" height="21" alt="" />
-          </span>
-          <span>草蝦場務</span>
-        </Link>
         {active === "/" && <div id="handheld-title" />}
-        {currentTitle && (
-          <span className="path-title">
-            <ChevronRight size={13} />
-            {currentTitle}
-          </span>
-        )}
-        <nav aria-label="主導覽" className="rail-nav" data-wide={expanded || undefined}>
-          {[nav[0], nav[1], nav[7], nav[2], nav[3], nav[4], nav[5], nav[6]]
-            .filter((item) => available.includes(item))
-            .map((item) => navItem(item, "rail"))}
-        </nav>
-        <div className="account-area">
-          {current !== "/" && current !== "/paper" && available.includes(nav[7]) && (
-            <Link to="/paper" className="paper-launch" aria-label="列印與掃描紙單">
-              <ScanLine size={16} />
-              <span>列印與掃描</span>
-            </Link>
-          )}
+        <div className="rail-shell" data-expanded={expanded || undefined}>
           <button
-            className="account"
+            aria-label={expanded ? "收合導覽" : "展開導覽"}
             type="button"
-            onClick={() => setProfile(true)}
-            title={user.name}
-            aria-label={(user.demo ? "示範資料" : user.name) + " · 帳號與資料來源"}
+            className="panel-trigger"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+            aria-controls="primary-nav"
           >
-            <span className="avatar">
-              <UserRound size={15} />
-            </span>
-            <span>{user.demo ? "示範資料" : user.name}</span>
+            <PanelLeft size={19} />
+            <span>導覽</span>
           </button>
+          <nav
+            id="primary-nav"
+            aria-label="主導覽"
+            className="rail-nav"
+            data-wide={expanded || undefined}
+          >
+            {[nav[0], nav[1], nav[7], nav[2], nav[3], nav[4], nav[5], nav[6]]
+              .filter((item) => available.includes(item))
+              .map((item) => navItem(item, "rail"))}
+          </nav>
+          {profileButton()}
+          {user.demo && (
+            <small className="rail-demo" aria-hidden="true">
+              示範
+            </small>
+          )}
         </div>
       </header>
       <nav className="tab-bar" aria-label="行動導覽">
@@ -213,6 +212,7 @@ export function Navigation({ logout }: { logout: () => void }) {
               .filter((item) => !mobileTabs.includes(item))
               .map((item) => navItem(item, "menu"))}
         </nav>
+        {profileButton(true)}
       </Dialog>
       <Dialog
         title={user.name}

@@ -48,7 +48,8 @@ async function alignment(page: Page, selectors: string[]) {
         for (let n = nodes.nextNode(); n; n = nodes.nextNode()) {
           if (
             !/[\u3400-\u9fff]/u.test(n.textContent ?? "") ||
-            n.parentElement?.closest("select,.sr-only")
+            n.parentElement?.closest("select,.sr-only") ||
+            (n.parentElement && getComputedStyle(n.parentElement).visibility === "hidden")
           )
             continue;
           const r = document.createRange();
@@ -152,6 +153,16 @@ for (const width of [390, 1440]) {
       ".ledger-heading .btn",
       ".filter-toggle",
     ]);
+
+    if (width === 1440) {
+      await page.getByRole("button", { name: "展開導覽" }).click();
+      await expect(page.locator(".paper-launch .nav-text")).toBeVisible();
+      const rail = await alignment(page, [".paper-launch", ".account", ".panel-trigger"]);
+      expect(
+        rail.filter((item) => item.selector === ".paper-launch").map((item) => item.part),
+      ).toEqual(["文字", "圖示"]);
+      ledger.push(...rail);
+    }
 
     for (const selector of width === 390 ? list : [...list, ".paper-launch"])
       expect(

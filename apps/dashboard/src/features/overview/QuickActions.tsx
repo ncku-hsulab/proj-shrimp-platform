@@ -30,7 +30,7 @@ export function QuickActions({ onChoose }: { onChoose?: () => void } = {}) {
             data-kind={kind}
           >
             <span>
-              <Icon size={16} />
+              <Icon size={21} />
             </span>
             {name}
           </motion.button>

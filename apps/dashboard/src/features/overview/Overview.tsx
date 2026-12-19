@@ -26,7 +26,7 @@ import { PondPeek } from "./PondPeek";
 import { Ruler } from "./Ruler";
 import { MapFrame } from "./MapFrame";
 import { PondList } from "./PondList";
-import { PondPanel } from "./PondPanel";
+import { PondPanel, PondSheet } from "./PondPanel";
 import type { Pond } from "@/api/types";
 
 import "./overview.css";
@@ -169,8 +169,36 @@ export function Overview() {
       ))}
     </div>
   );
+  const filterButton = (
+    <button
+      type="button"
+      className="brief-scope"
+      aria-haspopup="dialog"
+      title="依池況篩選"
+      onClick={() => showFilters(true)}
+    >
+      <SlidersHorizontal size={compact ? 18 : 16} />
+      {view === "list" ? (
+        <span>
+          {filterLabel ?? "全場"} {list.length} 池
+        </span>
+      ) : attention ? (
+        <span className="brief-attention">{attention} 待追蹤</span>
+      ) : (
+        !compact && <span>池況篩選</span>
+      )}
+      <span className="sr-only">依池況篩選</span>
+    </button>
+  );
   const viewSwitch = (
-    <Segments group="plan-modes" name="場域檢視" value={view} items={views} choose={setView} />
+    <Segments
+      floating={view !== "list"}
+      group="plan-modes"
+      name="場域檢視"
+      value={view}
+      items={views}
+      choose={setView}
+    />
   );
   return (
     <>
@@ -178,7 +206,12 @@ export function Overview() {
         {compact && (
           <HandheldTitle>
             {title}
-            {view !== "list" && lookup}
+            {view !== "list" && (
+              <>
+                {filterButton}
+                {lookup}
+              </>
+            )}
           </HandheldTitle>
         )}
         {!compact && pinned && (
@@ -196,7 +229,7 @@ export function Overview() {
                 <PanelLeftClose size={16} />
               </Button>
             </div>
-            <PondPanel rounds={() => showRounds(true)} />
+            <PondPanel layout="inspector" rounds={() => showRounds(true)} />
           </div>
         )}
         <section
@@ -225,41 +258,15 @@ export function Overview() {
                 </span>
               </div>
               {!pinned && lookup}
-              {legend}
+              {view === "list" ? legend : filterButton}
             </div>
           ) : (
-            <div className="field-brief">
-              <button
-                type="button"
-                className="brief-scope"
-                onClick={() => showFilters(true)}
-                aria-haspopup="dialog"
-                title="依池況篩選"
-              >
-                <SlidersHorizontal size={15} />
-                {view === "list" && filterLabel ? filterLabel : "全場"}{" "}
-                {view === "list" ? list.length : ponds.length} 池
-                <span className="sr-only">，依池況篩選</span>
-              </button>
-              {view !== "list" && attention > 0 && (
-                <button
-                  type="button"
-                  className="brief-attention"
-                  onClick={() => {
-                    setView("list");
-                    setFilter("");
-                    setStatus("attention");
-                  }}
-                >
-                  <i />
-                  {attention} 待追蹤
-                </button>
-              )}
-              {view !== "list" && (
-                <time dateTime={board.now}>{formatTime(board.now).slice(-5)} 更新</time>
-              )}
-              {view === "list" && viewSwitch}
-            </div>
+            view === "list" && (
+              <div className="field-brief">
+                {filterButton}
+                {viewSwitch}
+              </div>
+            )
           )}
           {view !== "list" ? (
             <MapFrame
@@ -317,7 +324,12 @@ export function Overview() {
         {compact && view !== "list" && <PondPeek expand={() => setPhoneDetail(true)} />}
       </div>
       {rounds && <RoundsDialog close={() => showRounds(false)} />}
-      <Dialog open={filters} onOpenChange={showFilters} title="依池況篩選">
+      <Dialog
+        open={filters}
+        onOpenChange={showFilters}
+        title="依池況篩選"
+        description={sites[site] + " · " + formatTime(board.now) + " 更新"}
+      >
         <div className="status-options">
           <button
             type="button"
@@ -333,9 +345,7 @@ export function Overview() {
           {legend}
         </div>
       </Dialog>
-      <Dialog open={phoneDetail} onOpenChange={setPhoneDetail} title={selected.code + " 池況"}>
-        <PondPanel />
-      </Dialog>
+      <PondSheet open={phoneDetail} onOpenChange={setPhoneDetail} />
       <Dialog open={switching} onOpenChange={setSwitching} title="切換場域">
         <div className="site-menu">
           {(["annan", "hualien"] as const).map((s) => (

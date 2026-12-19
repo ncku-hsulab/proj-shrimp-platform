@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { ChevronRight, ClipboardCheck, NotebookPen, Plus, ScanLine } from "lucide-react";
 import { Dialog, slideSelection } from "@ui";
 import { useApp } from "./context";
@@ -12,8 +12,6 @@ export function EntryTray() {
   const { selected, site, edit } = useApp();
   const [open, show] = useState(false);
   const [rounds, setRounds] = useState(false);
-  const reduce = useReducedMotion();
-  const id = useId();
   return (
     <>
       <motion.button
@@ -23,10 +21,9 @@ export function EntryTray() {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => show(true)}
-        whileTap={{ scale: 0.92 }}
+        whileTap={{ scale: 0.954 }}
         transition={slideSelection}
       >
-        <motion.span layoutId={reduce ? undefined : id} className="entry-shape" />
         <motion.span animate={{ rotate: open ? 45 : 0 }} transition={slideSelection}>
           <Plus size={17} />
         </motion.span>
@@ -37,7 +34,6 @@ export function EntryTray() {
         onOpenChange={show}
         title={selected.code + " · 登記作業"}
         description={sites[site] + " · " + selected.zone}
-        surfaceId={reduce ? undefined : id}
       >
         <div className="tray">
           <QuickActions onChoose={() => show(false)} />

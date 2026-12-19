@@ -192,7 +192,6 @@
 .work-space .work-filters input[type="search"],
 .work-criteria select {
   min-height: 38px;
-  background: var(--surface);
   font-size: 13px;
 }
 .work-criteria select {
@@ -204,11 +203,6 @@
 }
 .work-filters .search svg {
   transition: color var(--fast);
-}
-.work-space .work-filters .search input:focus {
-  background: var(--paper);
-  border-color: var(--accent);
-  box-shadow: var(--focus);
 }
 @media (prefers-reduced-motion: no-preference) {
   .work-options[data-visible="true"],
@@ -569,7 +563,6 @@
     min-height: 42px;
     width: 100%;
     max-width: none;
-    border-color: var(--border);
     font-size: 13px;
     padding: 5px 6px;
   }

@@ -101,11 +101,8 @@
 }
 .exchange-filter select,
 .exchange-filter .search input[type="search"]:not([type="checkbox"]) {
-  border: 1px solid var(--line);
-  background: var(--surface);
   min-height: 35px;
   padding-block: 6px;
-  border-radius: 8px;
   font-size: 13px;
 }
 .exchange-filter select {
@@ -119,11 +116,6 @@
   transform: translateY(-50%);
   color: var(--muted);
   pointer-events: none;
-}
-.exchange-filter select:focus-visible,
-.exchange-filter .search input[type="search"]:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--focus);
 }
 .exchange-list {
   position: relative;
@@ -541,8 +533,8 @@
     min-height: 42px;
     padding-inline: 11px;
     font-size: 13px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    background: var(--control);
+    border-radius: 12px;
   }
   .exchange-options:is([aria-expanded="true"], [data-filtered="true"]) {
     color: var(--accent);
