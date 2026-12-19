@@ -7,5 +7,8 @@ export default defineConfig({
       "@ui": fileURLToPath(new URL("./packages/ui/src/index.ts", import.meta.url)),
     },
   },
-  test: { include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.{ts,tsx}"] },
+  test: {
+    execArgv: ["--expose-gc"],
+    include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.{ts,tsx}"],
+  },
 });

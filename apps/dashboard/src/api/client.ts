@@ -97,7 +97,6 @@ export function createApi({
   baseUrl = "",
   fetch = globalThis.fetch,
 }: { baseUrl?: string; fetch?: typeof globalThis.fetch } = {}) {
-  const client = createClient<paths>({ baseUrl, fetch });
   let token = "";
   let scope = new AbortController();
   let unauthorized: ((checkingSession: boolean) => void) | undefined;
@@ -113,12 +112,18 @@ export function createApi({
   function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>) {
     return receive(call, scope.signal);
   }
-  function authorized(request: Request) {
-    if (token) request.headers.set("Authorization", "Bearer " + token);
-    const signal = AbortSignal.any([request.signal, scope.signal]);
-    signal.throwIfAborted();
-    return new Request(request, { signal });
+  // Compose the original signals before Request creates its dependent signal.
+  // Cloning a temporary Request here can lose its abort link during GC.
+  class SessionRequest extends Request {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      const caller = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+      const signal = caller ? AbortSignal.any([caller, scope.signal]) : scope.signal;
+      signal.throwIfAborted();
+      super(input, { ...init, signal });
+      if (token) this.headers.set("Authorization", "Bearer " + token);
+    }
   }
+  const client = createClient<paths>({ baseUrl, fetch, Request: SessionRequest });
   function verify(request: Request, response: Response, checkingSession = false) {
     // An expired response from a previous login must never log out a new user.
     request.signal.throwIfAborted();
@@ -138,9 +143,6 @@ export function createApi({
     return data;
   }
   client.use({
-    onRequest({ request }) {
-      return authorized(request);
-    },
     onResponse({ request, response, schemaPath }) {
       verify(request, response, schemaPath === "/api/v1/session");
     },
@@ -158,14 +160,12 @@ export function createApi({
     async changes(signal: AbortSignal) {
       // Native EventSource cannot set the authorization header. Never put
       // credentials in the URL, browser history or proxy logs.
-      const request = authorized(
-        new Request(baseUrl.replace(/\/$/, "") + "/api/v1/changes", {
-          signal,
-          headers: { Accept: "text/event-stream" },
-          cache: "no-store",
-          redirect: "error",
-        }),
-      );
+      const request = new SessionRequest(baseUrl.replace(/\/$/, "") + "/api/v1/changes", {
+        signal,
+        headers: { Accept: "text/event-stream" },
+        cache: "no-store",
+        redirect: "error",
+      });
       const response = await fetch(request);
       try {
         verify(request, response);

@@ -102,6 +102,38 @@ async function setup() {
   };
 }
 
+it("記憶體回收後，取消查詢及即時連線仍會送達原請求", async () => {
+  const pending = deferred<Response>();
+  const started = deferred<Request>();
+  let stream!: Request;
+  const api = createApi({
+    baseUrl,
+    fetch: async (input) => {
+      if (!(input instanceof Request)) throw new Error("expected a request");
+      if (input.url.endsWith("/changes")) {
+        stream = input;
+        return new Response(": ready", { headers: { "Content-Type": "text/event-stream" } });
+      }
+      started.resolve(input);
+      return pending.promise;
+    },
+  });
+  const stop = new AbortController();
+  const body = await api.changes(stop.signal);
+  const result = api.board(stop.signal);
+  const read = await started.promise;
+  // Cross a task boundary to release weakly referenced intermediate signals.
+  await new Promise<void>((done) => setImmediate(done));
+  globalThis.gc!();
+  stop.abort();
+  pending.resolve(Response.json({}));
+  await body.cancel();
+  expect(stream.signal.aborted).toBe(true);
+  expect(read.signal.aborted).toBe(true);
+  await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  expect(api.signal().aborted).toBe(false);
+});
+
 it("同帳號共用一條有授權的連線，分段、多筆和心跳不重讀新鮮資料", async () => {
   const { api, client, queries, subscribe, requests, stopped, raw, send } = await setup();
   const one = subscribe(),
