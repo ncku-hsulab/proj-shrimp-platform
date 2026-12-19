@@ -77,7 +77,11 @@ jobs:
       - run: pnpm test
 
   integration:
-    name: Contract · production build and browser tests
+    name: Contract · production browser ${{ matrix.shard }}/3
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -100,7 +104,18 @@ jobs:
           pnpm build
           git diff --exit-code -- apps/dashboard/src/routeTree.gen.ts
           wait "$browser"
-      - run: pnpm test:e2e
+      # One process and one in-memory SQLite instance per shard. Playwright
+      # splits by test count, including the longer operations suite.
+      - name: Run browser scenarios
+        run: pnpm test:e2e --fully-parallel --workers=1 --shard=${{ matrix.shard }}/3 --trace=off
+      - name: Keep failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failures-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: test-results/**/test-failed-*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   image:
     name: Private Linux image · manual runs only
