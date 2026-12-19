@@ -46,15 +46,9 @@ export function Original({
   return (
     <div className="scan-original">
       <div className="scan-preview">
-        <svg viewBox="0 0 210 297" role="img" aria-label={"已校正原紙，反白" + caption}>
+        <svg viewBox="0 0 210 297" role="img" aria-label={"紙單預覽，反白" + caption}>
           <image ref={photo} width="210" height="297" />
-          <rect
-            {...current}
-            fill="#a31f3416"
-            stroke="#a31f34"
-            strokeWidth=".44"
-            pointerEvents="none"
-          />
+          <rect {...current} className="scan-focus" strokeWidth=".44" pointerEvents="none" />
           {Array.from({ length: scan.rowCount + 1 }, (_, i) => (
             <rect
               {...strip(i - 1)}
@@ -67,16 +61,16 @@ export function Original({
         </svg>
       </div>
       <div className="original-heading">
-        <span>原稿 · {caption}</span>
+        <span>對照 · {caption}</span>
         <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          檢視整張
+          檢視原色
           <Maximize2 size={13} />
         </Button>
       </div>
       <svg
         className="matched-row"
         role="img"
-        aria-label={caption + "原稿"}
+        aria-label={caption + "預覽"}
         viewBox={`${current.x} ${current.y} ${current.width} ${current.height}`}
       >
         <image ref={photo} width="210" height="297" />

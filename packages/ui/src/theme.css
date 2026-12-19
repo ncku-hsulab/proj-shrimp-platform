@@ -519,15 +519,12 @@ a svg.lucide {
   }
 }
 
-/* Keep editable text at a comfortable size on phones, including when
-   rotated. Avoid focus-triggered zoom while keeping user zoom enabled. */
-@media screen and (max-width: 600px), screen and (pointer: coarse) and (max-width: 1024px) {
-  :root
-    :is(
-      input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
-      select,
-      textarea
-    ) {
-    font-size: 16px;
+/* Component density must not reduce the editable text on touch screens.
+   Keep browser zoom available. A larger input can set --input-size locally. */
+@media screen and (max-width: 960px), screen and (any-pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, var(--input-size, 1rem)) !important;
   }
 }

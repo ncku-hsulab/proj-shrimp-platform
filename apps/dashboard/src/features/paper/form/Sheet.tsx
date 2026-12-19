@@ -52,7 +52,7 @@ function Boxes({ field }: { field: Field }) {
   );
 }
 
-function Header({ form, demo, barcode }: Props) {
+function Header({ form, demo }: Omit<Props, "barcode">) {
   const code = Array.from(form.feedCode ?? "");
   return (
     <g>
@@ -124,7 +124,6 @@ function Header({ form, demo, barcode }: Props) {
           掃描右側條碼或輸入完整紙單編號，即可找回原單。
         </text>
       )}
-      <image href={barcode} {...barcodeRect} preserveAspectRatio="xMidYMid meet" />
       {line(40, 12, 198, 0.4, "#111")}
     </g>
   );
@@ -172,6 +171,7 @@ function ColumnHead({ kind, fields }: { kind: Kind; fields: Field[] }) {
         y={grid.head}
         width={grid.right - grid.left}
         height={grid.firstRow - grid.head}
+        className="column-strip"
         fill="#ededed"
       />
       {line(grid.head, 12, 198, 0.25, "#333")}
@@ -362,21 +362,34 @@ export function Sheet({ form, barcode, demo = false }: Props) {
       fontFamily='"Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif'
       fill="#111"
     >
-      <rect width="210" height="297" fill="white" />
-      {markers.map((m) => (
-        <rect key={m.x + "/" + m.y} x={m.x - 3} y={m.y - 3} width={6} height={6} fill="black" />
-      ))}
-      <Header form={form} barcode={barcode} demo={demo} />
-      <Clock form={form} time={template.time} />
-      <ColumnHead kind={kind} fields={template.rows[0].fields} />
-      {divisions[kind].slice(0, -1).map((x) => (
-        <line key={x} x1={x} y1={grid.head} x2={x} y2={end} stroke="#aaa" strokeWidth={0.2} />
-      ))}
-      {rows.map((row, index) => (
-        <Row key={index} row={row} index={index} kind={kind} {...template.rows[index]} />
-      ))}
-      {line(end, 12, 198, 0.35, "#222")}
-      <Footer kind={kind} end={end} />
+      <g className="sheet-layout">
+        <rect className="page-stock" width="210" height="297" fill="white" />
+        {markers.map((m) => (
+          <rect
+            className="registration-mark"
+            key={m.x + "/" + m.y}
+            x={m.x - 3}
+            y={m.y - 3}
+            width={6}
+            height={6}
+            fill="black"
+          />
+        ))}
+        <Header form={form} demo={demo} />
+        <Clock form={form} time={template.time} />
+        <ColumnHead kind={kind} fields={template.rows[0].fields} />
+        {divisions[kind].slice(0, -1).map((x) => (
+          <line key={x} x1={x} y1={grid.head} x2={x} y2={end} stroke="#aaa" strokeWidth={0.2} />
+        ))}
+        {rows.map((row, index) => (
+          <Row key={index} row={row} index={index} kind={kind} {...template.rows[index]} />
+        ))}
+        {line(end, 12, 198, 0.35, "#222")}
+        <Footer kind={kind} end={end} />
+      </g>
+      {/* Keep a dark-on-white symbol and quiet zone even in the night preview. */}
+      <rect {...barcodeRect} fill="white" stroke="white" strokeWidth={3} />
+      <image href={barcode} {...barcodeRect} preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }

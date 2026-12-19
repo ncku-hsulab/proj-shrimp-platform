@@ -32,11 +32,38 @@ async function issue(page: Page, kind: RegExp, ponds: string[]): Promise<PaperFo
   return form;
 }
 
+// An inner SVG filter can have the correct computed style but fail to paint
+// in a WebView. Inspect the rendered preview, including its paper background.
+async function lightFraction(image: Locator) {
+  const png = await image.screenshot({ animations: "disabled" });
+  return image.page().evaluate(async (data) => {
+    const picture = new Image();
+    picture.src = "data:image/png;base64," + data;
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(picture, 0, 0);
+    const pixels = ctx.getImageData(0, 0, picture.width, picture.height).data;
+    let bright = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if ((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3 > 175) bright++;
+    }
+    return bright / (picture.width * picture.height);
+  }, png.toString("base64"));
+}
+
 type PaperFile = { name: string; mimeType: string; buffer: Buffer };
 async function print(page: Page, pages = 1): Promise<PaperFile> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  await expect(page.locator(".sheet-canvas .page-stock")).toHaveCSS("fill", "rgb(16, 16, 18)");
+  await expect(page.locator(".print-sheets .page-stock").first()).toHaveCSS(
+    "fill",
+    "rgb(255, 255, 255)",
+  );
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   // Chromium rounds the page box to fractional PDF points.
   const boxes = [...pdf.toString("latin1").matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
@@ -187,6 +214,11 @@ test("實際 A4 列印與回掃，辨別空白、零及疑義，核對後逐列�
     await expect(row1).toBeChecked();
     await expect(row2).not.toBeChecked();
     await expect(confirm(page)).toBeDisabled();
+    expect(await lightFraction(page.locator(".matched-row"))).toBeLessThan(0.25);
+    await button(page, "檢視原色").click();
+    expect(await lightFraction(page.locator(".entire-page"))).toBeGreaterThan(0.75);
+    await button(page.getByRole("dialog"), "完成").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await button(page, "1 格待核").click();
     await expect(field(page, "第 1 列 NR3-5 溶氧")).toBeFocused();
     await button(page, "第 1 列 NR3-5 溶氧 確認留白").click();

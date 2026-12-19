@@ -65,9 +65,9 @@ test.describe("手機工作區", () => {
     await expect(button(page, "篩選")).toBeVisible();
   });
 
-  test("亮色及深色的池圖控制和讀值保持足夠對比", async ({ page }) => {
+  test("亮色及純黑的池圖控制和讀值保持足夠對比", async ({ page }) => {
     await page.goto("/");
-    for (const mode of ["亮色", "深色"]) {
+    for (const mode of ["亮色", "純黑"]) {
       await page.locator(".account").click();
       await button(page, mode).click();
       await page.keyboard.press("Escape");

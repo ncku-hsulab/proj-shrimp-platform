@@ -136,6 +136,14 @@ for (const width of [390, 1440]) {
             ".rounds-action",
           ];
     const map = await alignment(page, list);
+    await page.locator(".account").click();
+    await expect(page.locator(".dialog")).toHaveCSS("opacity", "1");
+    const appearance = await alignment(page, [".appearance .segments button"]);
+    for (const label of ["純黑", "亮色"]) {
+      expect(
+        appearance.filter((measure) => measure.label === label).map((measure) => measure.part),
+      ).toEqual(["文字", "圖示"]);
+    }
     await page.goto("/records");
     await expect(page.locator(".log-row").first()).toBeVisible();
     const ledger = await alignment(page, [
@@ -151,7 +159,7 @@ for (const width of [390, 1440]) {
         selector,
       ).toBe(true);
 
-    const bad = [...map, ...ledger].filter(
+    const bad = [...map, ...ledger, ...appearance].filter(
       ({ part, offset, geometry }) =>
         !Number.isFinite(offset) ||
         Math.abs(offset) > 1.35 ||
@@ -160,3 +168,39 @@ for (const width of [390, 1440]) {
     expect(bad).toEqual([]);
   });
 }
+
+test("小螢幕及橫拿手機不會因搜尋框或日期元件而縮小字級", async ({ page }) => {
+  for (const [route, width, height] of [
+    ["/batches", 390, 844],
+    ["/logbook", 844, 390],
+    ["/transfers", 768, 1024],
+    ["/records", 844, 390],
+    ["/breeding", 844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(route);
+    await expect(page.getByRole("searchbox").first(), route).toBeVisible();
+    const small = await page
+      .locator(
+        'input:visible:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),select:visible,textarea:visible',
+      )
+      .evaluateAll((nodes) =>
+        nodes.flatMap((el) => {
+          const style = getComputedStyle(el);
+          return style.opacity !== "0" && parseFloat(style.fontSize) < 16
+            ? [
+                [
+                  el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? el.tagName,
+                  style.fontSize,
+                ],
+              ]
+            : [];
+        }),
+      );
+    expect(small, route).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      route,
+    ).toBeLessThanOrEqual(width);
+  }
+});

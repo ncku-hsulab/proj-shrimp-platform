@@ -173,15 +173,36 @@ test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態",
   await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
   await input.press("Escape");
   await expect(find).toBeFocused();
-  await page.locator(".account").click();
   const root = page.locator("html");
-  await page.getByRole("button", { name: "深色" }).click();
-  await expect(root).toHaveAttribute("data-theme", "dark");
-  await page.reload();
-  await expect(root).toHaveAttribute("data-theme", "dark");
+  const bar = page.locator('meta[name="theme-color"]');
+  await expect(bar).toHaveAttribute("content", "#000000");
+  for (const selector of ["html", ".masthead", ".rail-nav", ".field-detail", ".field-canvas"]) {
+    await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  }
   await page.locator(".account").click();
-  await page.getByRole("button", { name: "雙色" }).click();
-  await expect(root).not.toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "亮色" }).click();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await expect(bar).toHaveAttribute("content", "#f6f5f2");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.locator(".account").click();
+  await expect(bar).toHaveAttribute("content", "#f6f5f2");
+  await page.getByRole("button", { name: "純黑" }).click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(bar).toHaveAttribute("content", "#000000");
+  await page.reload();
+  await expect(page.locator(".field-canvas")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+});
+
+test("舊版雙色偏好會全頁套用純黑，列印仍用白紙", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("field.appearance", "split"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  for (const selector of ["html", ".masthead", ".field-canvas", ".pond-peek", ".tab-bar"]) {
+    await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  }
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
 test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({ page }) => {

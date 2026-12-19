@@ -34,15 +34,27 @@
   display: block;
   max-width: 100%;
   height: min(52dvh, 610px);
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 2px 15px #0002;
   aspect-ratio: 210/297;
+}
+/* Apply to the outer image. WebKit ignores CSS colour filters on an
+   <image> inside SVG even when the computed filter is present. */
+.scan-preview svg,
+.matched-row {
+  filter: var(--page-preview, none);
+}
+.scan-preview .scan-focus {
+  stroke: var(--ncku);
+  fill: var(--ncku);
+  fill-opacity: 0.1;
 }
 .original-hit {
   cursor: pointer;
 }
 .original-hit:hover {
-  fill: #a31f3411;
+  fill: var(--ncku);
+  fill-opacity: 0.08;
 }
 .original-heading {
   display: flex;
@@ -60,7 +72,7 @@
   display: block;
   width: 100%;
   min-height: 30px;
-  background: white;
+  background: var(--surface);
 }
 .entire-page {
   max-height: 60dvh;

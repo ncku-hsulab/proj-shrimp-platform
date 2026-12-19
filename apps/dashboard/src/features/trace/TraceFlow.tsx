@@ -167,7 +167,7 @@ function Graph({ flow, batch }: { flow: Flow; batch: string }) {
                   <path className="flow-wire" d={link.path} />
                   {!link.uncertain && (
                     <path
-                      className="flow-glow"
+                      className="flow-dot"
                       style={{ animationDelay: -(i % 5) * 0.51 + "s" }}
                       d={link.path}
                     />

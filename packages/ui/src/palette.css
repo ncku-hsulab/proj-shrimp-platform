@@ -1,5 +1,5 @@
-/* The desk stays light and the observation surface stays dark in the default
-   split appearance. All ink and control colours inherit the surface locally. */
+/* Screens share one palette all the way to the safe areas. Only explicit
+   light mode and paper output use a light background. */
 :root {
   color-scheme: light;
   --ncku: #a31f34;
@@ -45,42 +45,39 @@
   --series-5: #71528a;
 }
 @media screen {
-  :root[data-theme="dark"],
-  :root:not([data-theme="light"])
-    :where(.masthead, .field-canvas:not(.list-mode), .overview-primary .plan-wrap, .ink-surface) {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --brand: #f5a7b2;
-    --maroon: #ffebef;
-    --gold: #e6c797;
-    --brand-dark: #ffb9c4;
-    --brand-wash: #f460831c;
-    --ink: #f5f3ee;
-    --muted: #b5b5b9;
-    --line: #ffffff17;
-    --border: #ffffff29;
-    --paper: #1c1d20;
-    --surface: #242528;
-    --chrome: #1c1d20;
-    --canvas: #212225;
-    --tint: #35363a;
-    --raised: #303135;
+    --brand: #f3a0ac;
+    --maroon: #f3e5e8;
+    --gold: #dbc197;
+    --brand-dark: #f7afba;
+    --brand-wash: #ec6d831a;
+    --ink: #e9e9eb;
+    --muted: #a3a3a9;
+    --line: #ffffff1b;
+    --border: #ffffff32;
+    --paper: #000000;
+    --chrome: var(--paper);
+    --canvas: var(--paper);
+    --surface: #101012;
+    --raised: #1a1a1d;
+    --tint: #222225;
     --hover: #ffffff12;
-    --teal: #9fdbd5;
-    --positive: #9cdbba;
-    --seafoam: #69c09b14;
-    --amber: #efc28b;
-    --amber-wash: #e8a03c1c;
-    --accent: #a9c8ff;
-    --accent-wash: #6a90f51c;
-    --action: #eeece6;
-    --action-hover: #dad8d2;
-    --action-text: #1c1c20;
-    --overlay: #08090ba8;
-    --shade: 0 12px 40px -10px #0006;
-    --focus: 0 0 0 3px #739eff30;
-    --glass: #303135eb;
-    --glass-edge: #ffffff1e;
-    --glass-shadow: 0 4px 16px #0002;
+    --teal: #8fcec8;
+    --positive: #92cbad;
+    --seafoam: #69c09b1a;
+    --amber: #e2b37b;
+    --amber-wash: #e8a03c21;
+    --accent: #a5bff4;
+    --accent-wash: #6a90f526;
+    --action: var(--ncku);
+    --action-hover: #b62941;
+    --overlay: #000000ad;
+    --shade: 0 12px 40px -10px #000a;
+    --focus: 0 0 0 3px #739eff38;
+    --glass: #141416eb;
+    --glass-edge: #ffffff22;
+    --glass-shadow: 0 4px 16px #0004;
     --series-1: #a3ced1;
     --series-2: #efa9b3;
     --series-3: #dfc38c;

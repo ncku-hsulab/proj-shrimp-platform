@@ -47,7 +47,7 @@ test("分養流向從原單核對分池、差額與實收，切回批次重用�
   expect(await page.pageErrors()).toEqual([]);
 });
 
-test("手機單手切換節點，可回起點、按鍵前進或暫停光點", async ({ page }) => {
+test("手機單手切換節點，可回起點、按鍵前進或暫停動點", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/batches");
   await choosePrimary(page);
@@ -55,7 +55,7 @@ test("手機單手切換節點，可回起點、按鍵前進或暫停光點", as
   await expect(focus(page)).toContainText("安南 → 花蓮");
   await expect.poll(() => scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   await button(page, "暫停流動").click();
-  await expect(page.locator(".flow-glow").first()).toHaveCSS("animation-play-state", "paused");
+  await expect(page.locator(".flow-dot").first()).toHaveCSS("animation-play-state", "paused");
   await button(page, "回到起點").click();
   await expect(focus(page)).toContainText("放養");
   await expect.poll(() => scroll.evaluate((el) => el.scrollLeft)).toBe(0);
@@ -90,7 +90,7 @@ test("簽收原單缺失時分開列示，亮色及減少動態模式仍可辨�
   await expect(page.locator('.flow-node[data-kind="unlinked"]')).toContainText("來源待核");
   await expect(page.locator(".flow-detail")).toContainText("未連接收方池期");
   await expect(page.locator('.flow-wires [data-uncertain="true"]')).toHaveCount(2);
-  await expect(page.locator(".flow-glow").first()).toBeHidden();
+  await expect(page.locator(".flow-dot").first()).toBeHidden();
   await expect(button(page, "簽收原單")).toHaveCount(0);
   const result = await new AxeBuilder({ page })
     .include(".trace-grid")

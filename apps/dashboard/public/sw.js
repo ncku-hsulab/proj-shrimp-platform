@@ -1,6 +1,6 @@
 // A single public, self-contained offline page. Bump the version whenever it changes.
 const prefix = "shrimp-field-offline-";
-const current = prefix + "1";
+const current = prefix + "2";
 const fallback = "/offline.html";
 
 self.addEventListener("install", (event) => {

@@ -136,6 +136,35 @@
   height: auto;
   box-shadow: 0 6px 35px #0002;
 }
+/* The source pixels, full-colour viewer and A4 print portal are untouched. */
+@media screen {
+  :root:not([data-theme="light"]) .paper-workspace {
+    --page-preview: invert(0.94) hue-rotate(180deg) brightness(1.16);
+  }
+  :root:not([data-theme="light"]) .sheet-canvas .sheet-layout {
+    fill: var(--ink);
+
+    .page-stock {
+      fill: var(--surface);
+    }
+    .column-strip {
+      fill: var(--tint);
+    }
+    .registration-mark {
+      fill: var(--ink);
+    }
+    text[fill],
+    g[fill] {
+      fill: var(--muted);
+    }
+    [stroke] {
+      stroke: var(--muted);
+    }
+    line[stroke-dasharray] {
+      stroke: var(--border);
+    }
+  }
+}
 .sheet-notes {
   padding-top: 8px;
 }

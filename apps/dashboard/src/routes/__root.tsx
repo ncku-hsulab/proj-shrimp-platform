@@ -8,7 +8,7 @@ import {
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
-import { beforePaint } from "@/app/Appearance";
+import { barColor, beforePaint } from "@/app/Appearance";
 import { Gate } from "@/app/Gate";
 import { PwaProvider } from "@/app/pwa";
 import type { Services } from "@/api/queries";
@@ -20,7 +20,7 @@ export const Route = createRootRouteWithContext<Services>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#1c1d20" },
+      { name: "theme-color", content: barColor() },
       { name: "application-name", content: "草蝦場務" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },

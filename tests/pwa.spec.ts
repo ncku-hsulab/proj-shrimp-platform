@@ -34,6 +34,8 @@ test("安裝資訊、圖示尺寸和遮罩安全區", async ({ page, context, re
     scope: "/",
     start_url: "/",
     display: "standalone",
+    theme_color: "#000000",
+    background_color: "#000000",
     icons: [
       { sizes: "192x192", purpose: "any" },
       { sizes: "512x512", purpose: "any" },
@@ -103,9 +105,12 @@ test("離線只顯示公開重試頁，恢復後回到原工作區", async ({ pa
     const paper = await page.goto("/paper", { waitUntil: "domcontentloaded" });
     expect(paper?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("heading", { name: "暫時無法連線" })).toBeVisible();
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await page.evaluate(() => localStorage.setItem("field.appearance", "light"));
     const response = await page.goto("/logbook", { waitUntil: "domcontentloaded" });
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("heading", { name: "暫時無法連線" })).toBeVisible();
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(250, 249, 246)");
     await expect(page.locator("input,form,textarea")).toHaveCount(0);
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
     const blocked = await page.evaluate(async () =>
