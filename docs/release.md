@@ -1,6 +1,12 @@
 # 驗證與交付
 
-`main` 接收變更時會自動驗證。要取得可攜的 Linux amd64 映像，在私人庫的 [Verify and package](https://github.com/ncku-hsulab/proj-shrimp-platform/actions/workflows/ci.yml) 按 **Run workflow**，選 `main`。驗證全過後才執行打包。流程不建立公開 Release、不推送映像，也不會連線至場站。
+`main` 接收變更時會自動驗證。要取得可攜的 Linux amd64 映像，在 [Verify and package](https://github.com/ncku-hsulab/proj-shrimp-platform/actions/workflows/ci.yml) 按 **Run workflow**，選 `main`。驗證全過後才執行打包。流程不建立公開 Release、不推送映像，也不會連線至場站。
+
+## 公開範圍
+
+本專案公開原始碼、合成範例、操作說明和自動驗證結果。正式服務仍需獨立部署並設定授權。提交程式、回報問題或附上截圖時，請使用合成資料。錄音、逐字稿、現場照片、掃描原件、備份和金鑰應留在受控環境。工作紀錄、失敗截圖和交付映像都可能被外部讀者查看或下載。
+
+流程在 GitHub 提供的標準 `ubuntu-24.04` 環境執行。[GitHub 的計費說明](https://docs.github.com/en/billing/concepts/product-billing/github-actions)指出，公開專案使用標準執行環境不會扣抵組織內含的運算用量。流程只要求讀取原始碼，使用合成資料與臨時授權名單。PR 不會觸發交付映像的建置。
 
 ## 每次改版如何檢查
 
