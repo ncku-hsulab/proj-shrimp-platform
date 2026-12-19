@@ -118,7 +118,7 @@ jobs:
           retention-days: 3
 
   image:
-    name: Private Linux image · manual runs only
+    name: Linux image · manual runs only
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: [api, dashboard, integration]
     runs-on: ubuntu-24.04
