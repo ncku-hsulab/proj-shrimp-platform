@@ -220,6 +220,10 @@ test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({
   await page.getByRole("link", { name: "場域總覽" }).click();
   await expect(canvas).toHaveCount(1);
   expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
+  // A cached 3D view must not flash the vector preview over the canvas.
+  for (const selector of [".site-model", ".plan-structure", ".plan-tank"]) {
+    await expect(page.locator(selector).first()).toHaveCSS("transition-duration", "0s");
+  }
   await page.getByRole("button", { name: "平面", exact: true }).click();
   await page.locator('[data-pond-code="NR1-3"]').click();
   await page.getByRole("button", { name: "立體", exact: true }).click();

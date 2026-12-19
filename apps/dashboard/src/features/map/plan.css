@@ -22,7 +22,9 @@
   transition: opacity 0.3s ease-out;
   pointer-events: none;
 }
-.site-model[data-warm] {
+/* Fade the vector preview only on the first paint of a new scene. */
+.site-model[data-warm],
+.site-figure:has(.site-model[data-warm]) :is(.plan-structure, .plan-tank) {
   transition: none;
 }
 .site-figure[data-rendered] .site-model {
