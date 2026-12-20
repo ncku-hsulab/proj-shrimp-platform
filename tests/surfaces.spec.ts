@@ -365,6 +365,7 @@ test.describe("延遲載入歷史資料", () => {
         .locator('.plan-pond[aria-pressed="true"]')
         .getAttribute("data-pond-code");
       expect(code).toBeTruthy();
+      const liveMap = await page.locator(".plan-scroll").boundingBox();
       await page.locator(".time-link").click();
       const frame = page.locator(".replay .plan-stage");
       const marker = frame.locator('[data-pond-code="' + code + '"]');
@@ -378,6 +379,7 @@ test.describe("延遲載入歷史資料", () => {
         if (width === 390) await expect(position).toHaveText(code!);
         const map = page.locator(".replay .plan-scroll");
         const height = (await map.boundingBox())!.height;
+        expect(Math.abs(height - liveMap!.height)).toBeLessThan(2);
         const top = (await ruler.boundingBox())!.y;
         release();
         await expect(page.locator(".snapshot-status")).toHaveCount(0);
