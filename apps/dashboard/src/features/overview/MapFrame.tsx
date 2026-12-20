@@ -24,7 +24,7 @@ type FrameProps = {
 
 export function MapFrame({ children, history = false, ...props }: FrameProps) {
   const { site } = useApp();
-  const scope = site + (history ? "-history" : "");
+  const scope = site;
   const controls = useMapControls(scope);
   const { zoom, zone, moveTo, change } = controls;
   const { ponds } = props;

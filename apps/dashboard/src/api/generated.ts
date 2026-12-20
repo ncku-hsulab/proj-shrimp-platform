@@ -611,6 +611,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timeline/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 timeline by site */
+        get: operations["get-api-v1-timeline-by-site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/water": {
         parameters: {
             query?: never;
@@ -2204,6 +2221,19 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        Timeline: {
+            days: components["schemas"]["TimelineDay"][];
+        };
+        TimelineDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            eventCount: number;
+            /** Format: date-time */
+            lastEventAt?: string;
+            /** Format: int64 */
+            sourceCount: number;
+        };
         Trace: {
             fromSpawn?: boolean;
             legs: components["schemas"]["Leg"][];
@@ -2532,6 +2562,7 @@ export interface operations {
     "get-api-v1-archive-by-site": {
         parameters: {
             query?: {
+                day?: string;
                 summary?: boolean;
                 pond?: string;
                 kind?: string;
@@ -4538,6 +4569,37 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-timeline-by-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

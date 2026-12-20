@@ -19,14 +19,6 @@
   font-size: 11px;
   color: var(--muted);
 }
-.time-link svg:last-child {
-  align-self: flex-start;
-  color: var(--muted);
-}
-.time-link:hover svg:last-child {
-  color: var(--ink);
-  translate: 1px -1px;
-}
 .ruler-track {
   position: relative;
   flex: 1;
@@ -136,5 +128,94 @@
 @media (max-width: 1120px) {
   .history-ruler {
     gap: 15px;
+  }
+}
+.timeline-line {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+.time-pan {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  border-radius: 22px;
+  color: var(--muted);
+  transition: background var(--fast);
+}
+.time-pan:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ruler-track input[type="range"] {
+  touch-action: none;
+  z-index: 2;
+}
+.ruler-activity {
+  position: absolute;
+  top: -10px;
+  width: 100%;
+  height: 8px;
+  pointer-events: none;
+}
+.ruler-activity i {
+  position: absolute;
+  bottom: 0;
+  background: var(--muted);
+  border-inline-end: 1px solid var(--paper);
+  border-radius: 3px;
+  opacity: 0.6;
+}
+.ruler-activity i[data-event] {
+  background: var(--accent);
+  opacity: 0.9;
+}
+.ruler-track .tick-tag {
+  z-index: 4;
+  bottom: calc(100% + 14px);
+  left: clamp(66px, calc(var(--cursor) * 100%), 100% - 66px);
+  text-align: center;
+}
+.tick-tag small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+@media (max-width: 640px) {
+  .timeline-line {
+    gap: 0;
+  }
+  .time-pan {
+    width: 21px;
+  }
+  .field-canvas .history-ruler {
+    gap: 8px;
+  }
+}
+.time-latest {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 2px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 6px;
+  color: var(--muted);
+  background: var(--paper);
+  border-radius: 14px;
+  white-space: nowrap;
+  z-index: 3;
+}
+.time-latest:hover {
+  color: var(--ink);
+}
+@media (max-width: 500px) {
+  .time-latest {
+    font-size: 10px;
+    left: -12px;
   }
 }

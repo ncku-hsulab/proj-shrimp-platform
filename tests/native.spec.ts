@@ -146,6 +146,7 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   await expect(track).toHaveValue("168");
   const box = await track.boundingBox();
   if (!box) throw new Error("無時間軸");
+  const stage = await page.locator(".plan-stage").elementHandle();
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width * 0.85, y);
   await page.mouse.down();
@@ -154,6 +155,15 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   expect(hits).toEqual([]);
   await page.mouse.up();
   await expect(page.locator(".replay .plan-stage")).toBeVisible();
+  expect(hits).toHaveLength(1);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(await stage!.evaluate((node) => node.isConnected)).toBe(true);
+  const tick = page.locator(".ruler-ticks span").first();
+  const original = await tick.textContent();
+  await track.hover();
+  await page.mouse.wheel(0, 340);
+  await expect(tick).not.toHaveText(original!);
+  await expect(track).toHaveAttribute("max", "168");
   expect(hits).toHaveLength(1);
   for (const n of [30, 180]) {
     await choose(page.getByLabel("時間軸範圍"), String(n));
@@ -165,6 +175,7 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   await page.getByRole("button", { name: "前往", exact: true }).click();
   await expect(page.locator(".moment-button time")).toHaveText("2025-12-02 19:29:47");
   await page.locator(".return-live").click();
+  expect(await stage!.evaluate((node) => node.isConnected)).toBe(true);
   await expect(page.locator(".inspector-id")).toBeVisible();
   await expect(page.locator(".entry-action")).toHaveCount(0);
 });

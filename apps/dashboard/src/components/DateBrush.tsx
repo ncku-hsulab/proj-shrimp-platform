@@ -33,6 +33,7 @@ export function DateBrush({ full, range, set }: Props) {
   return (
     <div
       className="date-brush"
+      title={"資料範圍 " + full.start + " 至 " + full.end}
       aria-hidden
       onPointerDown={adjust}
       onPointerMove={adjust}
@@ -40,7 +41,13 @@ export function DateBrush({ full, range, set }: Props) {
         drag.current = null;
       }}
     >
-      <i style={{ left: (start / days) * 100 + "%", right: (1 - end / days) * 100 + "%" }} />
+      <i
+        style={{
+          clipPath: "inset(0 " + (1 - end / days) * 100 + "% 0 " + (start / days) * 100 + "%)",
+        }}
+      />
+      <b style={{ left: (start / days) * 100 + "%" }} />
+      <b style={{ left: (end / days) * 100 + "%" }} />
     </div>
   );
 }

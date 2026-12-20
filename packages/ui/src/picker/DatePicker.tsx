@@ -78,7 +78,16 @@ export function DatePicker({
               }
             }}
           >
-            <span id={description}>{compact && value ? value.replaceAll("-", "/") : text}</span>
+            <span id={description}>
+              {compact && value ? (
+                <>
+                  <span className="date-long">{text.replaceAll(" ", "")}</span>
+                  <span className="date-short">{value.replaceAll("-", "/")}</span>
+                </>
+              ) : (
+                text
+              )}
+            </span>
             <CalendarDays size={17} aria-hidden />
           </button>
         }

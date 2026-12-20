@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router";
+import { useWorkspaceWriter } from "@/app/state";
+import { useTimeline } from "./timeline";
 import type { Pond, Snapshot } from "@/api/types";
 import { Button } from "@ui";
 import { useApp } from "@/app/context";
@@ -19,6 +22,10 @@ export function AtTime({
 }) {
   const { board, selected, site, user } = useApp();
   const jump = useJump();
+  const write = useWorkspaceWriter();
+  const day = snapshot.at.slice(0, 10);
+  const record = useTimeline().data?.get(day);
+
   return (
     <aside className="at-time" aria-label="歷史池況">
       <p className="as-of">回看 · {formatTime(snapshot.at)}（台北）</p>
@@ -35,6 +42,18 @@ export function AtTime({
         )}
       </div>
       <div className="pond-section stack">
+        {record?.sourceCount ? (
+          <Link
+            className="inline-link"
+            to="/activity"
+            onClick={() => {
+              write("sourceHistory", true);
+              write("archive/" + site, { day });
+            }}
+          >
+            查看當日全場歷史紀錄 · {record.sourceCount} 筆 ↗
+          </Link>
+        ) : null}
         <h3>當時的占池紀錄</h3>
         {prior.holdings.map((h) => (
           <div key={h.batchId + h.sex} className="split">

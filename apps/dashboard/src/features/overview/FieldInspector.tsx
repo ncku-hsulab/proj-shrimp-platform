@@ -46,16 +46,19 @@ export function useFieldInspector() {
 }
 
 export function FieldInspector({
+  history,
   count,
   pinned,
   children,
 }: {
+  history?: ReactNode;
   count: number;
   pinned: boolean;
   children: ReactNode;
 }) {
   const { board, site, selected } = useApp();
   const panel = useRef<HTMLDivElement>(null);
+  const reviewing = !!history;
   useLayoutEffect(() => {
     const node = panel.current;
     if (!node) return;
@@ -68,7 +71,7 @@ export function FieldInspector({
     };
     node.addEventListener("scroll", update, { passive: true });
     return () => node.removeEventListener("scroll", update);
-  }, [selected.code, site]);
+  }, [selected.code, site, reviewing]);
 
   return (
     <div
@@ -81,14 +84,20 @@ export function FieldInspector({
       <div className="find-pond">
         <div className="inspector-context">
           <span className="sync-time">
-            {count} 池 <i /> {shortDate(board.now)} {formatTime(board.now).slice(-5)} 更新
+            {history ? (
+              "回看 · 唯讀 · 台北時間"
+            ) : (
+              <>
+                {count} 池 <i /> {shortDate(board.now)} {formatTime(board.now).slice(-5)} 更新
+              </>
+            )}
           </span>
           <strong aria-hidden="true">{selected.code}</strong>
         </div>
         {children}
       </div>
       <ScrollStart />
-      <PondPanel layout="inspector" />
+      {history ?? <PondPanel layout="inspector" />}
       <ScrollEdge />
     </div>
   );

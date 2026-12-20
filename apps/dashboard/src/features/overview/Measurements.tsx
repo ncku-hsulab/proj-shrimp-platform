@@ -1,7 +1,7 @@
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Segments } from "@ui";
+import { Segments, Trend } from "@ui";
 import type { Detail } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -44,6 +44,7 @@ export function Measurements({ data, sheet }: { data: Detail; sheet: boolean }) 
     const points = data.water.map((row) => ({ date: row.at, value: row.data[mode] ?? null }));
     return points.some((point) => point.value !== null) ? [{ name: label, color, points }] : [];
   }, [board, data, mode, label, color]);
+  const Chart = sheet ? Trend : RangeTrend;
   const open = () => jump.report(selected);
   return (
     <section className="mini-plot">
@@ -55,7 +56,7 @@ export function Measurements({ data, sheet }: { data: Detail; sheet: boolean }) 
       </div>
       {series.length > 0 ? (
         <div className="preview-samples">
-          <RangeTrend
+          <Chart
             key={mode}
             label={selected.code + " " + label + "最近量測"}
             readout

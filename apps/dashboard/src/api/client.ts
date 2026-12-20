@@ -245,6 +245,8 @@ export function createApi({
     trace: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/batches/{id}", { params: { path: { id } }, signal })),
     brood: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/brood", { signal })),
+    timeline: (site: Site, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/timeline/{site}", { params: { path: { site } }, signal })),
     archive: (site: Site, query: ArchiveFilter, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/archive/{site}", { params: { path: { site }, query }, signal })),
     events: (query: EventFilter, signal?: AbortSignal) =>

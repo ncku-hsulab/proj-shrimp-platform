@@ -1,4 +1,3 @@
-import { extent } from "@/components/trendWindow";
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -15,7 +14,6 @@ import "./lineage.css";
 type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; limit?: number };
 export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond?: boolean }) {
   const { site } = useApp();
-  const span = extent(rows.flatMap((row) => row.points.map((p) => p.day)));
   const [focus, set] = useWorkspaceState<Focus>((byPond ? "pondGrowth/" : "familyGrowth/") + site, {
     mode: byPond ? "pond" : "family",
     search: "",
@@ -47,11 +45,6 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   };
   return (
     <div className="lineage">
-      {span.start && (
-        <p className="lineage-span">
-          全場秤重紀錄　{span.start} 至 {span.end}
-        </p>
-      )}
       <div className="lineage-tools">
         {byPond ? (
           <h2>各池歷史秤重</h2>
@@ -185,22 +178,31 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
 }
 
 function Summary({ row, compare }: { row: Lineage; compare: boolean }) {
-  const { first, last, adg, gain, days } = growth(row);
+  const { first, last, adg, gain } = growth(row);
   const jump = useJump();
   const { site } = useApp();
   return (
     <div className="lineage-summary">
-      <div>
-        {[
-          compare && row.name,
-          row.family,
-          row.generation,
-          row.mother && "母蝦 " + row.mother,
-          row.genes && (row.batchId || site === "hualien" ? "基因 " : "家系特性 ") + row.genes,
-          row.pond,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+      <div className="lineage-meta">
+        <span>
+          {[
+            compare && row.name,
+            row.family,
+            row.generation,
+            row.mother && "母蝦 " + row.mother,
+            row.genes && (row.batchId || site === "hualien" ? "基因 " : "家系特性 ") + row.genes,
+            row.pond,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        {row.batchId ? (
+          <button className="inline-link" onClick={() => jump.batch(row.batchId!)}>
+            批次追溯 <ArrowUpRight size={14} />
+          </button>
+        ) : (
+          <small>{row.source}</small>
+        )}
       </div>
       {first && last && (
         <dl>
@@ -222,17 +224,6 @@ function Summary({ row, compare }: { row: Lineage; compare: boolean }) {
           </div>
         </dl>
       )}
-      {last && (
-        <small>{days ? first.day + " 至 " + last.day + " · " + days + " 天" : last.day}</small>
-      )}
-      <small>
-        {row.source}{" "}
-        {row.batchId && (
-          <button className="inline-link" onClick={() => jump.batch(row.batchId!)}>
-            批次追溯 <ArrowUpRight size={14} />
-          </button>
-        )}
-      </small>
     </div>
   );
 }

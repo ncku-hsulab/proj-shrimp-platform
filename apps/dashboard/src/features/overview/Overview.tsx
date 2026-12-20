@@ -12,7 +12,8 @@ import { matchesPond, sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { PondPeek } from "./PondPeek";
-import { Ruler } from "./Ruler";
+import { useReplay } from "./History";
+
 import { MapFrame } from "./MapFrame";
 import { PondList } from "./PondList";
 import { FieldInspector, useFieldInspector } from "./FieldInspector";
@@ -50,10 +51,13 @@ const views = [
   },
 ] as const;
 
-export function Overview() {
+export function Overview({ initialReplay = false }: { initialReplay?: boolean }) {
+  const replay = useReplay(initialReplay);
+  const reviewing = replay.active;
   const { board, site, selected, select, user } = useApp();
   const { pinned, pin, closeButton, openButton } = useFieldInspector();
-  const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
+  const [liveView, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
+  const view = reviewing && liveView === "list" ? "map" : liveView;
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
   const [status, setStatus] = useWorkspaceState<Pond["status"] | "attention" | "">(
     "overviewStatus-" + site,
@@ -176,9 +180,9 @@ export function Overview() {
     <Segments
       indicator="capsule"
       group={compact ? "plan-modes" : undefined}
-      name="場域檢視"
+      name={reviewing ? "回看檢視" : "場域檢視"}
       value={view}
-      items={views}
+      items={reviewing ? views.slice(0, 2) : views}
       choose={(next) => {
         if (next === view) return;
         if (next === "list" || view === "list") changeView("map-change", () => setView(next));
@@ -188,20 +192,34 @@ export function Overview() {
   );
   return (
     <>
-      <div className="field-workspace" data-inspector={pinned || undefined}>
+      <div
+        className={reviewing ? "field-workspace replay" : "field-workspace"}
+        data-inspector={pinned || undefined}
+      >
         {compact && view !== "list" && (
           <HeaderActions>
-            {filterButton}
-            {lookup}
+            {reviewing ? (
+              replay.live
+            ) : (
+              <>
+                {filterButton}
+                {lookup}
+              </>
+            )}
           </HeaderActions>
         )}
         {!compact && (
-          <FieldInspector count={ponds.length} pinned={pinned}>
+          <FieldInspector
+            history={reviewing ? replay.info : undefined}
+            count={ponds.length}
+            pinned={pinned}
+          >
             {closeButton}
           </FieldInspector>
         )}
         <section
           className={"field-canvas" + (view === "list" ? " list-mode" : "")}
+          aria-busy={reviewing && replay.busy}
           aria-label="場域工作區"
         >
           {!compact ? (
@@ -209,7 +227,7 @@ export function Overview() {
               {openButton}
               <h1 className="sr-only">場域總覽</h1>
               {viewSwitch}
-              {filterButton}
+              {reviewing ? replay.live : filterButton}
             </div>
           ) : (
             view === "list" && (
@@ -219,14 +237,16 @@ export function Overview() {
               </div>
             )
           )}
+          {reviewing && replay.clock}
           {view !== "list" ? (
             <MapFrame
-              matchingCodes={matchingCodes}
+              history={reviewing}
+              matchingCodes={reviewing ? undefined : matchingCodes}
               request={request}
               key={site}
               relief={view === "map"}
-              ponds={ponds}
-              pick={pick}
+              ponds={reviewing ? replay.ponds : ponds}
+              pick={reviewing ? replay.choose : pick}
             >
               {compact && viewSwitch}
             </MapFrame>
@@ -261,9 +281,10 @@ export function Overview() {
               </PondList>
             </div>
           )}
-          {view !== "list" && <Ruler />}
+          {view !== "list" && replay.ruler}
         </section>
-        {compact && view !== "list" && (
+        {replay.overlay}
+        {compact && !reviewing && view !== "list" && (
           <PondPeek source={summary} expand={() => setPhoneDetail(true)} />
         )}
       </div>

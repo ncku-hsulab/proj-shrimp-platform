@@ -71,10 +71,12 @@ export default function Archive({ close }: { close: () => void }) {
             ))}
           </Selector>
           <DatePicker
-            kind="month"
-            aria-label="紀錄月份"
-            value={filter.month ?? ""}
-            onValueChange={(month) => update({ month: month || undefined })}
+            kind={filter.day ? "date" : "month"}
+            aria-label={filter.day ? "紀錄日期" : "紀錄月份"}
+            value={filter.day ?? filter.month ?? ""}
+            onValueChange={(month) =>
+              update(filter.day ? { day: month || undefined } : { month: month || undefined })
+            }
           />
         </div>
         <div className="archive-pages">

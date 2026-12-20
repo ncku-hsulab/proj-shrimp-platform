@@ -1,3 +1,4 @@
+import { extent } from "@/components/trendWindow";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Segments } from "@ui";
@@ -36,13 +37,21 @@ export function Analysis() {
       show("trends");
     },
   };
+  const span = extent(data?.lineages?.flatMap((row) => row.points.map((p) => p.day)) ?? []);
   const historic = !current && view === "trends" && !!data?.lineages?.length;
   return (
     <div className="analysis">
       <header className="analysis-toolbar">
         <h1>育成分析</h1>
         <Segments indicator="capsule" name="分析檢視" items={views} value={view} choose={show} />
-        {date && <time dateTime={date}>{date.replaceAll("-", " / ")}</time>}
+        {(historic || view === "family") && span.start ? (
+          <span className="lineage-span" title={"全場秤重 " + span.start + " 至 " + span.end}>
+            全場秤重　{span.start.slice(0, 7).replace("-", "/")} –{" "}
+            {span.end.slice(0, 7).replace("-", "/")}
+          </span>
+        ) : (
+          date && <time dateTime={date}>{date.replaceAll("-", " / ")}</time>
+        )}
       </header>
       {!current && !historic && view !== "family" ? (
         <Empty title="本場沒有進行中的育成池期" />

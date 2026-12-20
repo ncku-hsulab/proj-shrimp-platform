@@ -1,7 +1,6 @@
 import { DateBrush } from "./DateBrush";
-import { CalendarRange, ChevronDown } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
-import { DatePicker, Reveal, Segments, Trend, type TrendProps } from "@ui";
+import { useState, type ReactNode } from "react";
+import { DatePicker, Selector, Trend, type TrendProps } from "@ui";
 import { extent, recent, within, type WindowDays } from "./trendWindow";
 import "./range-trend.css";
 
@@ -24,12 +23,6 @@ function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowD
     0,
   );
   const presets = [7, 30, 90, 365].filter((n) => recent(full, n).start > full.start);
-  const [open, toggle] = useState(false);
-  const id = useId();
-  const sameYear = start.slice(0, 4) === end.slice(0, 4);
-  const period =
-    start.replaceAll("-", "/") +
-    (start === end ? "" : " – " + end.slice(sameYear ? 5 : 0).replaceAll("-", "/"));
   const options = [0, ...presets].map((n) => ({
     value: String(n),
     label: n ? n + " 天" : "全期",
@@ -39,69 +32,51 @@ function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowD
   return (
     <>
       <div className="plot-window">
-        <div className="plot-summary">
+        <div className="plot-inline">
           {full.start === full.end ? (
-            <span>僅有 {period} 的紀錄</span>
+            <span>僅有 {start.replaceAll("-", "/")} 的紀錄</span>
           ) : (
-            <button
-              type="button"
-              className="plot-toggle"
-              aria-label={"選擇圖表區間 " + period}
-              aria-expanded={open}
-              aria-controls={open ? id : undefined}
-              onClick={() => toggle(!open)}
-            >
-              <CalendarRange size={16} />
-              <span>{period}</span>
-              <ChevronDown size={14} />
-            </button>
-          )}
-          <output>
-            {match?.value === "0" && start !== end && <span>全期 · </span>}
-            {count} 筆
-          </output>
-        </div>
-        <Reveal open={open} id={id} className="plot-reveal">
-          <div className="plot-dates">
-            <div>
-              <DatePicker
-                compact
-                aria-label="圖表起日"
-                value={start}
-                min={full.start}
-                max={end}
-                clearable={false}
-                onValueChange={(start) => set({ ...range, start })}
-              />
-              <span>至</span>
-              <DatePicker
-                compact
-                aria-label="圖表迄日"
-                value={end}
-                min={start}
-                max={full.end}
-                clearable={false}
-                onValueChange={(end) => set({ ...range, end })}
-              />
-            </div>
-
-            {presets.length > 0 && (
-              <Segments
-                indicator="capsule"
-                name="快捷區間"
-                items={options}
+            <>
+              <div className="plot-period">
+                <DatePicker
+                  compact
+                  aria-label="圖表起日"
+                  value={start}
+                  min={full.start}
+                  max={end}
+                  clearable={false}
+                  onValueChange={(start) => set({ ...range, start })}
+                />
+                <span>至</span>
+                <DatePicker
+                  compact
+                  aria-label="圖表迄日"
+                  value={end}
+                  min={start}
+                  max={full.end}
+                  clearable={false}
+                  onValueChange={(end) => set({ ...range, end })}
+                />
+              </div>
+              <DateBrush full={full} range={range} set={set} />
+              <Selector
+                aria-label="快捷區間"
                 value={match?.value ?? ""}
-                choose={(v) => set(options.find((o) => o.value === v)!.target)}
-              />
-            )}
-          </div>
-          {presets.length > 0 && <DateBrush full={full} range={range} set={set} />}
-          <div className="plot-extent">
-            <span>{full.start}</span>
-            <span>資料範圍</span>
-            <span>{full.end}</span>
-          </div>
-        </Reveal>
+                onValueChange={(v) => set(options.find((o) => o.value === v)!.target)}
+              >
+                <option value="" disabled hidden>
+                  自訂
+                </option>
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Selector>
+            </>
+          )}
+          <output>{count} 筆</output>
+        </div>
       </div>
       {summary?.(range, selected)}
       {count ? (

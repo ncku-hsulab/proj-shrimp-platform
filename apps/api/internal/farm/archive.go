@@ -24,7 +24,14 @@ CREATE INDEX IF NOT EXISTS source_kind ON source_records(site,kind);
 CREATE INDEX IF NOT EXISTS source_pond ON source_records(site,pond);
 `
 
+const verifiedDay = `length(day)=10 AND date(day,'+0 days')=day AND coalesce(json_extract(fields,'$.日期待核'),'')=''`
+
+func canReadArchive(a Actor, site string) bool {
+	return (a.Site == "" || a.Site == site) && a.Role != "sensor"
+}
+
 type ArchiveQuery struct {
+	Day     string `query:"day" format:"date"`
 	Summary bool   `query:"summary"`
 	Site    string `path:"site" enum:"annan,hualien"`
 	Pond    string `query:"pond" maxLength:"128"`
@@ -62,7 +69,7 @@ func (s *Store) HasArchive(ctx context.Context) (bool, error) {
 }
 func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (ArchivePage, error) {
 	page := ArchivePage{Kinds: []string{}, Ponds: []string{}, Items: []SourceRecord{}}
-	if actor.Site != "" && actor.Site != q.Site || actor.Role == "sensor" {
+	if !canReadArchive(actor, q.Site) {
 		return page, ErrForbidden
 	}
 	if q.Summary {
@@ -111,6 +118,10 @@ func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (Archi
 	if q.Kind != "" {
 		where += " AND kind=?"
 		args = append(args, q.Kind)
+	}
+	if q.Day != "" {
+		where += " AND day=? AND " + verifiedDay
+		args = append(args, q.Day)
 	}
 	if q.Month != "" {
 		where += " AND substr(day,1,7)=?"
