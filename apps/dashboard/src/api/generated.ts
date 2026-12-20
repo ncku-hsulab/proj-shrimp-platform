@@ -183,6 +183,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API v1 events by ID reports */
+        get: operations["list-api-v1-events-by-id-reports"];
+        put?: never;
+        post: operations["add-lab-report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed": {
         parameters: {
             query?: never;
@@ -258,6 +275,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["record-lab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lab-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download-lab-report"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -421,6 +454,40 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get-photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phrases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post API v1 phrases */
+        post: operations["post-api-v1-phrases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/phrases/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 phrases by site */
+        get: operations["get-api-v1-phrases-by-site"];
         put?: never;
         post?: never;
         delete?: never;
@@ -634,9 +701,17 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ArchiveMonth: {
+            month: string;
+            /** Format: int64 */
+            ponds: number;
+            /** Format: int64 */
+            records: number;
+        };
         ArchivePage: {
             items: components["schemas"]["SourceRecord"][] | null;
             kinds: string[] | null;
+            months?: components["schemas"]["ArchiveMonth"][] | null;
             ponds: string[] | null;
             /** Format: int64 */
             total: number;
@@ -897,6 +972,9 @@ export interface components {
         };
         Catalog: {
             items: components["schemas"]["MaterialRecord"][];
+            recentLots?: {
+                [key: string]: string[] | null;
+            };
         };
         Check: {
             /** @description 活力觀察 */
@@ -1323,6 +1401,17 @@ export interface components {
             /** @enum {string} */
             result: "pending" | "positive" | "negative" | "inconclusive" | "untested";
         };
+        LabReport: {
+            /** Format: uuid */
+            eventId: string;
+            filename: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            size: number;
+            uploadedAt: string;
+            uploadedBy: string;
+        };
         Leg: {
             at: string;
             cycleId: string;
@@ -1402,6 +1491,7 @@ export interface components {
              * @description 新增填 0，編輯沿用目前版本
              */
             version: number;
+            visual?: components["schemas"]["MaterialVisual"];
         };
         MaterialChange: {
             item: components["schemas"]["Material"];
@@ -1419,6 +1509,14 @@ export interface components {
             id: string;
             /** Format: int64 */
             version: number;
+        };
+        MaterialVisual: {
+            label?: string;
+            png?: string;
+            /** @enum {string} */
+            shape: "feed" | "live" | "fresh" | "additive" | "carbon" | "jar" | "image";
+            /** Format: int64 */
+            tone: number;
         };
         Metrics: {
             /**
@@ -1845,6 +1943,14 @@ export interface components {
             view: "top" | "side" | "bottom" | "other";
             /** Format: int64 */
             width: number;
+        };
+        Phrases: {
+            causes: string[];
+            responses: string[];
+            /** @enum {string} */
+            site: "annan" | "hualien";
+            /** Format: int64 */
+            version: number;
         };
         Pond: {
             attention: boolean;
@@ -2426,6 +2532,7 @@ export interface operations {
     "get-api-v1-archive-by-site": {
         parameters: {
             query?: {
+                summary?: boolean;
                 pond?: string;
                 kind?: string;
                 month?: string;
@@ -3012,6 +3119,74 @@ export interface operations {
             };
         };
     };
+    "list-api-v1-events-by-id-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-lab-report": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Report-Name": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": Blob;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "record-feed": {
         parameters: {
             query?: never;
@@ -3312,6 +3487,41 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "download-lab-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    "X-Content-Type-Options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": Blob;
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3891,6 +4101,70 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-api-v1-phrases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Phrases"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Phrases"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-phrases-by-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Phrases"];
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronRight, NotebookPen } from "lucide-react";
 import { Reveal } from "@ui";
@@ -107,7 +108,9 @@ function WorkRow({
           </>
         ) : (
           <>
-            <span>{w.pond || "全場"}</span>
+            <span>
+              <PondCode code={w.pond || "全場"} />
+            </span>
             {w.equipment && <small>{w.equipment}</small>}
           </>
         )}

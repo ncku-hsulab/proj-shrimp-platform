@@ -136,7 +136,9 @@ textarea {
 :is(input, button:where(.choice-trigger, .date-trigger), textarea):focus-visible {
   outline: none;
   background-color: var(--field-active);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent) 8%, transparent);
   caret-color: var(--accent);
 }
 [aria-invalid="true"]:is(input, button:where(.choice-trigger, .date-trigger), textarea) {

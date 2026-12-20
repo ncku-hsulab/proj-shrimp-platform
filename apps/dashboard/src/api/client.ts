@@ -7,6 +7,7 @@ import type {
   RoundItem,
   Photo,
   MaterialChange,
+  Phrases,
   ProfileChange,
   WorkStart,
   WorkUpdate,
@@ -223,6 +224,9 @@ export function createApi({
           signal,
         }),
       ),
+    phrases: (site: Site, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/phrases/{site}", { params: { path: { site } }, signal })),
+    savePhrases: (body: Phrases) => unwrap(client.POST("/api/v1/phrases", { body })),
     materials: (site: Site, id?: string, signal?: AbortSignal) =>
       unwrap(
         client.GET("/api/v1/materials/{site}", {
@@ -269,6 +273,22 @@ export function createApi({
         }),
       ),
     rounds: (items: RoundItem[]) => unwrap(client.POST("/api/v1/rounds", { body: { items } })),
+    reports: (id: string, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/events/{id}/reports", { params: { path: { id } }, signal })),
+    report: (id: string) =>
+      unwrap(client.GET("/api/v1/lab-reports/{id}", { params: { path: { id } }, parseAs: "blob" })),
+    attachReport: (id: string, file: File) =>
+      saved(
+        "photos",
+        unwrap(
+          client.POST("/api/v1/events/{id}/reports", {
+            params: { path: { id }, header: { "X-Report-Name": encodeURIComponent(file.name) } },
+            headers: { "Content-Type": "application/pdf" },
+            body: file,
+            bodySerializer: (body) => body,
+          }),
+        ),
+      ),
     photos: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/events/{id}/photos", { params: { path: { id } }, signal })),
     photo: (id: string, signal?: AbortSignal) =>

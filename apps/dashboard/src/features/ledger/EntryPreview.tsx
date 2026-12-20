@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { origin } from "./ledger";
 import { Fragment } from "react";
 import { ArrowUpRight, Pin, PinOff, X } from "lucide-react";
@@ -50,7 +51,10 @@ export function EntryPreview({
         <div className="log-preview-title">
           <EntryIcon kind={event.kind} size={20} />
           <h3>
-            <Hit text={event.pond || "交接單"} search={search} /> · {kinds[event.kind]}
+            <PondCode code={event.pond || ""}>
+              <Hit text={event.pond || "交接單"} search={search} />
+            </PondCode>{" "}
+            · {kinds[event.kind]}
           </h3>
           {state && <span>{state}</span>}
         </div>

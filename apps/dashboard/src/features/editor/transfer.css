@@ -1,0 +1,113 @@
+.transfer-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+.transfer-desk h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.transfer-desk h3 svg {
+  color: var(--teal);
+}
+.transfer-result {
+  min-width: 0;
+  container-type: inline-size;
+}
+.transfer-counter {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.transfer-counter strong {
+  display: block;
+  font-size: clamp(15px, 5cqi, 23px);
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.transfer-counter span:last-child strong {
+  color: var(--teal);
+}
+.transfer-steps {
+  display: grid;
+  gap: 18px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.transfer-steps b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.transfer-steps > * {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.transfer-steps > *::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.transfer-steps b::before {
+  background: var(--teal);
+  border-color: transparent;
+}
+.transfer-stage > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.transfer-stage button {
+  padding-inline: 12px;
+  background: var(--control);
+  min-height: 34px;
+  font-size: 14px;
+  border-radius: 20px;
+  transition: background 0.18s;
+}
+.transfer-stage button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.target-balance {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.transfer-result .allocation-box > .split {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@container (max-width:510px) {
+  .transfer-result .target-row:has(> .field:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  }
+  .transfer-result .target-row:has(> .field:nth-child(3)) > .field:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 860px) {
+  .transfer-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .transfer-result {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+}

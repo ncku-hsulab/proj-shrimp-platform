@@ -67,7 +67,7 @@
 }
 .field-list .field:focus-within {
   background-color: var(--field-active);
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: none;
 }
 .field-list .field:focus-within::before,
 .field-list .field:focus-within + .field::before {
@@ -78,4 +78,36 @@
 }
 .field-list .field input:focus::placeholder {
   color: transparent;
+}
+.field-list .field::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-block: 28%;
+  width: 3px;
+  border-radius: 5px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 160ms ease;
+}
+.field-list .field:focus-within::after {
+  transform: scaleY(1);
+}
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 220ms ease,
+        opacity 180ms ease,
+        content-visibility 220ms allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
 }

@@ -11,6 +11,7 @@ import {
   NotebookTabs,
   Shrimp,
   SlidersHorizontal,
+  TextQuote,
   Wheat,
   Workflow,
 } from "lucide-react";
@@ -28,6 +29,7 @@ export const handoffs = [
 ] as const;
 const catalog = [
   { to: "/materials", label: "餌料與添加劑", Icon: Wheat },
+  { to: "/phrases", label: "處置快捷語", Icon: TextQuote },
   { to: "/families", label: "家系與批次", Icon: Dna },
   {
     to: "/tasks/$stage/$task",

@@ -1,0 +1,160 @@
+.plot-window {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 10px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.plot-summary,
+.plot-toggle,
+.plot-dates,
+.plot-extent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plot-summary {
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.plot-toggle {
+  font-weight: 540;
+  min-height: 36px;
+  background: var(--control);
+  color: var(--ink);
+  padding: 0 13px;
+  border-radius: 30px;
+  transition: background var(--fast);
+}
+.plot-toggle:is(:hover, [aria-expanded="true"]) {
+  background: var(--hover);
+}
+.plot-toggle svg:first-child {
+  color: var(--teal);
+}
+.plot-toggle svg:last-child {
+  color: var(--muted);
+  transition: rotate 0.24s var(--route-ease);
+}
+.plot-toggle[aria-expanded="true"] svg:last-child {
+  rotate: 180deg;
+}
+.plot-dates {
+  padding: 12px 2px 4px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.plot-dates > div:first-child {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  width: min(100%, 292px);
+}
+.plot-dates button.date-trigger {
+  font-size: 13px;
+  height: 36px;
+  min-height: 36px;
+  padding-inline: 10px;
+  gap: 4px;
+  color: var(--ink);
+  border-radius: 20px;
+}
+.plot-dates .date-trigger svg {
+  width: 14px;
+}
+.plot-dates .segments[data-indicator] button {
+  min-height: 32px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.plot-extent {
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 0 2px 5px;
+}
+@container (max-width:345px) {
+  .plot-summary {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .plot-summary output span,
+  .plot-dates .date-trigger svg {
+    display: none;
+  }
+  .plot-toggle {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .plot-dates .segments[data-indicator] {
+    display: flex;
+    width: 100%;
+  }
+  .plot-dates .segments[data-indicator] button {
+    flex: 1;
+    padding-inline: 3px;
+  }
+}
+@container (max-width:254px) {
+  .plot-toggle svg:first-child {
+    display: none;
+  }
+  .plot-summary output {
+    display: none;
+  }
+}
+@media print {
+  .plot-reveal,
+  .plot-toggle svg {
+    display: none;
+  }
+}
+.plot-empty {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.plot-window .date-brush {
+  position: relative;
+  margin: 6px 10px 0;
+  height: 26px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.date-brush::before,
+.date-brush i {
+  content: "";
+  position: absolute;
+  inset: 11px 0;
+  background: var(--line);
+  border-radius: 4px;
+}
+.date-brush i {
+  background: var(--teal);
+}
+.date-brush i::before,
+.date-brush i::after {
+  position: absolute;
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--teal);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px #0002;
+  transition: scale 150ms;
+}
+.date-brush i::after {
+  left: 100%;
+}
+@media print {
+  .plot-window .date-brush {
+    display: none;
+  }
+}

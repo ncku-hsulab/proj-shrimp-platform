@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import "./event-line.css";
 import { ChevronRight } from "lucide-react";
 import type { Event } from "@/api/types";
@@ -15,7 +16,11 @@ export function EventLine({ event, compact = false }: { event: Event; compact?: 
     >
       <span className="chip">{kinds[event.kind]}</span>
       <span className="event-label">
-        {!compact && <b>{event.pond}　</b>}
+        {!compact && (
+          <b>
+            <PondCode code={event.pond} />　
+          </b>
+        )}
         {event.summary}
         <time className="fine">{formatTime(event.at)}</time>
       </span>

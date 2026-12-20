@@ -306,3 +306,6 @@
 .capture-count button.inline-link {
   color: var(--accent);
 }
+.dialog.wide:has(.editor-fields) {
+  width: min(1024px, 100%);
+}

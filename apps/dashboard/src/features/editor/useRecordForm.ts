@@ -20,11 +20,12 @@ export type RecordFormProps = {
 };
 
 export function useRecordForm({ request, kind, close, setBusy }: RecordFormProps) {
-  const { save, board, queries } = useApp();
+  const { save, board, queries, api, client } = useApp();
   const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>("editorDrafts", {});
   const slot = slotFor(request, kind);
   const [initial, setInitial] = useState(() => drafts[slot] ?? newDraft(request, kind));
   const [restored, setRestored] = useState(Boolean(drafts[slot]));
+  const [savedLab, setSavedLab] = useState<string>();
   const [problem, setProblem] = useState("");
   const [conflict, setConflict] = useState(false);
   const banner = useRef<HTMLDivElement>(null);
@@ -46,9 +47,24 @@ export function useRecordForm({ request, kind, close, setBusy }: RecordFormProps
       setConflict(false);
       try {
         if (ref.existing) throw new Error("本日已有投料量，請核對原單。");
-        const command = serialize(kind, applyReference(value, ref), request, board);
-        await mutation.mutateAsync(command);
-        forget();
+        let id = savedLab;
+        if (!id) {
+          const command = serialize(kind, applyReference(value, ref), request, board);
+          id = (await mutation.mutateAsync(command)).id;
+          forget();
+        }
+        if (kind === "lab" && value.report) {
+          try {
+            await api.attachReport(id, value.report);
+            void client.invalidateQueries({ queryKey: ["reports", id] });
+          } catch (error) {
+            setSavedLab(id);
+            setProblem(
+              "送檢紀錄已儲存，PDF 未附加。" + (error instanceof Error ? error.message : ""),
+            );
+            return;
+          }
+        }
         close();
       } catch (e) {
         cache(value);
@@ -91,6 +107,7 @@ export function useRecordForm({ request, kind, close, setBusy }: RecordFormProps
       }
     }
     cache(next);
+    if (next.report !== draft.report) form.setFieldValue("report", next.report);
     if (next.lines !== draft.lines) form.setFieldValue("lines", next.lines);
     if (next.values !== draft.values) form.setFieldValue("values", next.values);
     if (next.when !== draft.when) form.setFieldValue("when", next.when);
@@ -120,6 +137,7 @@ export function useRecordForm({ request, kind, close, setBusy }: RecordFormProps
     if (!form.state.isSubmitting) void form.handleSubmit();
   }
   return {
+    savedLab,
     draft: applyReference(draft, ref),
     change,
     submit,

@@ -1,3 +1,4 @@
+import { statusLabel } from "@/features/overview/inventory";
 import { ScrollEdge, ScrollStart, Selector } from "@ui";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import {
@@ -12,7 +13,7 @@ import { ArrowDown, ArrowUpDown } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceRef, useWorkspaceState } from "@/app/state";
 import type { Pond } from "@/api/types";
-import { balance, statusNames } from "@/lib/farm";
+import { balance } from "@/lib/farm";
 import { Empty } from "@/components/States";
 import { PondRow } from "./PondRow";
 import "./pond-list.css";
@@ -115,14 +116,14 @@ export function PondList({
   pick: (code: string) => void;
   children: (first?: string) => ReactNode;
 }) {
-  const { board, selected, site } = useApp();
+  const { board, selected, site, user } = useApp();
   const [sorting, setSorting] = useWorkspaceState<SortingState>("pondSorting", []);
   const columns = useMemo(() => {
     const batches = new Map(board.batches.map((batch) => [batch.id, batch.name]));
     return [
       helper.accessor("code", { sortingFn: "alphanumeric", header: "池號" }),
       helper.accessor("zone", { header: "區域" }),
-      helper.accessor((p) => statusNames[p.status], { id: "status", header: "池況" }),
+      helper.accessor((p) => statusLabel(user.archive, p.status), { id: "status", header: "池況" }),
       helper.accessor((p) => p.holdings.map((h) => batches.get(h.batchId)).join("、"), {
         id: "lots",
         header: "批次",
@@ -140,7 +141,7 @@ export function PondList({
       }),
       helper.accessor("latestAt", { sortUndefined: "last", header: "最近作業" }),
     ];
-  }, [board.batches]);
+  }, [board.batches, user.archive]);
   // The table owns reactive row functions. No React Compiler is enabled.
   // oxlint-disable-next-line react/incompatible-library
   const table = useReactTable({
@@ -172,6 +173,7 @@ export function PondList({
                 <PondRow
                   key={row.id}
                   pond={row.original}
+                  state={row.getValue("status")}
                   lots={row.getValue("lots")}
                   count={row.getValue("count")}
                   selected={selected.code === row.id}

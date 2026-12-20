@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { flexRender, type Row } from "@tanstack/react-table";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { MonthRow } from "@/api/types";
@@ -9,7 +10,12 @@ function CheckRow({ row, month }: { row: Row<MonthRow>; month: string }) {
   return (
     <AnimatePresence initial={false}>
       {row.getIsExpanded() && (
-        <tr className="month-detail">
+        <motion.tr
+          key={row.id}
+          className="month-detail"
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 0.23 }}
+        >
           <td colSpan={row.getVisibleCells().length}>
             <motion.div
               id={"fcr-" + row.id}
@@ -22,7 +28,7 @@ function CheckRow({ row, month }: { row: Row<MonthRow>; month: string }) {
               <FcrValues metrics={{ ...row.original, month }} />
             </motion.div>
           </td>
-        </tr>
+        </motion.tr>
       )}
     </AnimatePresence>
   );
@@ -54,7 +60,9 @@ export function MonthEntry({ row, month, open }: Props) {
                 aria-label={r.pond + " " + opened + " 開養的池期報表 · " + statuses[r.status]}
                 onClick={open}
               >
-                <span>{r.pond}</span>
+                <span>
+                  <PondCode code={r.pond} />
+                </span>
                 <span className="month-state" data-status={r.status}>
                   {statuses[r.status]}
                 </span>

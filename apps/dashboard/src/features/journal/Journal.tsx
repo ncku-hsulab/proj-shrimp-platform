@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useSheetStep } from "@/hooks/useSheetStep";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -191,7 +192,7 @@ function MonthJournal() {
             <option value="">全場</option>
             {ponds.map((p) => (
               <option key={p.code} value={p.code}>
-                {p.code}
+                <PondCode code={p.code} />
               </option>
             ))}
           </Selector>

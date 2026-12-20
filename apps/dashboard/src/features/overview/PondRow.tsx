@@ -1,8 +1,9 @@
+import { PondCode } from "@/components/PondCode";
 import type { KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Pond } from "@/api/types";
 import { pondLayout } from "@/features/map/geometry";
-import { fmt, statusNames } from "@/lib/farm";
+import { fmt } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 
 // Reuse the outline from the site plan. The fill identifies an occupied pond,
@@ -72,12 +73,14 @@ function move(event: KeyboardEvent<HTMLButtonElement>) {
 
 export function PondRow({
   pond,
+  state,
   lots,
   count,
   selected,
   pick,
 }: {
   pond: Pond;
+  state: string;
   lots: string;
   count: number;
   selected: boolean;
@@ -85,7 +88,7 @@ export function PondRow({
 }) {
   const latest = pond.latestAt && formatTime(pond.latestAt);
   const attention = pond.attention;
-  const state = statusNames[pond.status];
+
   const total = pond.cycleId ? fmt(count) : "—";
   const temp = fmt(pond.water?.temperature);
   const oxygen = fmt(pond.water?.oxygen);
@@ -104,7 +107,9 @@ export function PondRow({
         <span className="stream-identity">
           <Tank pond={pond} />
           <span className="stream-code">
-            <strong>{pond.code}</strong>
+            <strong>
+              <PondCode code={pond.code} />
+            </strong>
             <small>{pond.zone}</small>
           </span>
         </span>

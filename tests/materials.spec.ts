@@ -20,6 +20,11 @@ test("登記時建品、用量獨立成筆，異動同步另一裝置，停用�
   await form.locator("[name=amount]").fill("1.5");
   await choose(form.locator(".choice-trigger[data-name=code]"), "create");
   const create = page.getByRole("dialog", { name: "新增品項" });
+  await create.getByRole("button", { name: "編輯圖示" }).tap();
+  await create.getByRole("button", { name: "藥罐" }).tap();
+  await create.getByRole("button", { name: "松綠" }).tap();
+  await create.getByLabel("圖示代號").fill("A1");
+  await create.getByRole("button", { name: "編輯圖示" }).tap();
   await create.getByRole("textbox", { name: "品號" }).fill(code);
   await create.getByRole("textbox", { name: "品名" }).fill("示範添加劑");
   await choose(create.getByLabel("常用單位"), "mL");
@@ -41,6 +46,7 @@ test("登記時建品、用量獨立成筆，異動同步另一裝置，停用�
   await expect(page.getByRole("dialog")).toContainText("DEMO-X");
   await page.goto("/materials");
   await button(page, "添加劑").tap();
+  await expect(row(page).locator(".material-mark text")).toHaveText("A1");
   await row(page).tap();
   const second = await context.newPage();
   try {

@@ -27,11 +27,13 @@ const Individuals = lazy(() => import("./Individuals"));
 
 const FeedingMonth = lazy(() => import("./FeedingMonth"));
 function FeedEntry({ ponds, stage }: { ponds: Pond[]; stage: Scope }) {
-  const { site } = useApp();
+  const { site, user } = useApp();
   const [mode, choose] = useWorkspaceState<"daily" | "month">(
     "feedEntry/" + site + "/" + stage,
     "daily",
   );
+  if (user.archive && !ponds.some((p) => p.cycleId))
+    return <PondAssignments task="feed" stage={stage} ponds={ponds} />;
   return (
     <>
       <div className="feed-switch">

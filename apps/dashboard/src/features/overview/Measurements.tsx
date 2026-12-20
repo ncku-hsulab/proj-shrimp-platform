@@ -1,6 +1,7 @@
+import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { Segments, Trend } from "@ui";
+import { Segments } from "@ui";
 import type { Detail } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -17,7 +18,7 @@ type Series = (typeof options)[number]["value"];
 
 function initialMeasure(data: Detail): Series {
   if (data.metrics?.growth?.some((p) => p.weightG !== undefined)) return "weight";
-  const readings = data.water.slice(-36);
+  const readings = data.water;
   if (readings.some((p) => p.data.temperature !== undefined)) return "temperature";
   if (readings.some((p) => p.data.oxygen !== undefined)) return "oxygen";
   return "weight";
@@ -38,14 +39,9 @@ export function Measurements({ data, sheet }: { data: Detail; sheet: boolean }) 
         group.points.some((point) => point.value !== null),
       );
       // Retain the distinct series of every batch and sex in mixed ponds.
-      if (groups.length !== 1) return groups;
-      const [group] = groups;
-      const recent = group.points.slice(-36);
-      return [{ ...group, points: recent.some((p) => p.value !== null) ? recent : group.points }];
+      return groups;
     }
-    const points = data.water
-      .slice(-36)
-      .map((row) => ({ date: row.at, value: row.data[mode] ?? null }));
+    const points = data.water.map((row) => ({ date: row.at, value: row.data[mode] ?? null }));
     return points.some((point) => point.value !== null) ? [{ name: label, color, points }] : [];
   }, [board, data, mode, label, color]);
   const open = () => jump.report(selected);
@@ -59,7 +55,7 @@ export function Measurements({ data, sheet }: { data: Detail; sheet: boolean }) 
       </div>
       {series.length > 0 ? (
         <div className="preview-samples">
-          <Trend
+          <RangeTrend
             key={mode}
             label={selected.code + " " + label + "最近量測"}
             readout

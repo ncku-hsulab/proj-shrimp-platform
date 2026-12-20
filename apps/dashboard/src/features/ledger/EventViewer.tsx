@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { Fragment, useState } from "react";
 import { Button, Dialog } from "@ui";
 import { ArrowUpRight, FilePenLine } from "lucide-react";
@@ -6,6 +7,7 @@ import { useApp, type EditorKind } from "@/app/context";
 import { useJump } from "@/hooks/useJump";
 import { getBatch, kinds, sites, writable } from "@/lib/farm";
 import { serial } from "../paper/common";
+import { LabReports } from "./LabReports";
 import { Photos } from "./Photos";
 import { details } from "./details";
 
@@ -73,7 +75,7 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
                   className="inline-link"
                   onClick={() => visit(() => jump.report(pond, e.cycleId))}
                 >
-                  {e.pond} · 池期報表 <ArrowUpRight size={15} />
+                  <PondCode code={e.pond} /> · 池期報表 <ArrowUpRight size={15} />
                 </button>
               </dd>
             </>
@@ -130,6 +132,7 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
             </Fragment>
           ))}
         </dl>
+        {e.kind === "lab" && <LabReports event={e} />}
         <Photos event={e} />
         <div className="audit-line">
           <span>

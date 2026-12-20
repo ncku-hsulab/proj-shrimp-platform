@@ -8,6 +8,8 @@ import { useApp } from "@/app/context";
 import { sites, writable } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 import { categories, materialUnits, isAdditive } from "./catalog";
+import { VisualEditor } from "./VisualEditor";
+import { MaterialMark } from "./MaterialMark";
 import "./materials.css";
 
 export function MaterialEditor({
@@ -23,6 +25,7 @@ export function MaterialEditor({
 }) {
   const { user, api, client, queries, notice } = useApp();
   const id = useId();
+  const [reading, busy] = useState(false);
   const [open, show] = useState(true);
   const [value, setValue] = useState(item);
   const [lower, setLower] = useState(String(item.fromWeightG ?? ""));
@@ -62,11 +65,12 @@ export function MaterialEditor({
   }
   return (
     <Dialog
+      wide
       textSizeControl
       open={open}
       onOpenChange={show}
       onExited={close}
-      busy={mutation.isPending}
+      busy={mutation.isPending || reading}
       title={newItem ? "新增品項" : item.code}
       description={sites[item.site] + (newItem ? "" : " · " + categories[item.category])}
       footer={
@@ -79,7 +83,7 @@ export function MaterialEditor({
               variant="primary"
               form={id}
               type="submit"
-              disabled={!!stale}
+              disabled={!!stale || reading}
               loading={mutation.isPending}
             >
               儲存品項
@@ -94,7 +98,7 @@ export function MaterialEditor({
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (!write || stale || mutation.isPending) return;
+          if (!write || stale || reading || mutation.isPending) return;
           mutation.mutate({
             requestId,
             item: {
@@ -105,111 +109,114 @@ export function MaterialEditor({
           });
         }}
       >
-        <fieldset className="form-grid editor-fields" disabled={mutation.isPending || !write}>
-          {newItem && (
-            <>
-              <Field label="類別" required>
-                <Selector
-                  value={value.category}
-                  onValueChange={(nextChoice) =>
-                    update({ category: nextChoice as Material["category"] })
-                  }
-                >
-                  {Object.entries(categories)
-                    .filter(
-                      ([k]) =>
-                        !only ||
-                        isAdditive({ category: k as Material["category"] }) ===
-                          (only === "additive"),
-                    )
-                    .map(([k, name]) => (
-                      <option key={k} value={k}>
-                        {name}
-                      </option>
-                    ))}
-                </Selector>
-              </Field>
-              <Field label="品號" required>
+        <fieldset className="material-design" disabled={mutation.isPending || !write}>
+          <VisualEditor item={value} busy={busy} change={(visual) => update({ visual })} />
+          <div className="form-grid editor-fields">
+            {newItem && (
+              <>
+                <Field label="類別" required>
+                  <Selector
+                    value={value.category}
+                    onValueChange={(nextChoice) =>
+                      update({ category: nextChoice as Material["category"] })
+                    }
+                  >
+                    {Object.entries(categories)
+                      .filter(
+                        ([k]) =>
+                          !only ||
+                          isAdditive({ category: k as Material["category"] }) ===
+                            (only === "additive"),
+                      )
+                      .map(([k, name]) => (
+                        <option key={k} value={k}>
+                          {name}
+                        </option>
+                      ))}
+                  </Selector>
+                </Field>
+                <Field label="品號" required>
+                  <input
+                    autoComplete="off"
+                    required
+                    maxLength={80}
+                    value={value.code}
+                    placeholder="料號或品項代碼"
+                    onChange={(e) => update({ code: e.target.value })}
+                  />
+                </Field>
+              </>
+            )}
+            <Field label="品名" required className="span">
+              <input
+                required
+                autoComplete="off"
+                maxLength={100}
+                value={value.name}
+                onChange={(e) => update({ name: e.target.value })}
+              />
+            </Field>
+            <Field label="常用單位" required className={weight ? "" : "span"}>
+              <Selector
+                value={value.unit}
+                onValueChange={(nextChoice) => update({ unit: nextChoice as Material["unit"] })}
+              >
+                {materialUnits.map((u) => (
+                  <option key={u}>{u}</option>
+                ))}
+              </Selector>
+            </Field>
+            {weight && (
+              <Field label="每包重量 kg">
                 <input
-                  autoComplete="off"
-                  required
-                  maxLength={80}
-                  value={value.code}
-                  placeholder="料號或品項代碼"
-                  onChange={(e) => update({ code: e.target.value })}
+                  type="number"
+                  min="0.000001"
+                  max="1000000"
+                  inputMode="decimal"
+                  step="any"
+                  value={pack}
+                  onChange={(e) => {
+                    setPack(e.target.value);
+                    update({});
+                  }}
                 />
               </Field>
-            </>
-          )}
-          <Field label="品名" required className="span">
-            <input
-              required
-              autoComplete="off"
-              maxLength={100}
-              value={value.name}
-              onChange={(e) => update({ name: e.target.value })}
-            />
-          </Field>
-          <Field label="常用單位" required className={weight ? "" : "span"}>
-            <Selector
-              value={value.unit}
-              onValueChange={(nextChoice) => update({ unit: nextChoice as Material["unit"] })}
-            >
-              {materialUnits.map((u) => (
-                <option key={u}>{u}</option>
-              ))}
-            </Selector>
-          </Field>
-          {weight && (
-            <Field label="每包重量 kg">
-              <input
-                type="number"
-                min="0.000001"
-                max="1000000"
-                inputMode="decimal"
-                step="any"
-                value={pack}
-                onChange={(e) => {
-                  setPack(e.target.value);
-                  update({});
-                }}
+            )}
+            {weight && value.category === "feed" && (
+              <Field label="試算換料均重下限 g／尾">
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000"
+                  step="any"
+                  inputMode="decimal"
+                  value={lower}
+                  placeholder="留空不參與試算"
+                  onChange={(e) => {
+                    setLower(e.target.value);
+                    update({});
+                  }}
+                />
+              </Field>
+            )}
+            <Field label="備註" className="span">
+              <textarea
+                maxLength={500}
+                rows={2}
+                value={value.note ?? ""}
+                onChange={(e) => update({ note: e.target.value })}
               />
             </Field>
-          )}
-          {weight && value.category === "feed" && (
-            <Field label="試算換料均重下限 g／尾">
-              <input
-                type="number"
-                min="0"
-                max="1000000"
-                step="any"
-                inputMode="decimal"
-                value={lower}
-                placeholder="留空不參與試算"
-                onChange={(e) => {
-                  setLower(e.target.value);
-                  update({});
-                }}
-              />
-            </Field>
-          )}
-          <Field label="備註" className="span">
-            <textarea
-              maxLength={500}
-              rows={2}
-              value={value.note ?? ""}
-              onChange={(e) => update({ note: e.target.value })}
-            />
-          </Field>
-          {!newItem && (
-            <SquishSwitch
-              className="choice span"
-              checked={value.active}
-              onChange={(e) => update({ active: e.target.checked })}
-            >
-              開放新作業選用
-            </SquishSwitch>
-          )}
+            {!newItem && (
+              <SquishSwitch
+                className="choice span"
+                checked={value.active}
+                onChange={(e) => update({ active: e.target.checked })}
+              >
+                開放新作業選用
+              </SquishSwitch>
+            )}
+          </div>
         </fieldset>
         {stale && (
           <div role="alert" className="warning">
@@ -247,6 +254,7 @@ export function MaterialEditor({
               ) : (
                 trail.data.items.map(({ item: m, at, actor }) => (
                   <div key={m.version}>
+                    <MaterialMark item={m} size={32} />
                     <span>
                       {m.name} · {m.unit}
                       {m.fromWeightG !== undefined ? " · " + m.fromWeightG + " g／尾起" : ""}

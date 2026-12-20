@@ -1,5 +1,7 @@
+import { RangeTrend } from "@/components/RangeTrend";
+import { PondCode } from "@/components/PondCode";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
-import { Trend } from "@ui";
+
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
@@ -37,7 +39,7 @@ export function Growth({ trace: t }: { trace: Trace }) {
       </div>
       <div className="trace-chart">
         {chart.length ? (
-          <Trend series={chart} label="兩場抽樣均重比較" unit="g／尾" height={225} />
+          <RangeTrend series={chart} label="兩場抽樣均重比較" unit="g／尾" height={225} />
         ) : (
           <Empty
             title={scope === "batch" ? "尚無指定這一批的秤重" : "尚無占缸期間的整池秤重"}
@@ -124,7 +126,7 @@ export function Movements({ trace: t, batch }: { trace: Trace; batch: string }) 
                       <MapPin size={13} /> {sites[x.site]}
                     </span>
                     <b>
-                      {x.pond}
+                      <PondCode code={x.pond} />
                       <ArrowUpRight size={14} />
                     </b>
                   </div>

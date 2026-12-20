@@ -1,7 +1,9 @@
+import { extent } from "@/components/trendWindow";
+import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
-import { Segments, Selector, Trend } from "@ui";
+import { Segments, Selector } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
@@ -11,19 +13,24 @@ import { growth, groupLineages, modes, type Mode } from "./lineage";
 import "./lineage.css";
 
 type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; limit?: number };
-export function FamilyGrowth({ rows }: { rows: Lineage[] }) {
+export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond?: boolean }) {
   const { site } = useApp();
-  const [focus, set] = useWorkspaceState<Focus>("familyGrowth/" + site, {
-    mode: "family",
+  const span = extent(rows.flatMap((row) => row.points.map((p) => p.day)));
+  const [focus, set] = useWorkspaceState<Focus>((byPond ? "pondGrowth/" : "familyGrowth/") + site, {
+    mode: byPond ? "pond" : "family",
     search: "",
   });
   const { mode, search, limit = 12 } = focus;
   const groups = useMemo(() => groupLineages(rows, mode, search), [rows, mode, search]);
-  const current = groups.find(([key]) => key === focus.group) ?? groups[0];
+  const current =
+    groups.find(([key]) => key === focus.group) ??
+    groups.find(([, items]) => items.some((row) => row.points.length > 1)) ??
+    groups[0];
   const all = focus.group === "*";
   const list = all ? groups.flatMap(([, rows]) => rows) : (current?.[1] ?? []);
   const selected = focus.ids?.map((id) => list.find((x) => x.id === id)).filter((x) => !!x) ?? [];
-  const chosen = selected.length ? selected : list.slice(0, 1);
+  const first = list.slice(0, limit).find((row) => row.points.length > 1);
+  const chosen = selected.length ? selected : first ? [first] : list.slice(0, 1);
   const label = modes.find((m) => m.value === mode)?.label;
   const reduced = useReducedMotion();
   function select(ids: string[]) {
@@ -40,14 +47,23 @@ export function FamilyGrowth({ rows }: { rows: Lineage[] }) {
   };
   return (
     <div className="lineage">
+      {span.start && (
+        <p className="lineage-span">
+          全場秤重紀錄　{span.start} 至 {span.end}
+        </p>
+      )}
       <div className="lineage-tools">
-        <Segments
-          name="查找方式"
-          indicator="capsule"
-          items={modes}
-          choose={(mode) => set({ mode, search })}
-          value={mode}
-        />
+        {byPond ? (
+          <h2>各池歷史秤重</h2>
+        ) : (
+          <Segments
+            name="查找方式"
+            indicator="capsule"
+            items={modes}
+            choose={(mode) => set({ mode, search })}
+            value={mode}
+          />
+        )}
         <Selector
           aria-label={"選擇" + label}
           value={all ? "*" : (current?.[0] ?? "")}
@@ -90,6 +106,12 @@ export function FamilyGrowth({ rows }: { rows: Lineage[] }) {
                         .filter(Boolean)
                         .join(" · ")}
                     </small>
+                    {row.points.length > 0 && (
+                      <small>
+                        {row.points[0].day}
+                        {row.points.length > 1 && " 至 " + row.points.at(-1)?.day}
+                      </small>
+                    )}
                   </button>
                   {list.length > 1 && (
                     <button
@@ -121,11 +143,20 @@ export function FamilyGrowth({ rows }: { rows: Lineage[] }) {
             transition={{ duration: 0.16 }}
           >
             <h2>{chosen.length > 1 ? "子代比較" : chosen[0].name}</h2>
-            {chosen.map((row) => (
-              <Summary key={row.id} row={row} compare={chosen.length > 1} />
-            ))}
             {chosen.some((r) => r.points.length > 0) ? (
-              <Trend
+              <RangeTrend
+                summary={({ start, end }) =>
+                  chosen.map((row) => (
+                    <Summary
+                      key={row.id}
+                      row={{
+                        ...row,
+                        points: row.points.filter((p) => p.day >= start && p.day <= end),
+                      }}
+                      compare={chosen.length > 1}
+                    />
+                  ))
+                }
                 label="子代平均體重"
                 height={246}
                 unit="g／尾"
@@ -138,7 +169,13 @@ export function FamilyGrowth({ rows }: { rows: Lineage[] }) {
                 }))}
               />
             ) : (
-              <Empty title="尚無可歸屬此批次的均重" />
+              <>
+                {" "}
+                {chosen.map((row) => (
+                  <Summary key={row.id} row={row} compare={chosen.length > 1} />
+                ))}
+                <Empty title="尚無可歸屬此批次的均重" />
+              </>
             )}
           </motion.section>
         </div>

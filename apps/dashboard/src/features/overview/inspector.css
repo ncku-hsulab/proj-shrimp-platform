@@ -371,3 +371,25 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+.pond-archive > div {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.pond-archive dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+.pond-archive dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pond-archive dd {
+  margin: 0;
+  text-align: end;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
@@ -69,7 +70,9 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
         {sources.map((p) => (
           <button type="button" key={p.code} onClick={() => start(p)}>
             <span>
-              <strong>{p.code}</strong>
+              <strong>
+                <PondCode code={p.code} />
+              </strong>
               <small>{p.zone}</small>
             </span>
             <span>{fmt(balance(p) - p.tagged)} 尾未標</span>

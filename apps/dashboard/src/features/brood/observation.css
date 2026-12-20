@@ -1,0 +1,125 @@
+.brood-reading {
+  display: grid;
+  align-items: start;
+  gap: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.brood-reading[data-pair="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: clamp(24px, 4vw, 54px);
+}
+.brood-reading .reading-caption,
+.ovary-alternate,
+.ovary-alternate button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.brood-reading .reading-caption {
+  justify-content: space-between;
+  min-height: 30px;
+  margin-bottom: 10px;
+}
+.brood-reading .reading-caption svg {
+  color: var(--teal);
+}
+.brood-reading small,
+.brood-reading output,
+.brood-reading p {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.brood-reading output,
+.brood-reading p {
+  display: block;
+  margin-top: 8px;
+}
+.brood-weigh .scrub-field > input[type="number"]:not([hidden]) {
+  min-height: 88px;
+  font-size: 2em;
+  letter-spacing: -0.02em;
+}
+.ovary-grid {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ovary-ticks {
+  display: flex;
+  gap: 2px;
+}
+.ovary-ticks i {
+  height: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.17;
+}
+.ovary-ticks i[data-filled] {
+  opacity: 1;
+}
+.ovary-grid button,
+.ovary-alternate button {
+  border-radius: 12px;
+  transition:
+    background 0.17s,
+    color 0.17s,
+    transform 0.17s;
+}
+.ovary-grid button {
+  min-height: 50px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: var(--control);
+  font-weight: 580;
+}
+.ovary-grid button:active {
+  transform: scale(0.96);
+}
+.ovary-alternate button {
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.ovary-alternate {
+  margin-block: 6px;
+}
+.ovary button:hover {
+  background: var(--hover);
+}
+.ovary button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (max-width: 700px) {
+  .brood-reading[data-pair="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .brood-weigh .scrub-field > input[type="number"]:not([hidden]) {
+    min-height: 60px;
+    font-size: 1.5em;
+  }
+  .brood-reading .reading-caption {
+    margin-bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ovary button {
+    transition: none;
+  }
+  .ovary-grid button:active {
+    transform: none;
+  }
+}
+
+.brood-weigh .reading-caption {
+  margin-top: 12px;
+}

@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { WallButton } from "../overview/WallButton";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -140,7 +141,7 @@ export function Reports() {
         }
       >
         <span className="cycle-site">{sites[site]} · </span>
-        {p.code} · {month || "整期"} · {period}
+        <PondCode code={p.code} /> · {month || "整期"} · {period}
       </ReportHeader>
       <ReportScope
         label="報表條件"

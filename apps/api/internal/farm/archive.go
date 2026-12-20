@@ -25,12 +25,13 @@ CREATE INDEX IF NOT EXISTS source_pond ON source_records(site,pond);
 `
 
 type ArchiveQuery struct {
-	Site   string `path:"site" enum:"annan,hualien"`
-	Pond   string `query:"pond" maxLength:"128"`
-	Kind   string `query:"kind" maxLength:"128"`
-	Month  string `query:"month" pattern:"^[0-9]{4}-(0[1-9]|1[0-2])$"`
-	Search string `query:"search" maxLength:"100"`
-	Offset int    `query:"offset" minimum:"0"`
+	Summary bool   `query:"summary"`
+	Site    string `path:"site" enum:"annan,hualien"`
+	Pond    string `query:"pond" maxLength:"128"`
+	Kind    string `query:"kind" maxLength:"128"`
+	Month   string `query:"month" pattern:"^[0-9]{4}-(0[1-9]|1[0-2])$"`
+	Search  string `query:"search" maxLength:"100"`
+	Offset  int    `query:"offset" minimum:"0"`
 }
 
 type SourceRecord struct {
@@ -41,11 +42,17 @@ type SourceRecord struct {
 	Source string            `json:"source"`
 	Fields map[string]string `json:"fields"`
 }
+type ArchiveMonth struct {
+	Month   string `json:"month"`
+	Records int    `json:"records"`
+	Ponds   int    `json:"ponds"`
+}
 type ArchivePage struct {
-	Kinds []string       `json:"kinds"`
-	Ponds []string       `json:"ponds"`
-	Total int            `json:"total"`
-	Items []SourceRecord `json:"items"`
+	Months []ArchiveMonth `json:"months,omitempty"`
+	Kinds  []string       `json:"kinds"`
+	Ponds  []string       `json:"ponds"`
+	Total  int            `json:"total"`
+	Items  []SourceRecord `json:"items"`
 }
 
 func (s *Store) HasArchive(ctx context.Context) (bool, error) {
@@ -57,6 +64,22 @@ func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (Archi
 	page := ArchivePage{Kinds: []string{}, Ponds: []string{}, Items: []SourceRecord{}}
 	if actor.Site != "" && actor.Site != q.Site || actor.Role == "sensor" {
 		return page, ErrForbidden
+	}
+	if q.Summary {
+		rows, err := s.db.QueryContext(ctx, `SELECT substr(day,1,7),count(*),count(DISTINCT nullif(pond,'')) FROM source_records WHERE site=? AND day GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]*' AND substr(day,6,2) BETWEEN '01' AND '12' GROUP BY 1 ORDER BY 1 DESC`, q.Site)
+		if err != nil {
+			return page, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var m ArchiveMonth
+			if err = rows.Scan(&m.Month, &m.Records, &m.Ponds); err != nil {
+				return page, err
+			}
+			page.Months = append(page.Months, m)
+			page.Total += m.Records
+		}
+		return page, rows.Err()
 	}
 	options := func(query string, list *[]string) error {
 		rows, err := s.db.QueryContext(ctx, query, q.Site)

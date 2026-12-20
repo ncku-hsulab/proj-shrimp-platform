@@ -1,7 +1,8 @@
+import { RangeTrend } from "@/components/RangeTrend";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { Selector, Trend, type TrendSeries } from "@ui";
+import { Selector, type TrendSeries } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
 import { useCompact } from "@/hooks/useCompact";
@@ -83,7 +84,7 @@ export function PondTrends({ pond, ponds, row, date }: Props) {
   );
 }
 
-function latestReading(series: TrendSeries[]) {
+function latestReading(series: readonly TrendSeries[]) {
   let latest: { date: string; value: number; label: string } | undefined;
   for (const line of series) {
     for (const point of line.points) {
@@ -113,15 +114,23 @@ function PondPlot({ pond, chart }: { pond: Pond; chart: Chart }) {
   if (!latest) return <Empty title={"本期沒有" + metric.label + "資料"} />;
   return (
     <div className="analysis-plot">
-      {latest.label !== metric.label && <p>{latest.label}</p>}
-      {series.length > 1 && (
-        <div className="trend-value">
-          <strong>{fmt(latest.value, precision)}</strong>
-          <span>{metric.unit}</span>
-          <time dateTime={latest.date}>{shortDate(latest.date)}</time>
-        </div>
-      )}
-      <Trend
+      <RangeTrend
+        summary={(_, visible) => {
+          const point = latestReading(visible);
+          if (!point) return null;
+          return (
+            <>
+              {point.label !== metric.label && <p>{point.label}</p>}
+              {visible.length > 1 && (
+                <div className="trend-value">
+                  <strong>{fmt(point.value, precision)}</strong>
+                  <span>{metric.unit}</span>
+                  <time dateTime={point.date}>{shortDate(point.date)}</time>
+                </div>
+              )}
+            </>
+          );
+        }}
         key={pond.code + chart}
         series={series}
         height={compact ? 200 : 310}

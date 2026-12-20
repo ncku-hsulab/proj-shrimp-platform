@@ -11,6 +11,7 @@ import { Disclosure, LiquidGauge, Selector } from "@ui";
 import { journals } from "@/lib/farm";
 import { Input, QuickPick, type InputProps } from "./Inputs";
 import "./journal-fields.css";
+import { usePhrases } from "./phrases";
 
 const symbols = {
   operation: ClipboardPenLine,
@@ -31,6 +32,7 @@ export function JournalFields({ fields, set }: InputProps) {
   const [showFollowup, setShowFollowup] = useState(
     fields.kind !== "operation" || !!followup.length,
   );
+  const phrases = usePhrases(showFollowup);
   return (
     <>
       <Selector
@@ -81,8 +83,18 @@ export function JournalFields({ fields, set }: InputProps) {
           summary={followup.at(-1)}
         >
           <div className="form-grid">
-            <Input {...controls} name="cause" label="可能原因" />
-            <Input {...controls} name="response" label="採取處置" />
+            <PhraseField
+              controls={controls}
+              name="cause"
+              label="可能原因"
+              items={phrases.data?.causes}
+            />
+            <PhraseField
+              controls={controls}
+              name="response"
+              label="採取處置"
+              items={phrases.data?.responses}
+            />
             <Input
               {...controls}
               name="result"
@@ -110,5 +122,41 @@ export function InspectionFields(controls: InputProps) {
       <QuickPick {...controls} name="residualM" label="殘餌 M" options={options} />
       <QuickPick {...controls} name="residualK" label="殘餌 K" options={options} />
     </>
+  );
+}
+
+function PhraseField({
+  controls,
+  name,
+  label,
+  items,
+}: {
+  controls: InputProps;
+  name: string;
+  label: string;
+  items?: string[];
+}) {
+  const value = controls.fields[name] ?? "";
+  return (
+    <div className="span">
+      <Input {...controls} name={name} label={label} />
+      {items?.length ? (
+        <div className="phrase-chips">
+          {items.map((v) => {
+            const applied = value.split("、").includes(v) || value === v;
+            return (
+              <button
+                type="button"
+                key={v}
+                disabled={applied}
+                onClick={() => controls.set(name, value ? value + "、" + v : v)}
+              >
+                {v}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }

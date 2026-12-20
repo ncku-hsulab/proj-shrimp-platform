@@ -96,3 +96,21 @@ test("家系優先，可用母蝦、池位與批次查找子代", async ({ page 
   await expect(page.locator(".lineage-summary").first()).toContainText("NR2-3");
   await expect(page.locator(".lineage-summary").first()).toContainText("日增重");
 });
+
+test("日期軸可拖曳縮短，再回到完整秤重期間", async ({ page }) => {
+  await page.goto("/analysis");
+  const plot = page.locator(".lineage-chart");
+  await plot.getByRole("button", { name: /選擇圖表區間/ }).click();
+  const brush = plot.locator(".date-brush");
+  await expect(brush).toBeVisible();
+  const start = plot.getByRole("button", { name: "圖表起日" });
+  const before = await start.textContent();
+  const box = (await brush.boundingBox())!;
+  await page.mouse.move(box.x, box.y + 13);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.42, box.y + 13, { steps: 6 });
+  await page.mouse.up();
+  await expect(start).not.toHaveText(before!);
+  await plot.getByRole("button", { name: "全期", exact: true }).click();
+  await expect(start).toHaveText(before!);
+});

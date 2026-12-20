@@ -9,15 +9,15 @@
   min-width: 0;
   font-size: 14px;
   border-block: 1px solid var(--line);
-  padding-block: 10px;
+
   overflow-wrap: anywhere;
 }
-.brood-extra summary {
+.brood-extra.disclosure > button {
   color: var(--teal);
   font-weight: 600;
   cursor: pointer;
 }
-.brood-extra > .form-grid {
+.brood-extra .form-grid {
   margin-top: 12px;
 }
 .brood-extra p {

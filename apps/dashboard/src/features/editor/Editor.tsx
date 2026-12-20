@@ -94,7 +94,9 @@ export default function Editor({ request, close }: Props) {
           </>
         ) : undefined
       }
-      wide={kind === "move" || kind === "receive"}
+      wide={
+        !!kind && ["move", "receive", "journal", "lab", "check", "feed", "additive"].includes(kind)
+      }
     >
       {kind && writable(user, pond.site) ? (
         <RecordForm

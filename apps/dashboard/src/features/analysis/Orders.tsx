@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download } from "lucide-react";
 import { Button, Disclosure } from "@ui";
@@ -142,7 +143,9 @@ export function Orders({
             onClick={() => choose(r.pond)}
           >
             <span>
-              <b>{r.pond}</b>
+              <b>
+                <PondCode code={r.pond} />
+              </b>
               <small>{r.days ? "近 " + r.span + " 天採計 " + r.days + " 天" : "缺實投重量"}</small>
             </span>
             <span>

@@ -205,6 +205,7 @@ export function createModel(scene: Scene, site: PlanSite, light: boolean) {
     active: new Color(light ? "#388a8e" : "#19565c"),
     holding: new Color(light ? "#4a80b2" : "#34567a"),
     empty: new Color(light ? "#a2adb4" : "#3b4148"),
+    pending: new Color(light ? "#89959d" : "#46515a"),
     unknown: new Color("#62636a"),
     disabled: new Color("#373a3d"),
   };

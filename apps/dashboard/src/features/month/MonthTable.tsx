@@ -100,7 +100,7 @@ export function MonthTable({ rows, month, view, batches, controls, filter, searc
   // Keep the sort buttons in the page dock and the semantic headers in the table.
   return (
     <>
-      <div className="month-dock sticky-edge" ref={dock}>
+      <div className="month-dock" ref={dock}>
         {controls}
         {rows.length > 0 && (
           <div

@@ -1,0 +1,105 @@
+.task-page .assignment-label:has(.segments) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 0;
+}
+.assignment-label .segments button {
+  gap: 5px;
+  font-size: 13px;
+  min-height: 34px;
+  padding-inline: 11px;
+}
+.assignment-label .assignment-metric {
+  flex: 1;
+}
+.assignment-group {
+  margin-block: 21px 26px;
+}
+.assignment-group h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.assignment-group > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.task-page .pond-grid .assignment-group button {
+  padding: 13px 15px;
+  border: 0;
+  border-radius: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--field-fill);
+  transition:
+    background-color 160ms ease,
+    transform 180ms ease;
+}
+.pond-grid .assignment-group button:active {
+  transform: scale(0.98);
+}
+.pond-grid .assignment-group button > svg {
+  display: none;
+}
+.pond-grid .assignment-group .assignment-pond {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pond-grid .assignment-group strong {
+  font-size: 18px;
+}
+.pond-grid .assignment-family {
+  color: var(--teal);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pond-grid .assignment-group .assignment-pond small:first-of-type {
+  display: none;
+}
+.pond-grid .assignment-group .assignment-pond small:last-child {
+  display: block;
+  font-size: 12px;
+}
+.pond-grid .assignment-group button > span + span {
+  color: var(--muted);
+  font-size: 12px;
+  align-self: start;
+  max-width: 84px;
+  text-align: right;
+}
+@media (hover: hover) {
+  .task-page .pond-grid .assignment-group button:hover {
+    background: var(--hover);
+  }
+}
+@media (max-width: 520px) {
+  .assignment-label .assignment-metric {
+    display: none;
+  }
+  .assignment-group > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .task-page .pond-grid .assignment-group button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .pond-grid .assignment-group button > span + span {
+    max-width: none;
+    text-align: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-page .assignment-list {
+    animation: arrive-ponds 0.19s ease-out;
+  }
+}
+@keyframes arrive-ponds {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

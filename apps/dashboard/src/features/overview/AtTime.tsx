@@ -5,6 +5,7 @@ import { useJump } from "@/hooks/useJump";
 import { balance, fmt, getBatch, statusNames } from "@/lib/farm";
 import { formatPH } from "@/lib/water";
 import { formatTime } from "@/lib/time";
+import { pendingInventory } from "./inventory";
 import { Status } from "@/components/FarmControls";
 
 export function AtTime({
@@ -16,7 +17,7 @@ export function AtTime({
   prior: Pond;
   compact: boolean;
 }) {
-  const { board, selected, site } = useApp();
+  const { board, selected, site, user } = useApp();
   const jump = useJump();
   return (
     <aside className="at-time" aria-label="歷史池況">
@@ -24,7 +25,7 @@ export function AtTime({
       <div className="pond-id">
         <div className="split">
           <span className="zone-name">{prior.zone}</span>
-          <Status pond={prior} />
+          {pendingInventory(user.archive, prior) ? "盤點待核" : <Status pond={prior} />}
         </div>
         {!compact && (
           <div className="split">
@@ -47,7 +48,7 @@ export function AtTime({
         {!balance(prior) && <p className="muted">此時點沒有在池群體或個體紀錄。</p>}
         <dl className="definition">
           <dt>帳面尾數</dt>
-          <dd>{fmt(balance(prior))} 尾</dd>
+          <dd>{pendingInventory(user.archive, prior) ? "—" : fmt(balance(prior)) + " 尾"}</dd>
           <dt>當日投餵</dt>
           <dd>{prior.todayFeeds ? prior.todayFeeds + " 筆" : "未登記"}</dd>
           <dt>最近水質</dt>
@@ -79,7 +80,13 @@ export function AtTime({
       <div className="pond-section stack">
         <h3>與現在相比</h3>
         <p>
-          目前{statusNames[selected.status]}，帳面 {fmt(balance(selected))} 尾。
+          {pendingInventory(user.archive, selected) ? (
+            "目前盤點待核。"
+          ) : (
+            <>
+              目前{statusNames[selected.status]}，帳面 {fmt(balance(selected))} 尾。
+            </>
+          )}
         </p>
         {prior.cycleId && selected.cycleId && prior.cycleId !== selected.cycleId && (
           <p className="warning">已經換期，兩次數量屬不同養殖期。</p>

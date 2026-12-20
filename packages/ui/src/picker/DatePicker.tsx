@@ -18,6 +18,7 @@ type Props = {
   clearable?: boolean;
   className?: string;
   showWeekday?: boolean;
+  compact?: boolean;
 };
 
 export function DatePicker({
@@ -32,6 +33,7 @@ export function DatePicker({
   clearable = !required,
   className = "",
   showWeekday,
+  compact,
   "aria-label": label,
 }: Props) {
   const month = kind === "month";
@@ -76,7 +78,7 @@ export function DatePicker({
               }
             }}
           >
-            <span id={description}>{text}</span>
+            <span id={description}>{compact && value ? value.replaceAll("-", "/") : text}</span>
             <CalendarDays size={17} aria-hidden />
           </button>
         }

@@ -15,17 +15,18 @@ import (
 )
 
 type Material struct {
-	ID          string   `json:"id" format:"uuid"`
-	Site        string   `json:"site" enum:"annan,hualien"`
-	Code        string   `json:"code" minLength:"1" maxLength:"80" doc:"場內不重複的料號或品號"`
-	Category    string   `json:"category" enum:"feed,fresh,live,additive,carbon"`
-	Version     int      `json:"version" minimum:"0" doc:"新增填 0，編輯沿用目前版本"`
-	Name        string   `json:"name" minLength:"1" maxLength:"100"`
-	Unit        string   `json:"unit" enum:"g,kg,mL,L,尾,隻,顆,塊"`
-	FromWeightG *float64 `json:"fromWeightG,omitempty" minimum:"0" maximum:"1000000" doc:"進貨試算的均重下限 g／尾，含下限，未指定時不套用"`
-	PackKg      *float64 `json:"packKg,omitempty" exclusiveMinimum:"0" maximum:"1000000" doc:"每包公斤數，未知留空"`
-	Active      bool     `json:"active"`
-	Note        string   `json:"note,omitempty" maxLength:"500"`
+	Visual      *MaterialVisual `json:"visual,omitempty"`
+	ID          string          `json:"id" format:"uuid"`
+	Site        string          `json:"site" enum:"annan,hualien"`
+	Code        string          `json:"code" minLength:"1" maxLength:"80" doc:"場內不重複的料號或品號"`
+	Category    string          `json:"category" enum:"feed,fresh,live,additive,carbon"`
+	Version     int             `json:"version" minimum:"0" doc:"新增填 0，編輯沿用目前版本"`
+	Name        string          `json:"name" minLength:"1" maxLength:"100"`
+	Unit        string          `json:"unit" enum:"g,kg,mL,L,尾,隻,顆,塊"`
+	FromWeightG *float64        `json:"fromWeightG,omitempty" minimum:"0" maximum:"1000000" doc:"進貨試算的均重下限 g／尾，含下限，未指定時不套用"`
+	PackKg      *float64        `json:"packKg,omitempty" exclusiveMinimum:"0" maximum:"1000000" doc:"每包公斤數，未知留空"`
+	Active      bool            `json:"active"`
+	Note        string          `json:"note,omitempty" maxLength:"500"`
 }
 type MaterialChange struct {
 	RequestID string   `json:"requestId" format:"uuid"`
@@ -37,7 +38,8 @@ type MaterialRecord struct {
 	Actor string   `json:"actor"`
 }
 type Catalog struct {
-	Items []MaterialRecord `json:"items" nullable:"false"`
+	RecentLots map[string][]string `json:"recentLots,omitempty"`
+	Items      []MaterialRecord    `json:"items" nullable:"false"`
 }
 type MaterialRef struct {
 	ID      string `json:"id" format:"uuid"`
@@ -79,7 +81,7 @@ func (m *Material) normalize() error {
 	if m.PackKg != nil && (materialUnit(m.Unit) != "mass" || outOfRange(m.PackKg, 1e6) || *m.PackKg == 0) {
 		return errors.New("每包重量需為正數，僅適用重量單位")
 	}
-	return nil
+	return m.Visual.normalize()
 }
 
 type materialScanner interface{ Scan(...any) error }
@@ -87,12 +89,16 @@ type materialScanner interface{ Scan(...any) error }
 func scanMaterial(row materialScanner) (MaterialRecord, error) {
 	var v MaterialRecord
 	m := &v.Item
-	err := row.Scan(&m.ID, &m.Site, &m.Code, &m.Category, &m.Version, &m.Name, &m.Unit, &m.PackKg, &m.FromWeightG, &m.Active, &m.Note, &v.Actor, &v.At)
+	var visual string
+	err := row.Scan(&m.ID, &m.Site, &m.Code, &m.Category, &m.Version, &m.Name, &m.Unit, &m.PackKg, &m.FromWeightG, &m.Active, &m.Note, &v.Actor, &v.At, &visual)
+	if err == nil && visual != "" {
+		err = json.Unmarshal([]byte(visual), &m.Visual)
+	}
 	return v, err
 }
 
-const latestMaterials = `SELECT id,site,code,category,version,name,unit,pack_kg,from_weight_g,active,note,updated_by,updated_at FROM current_materials`
-const materialHistory = `SELECT m.id,m.site,m.code,m.category,v.version,v.name,v.unit,v.pack_kg,v.from_weight_g,v.active,v.note,v.updated_by,v.updated_at FROM materials m JOIN material_versions v ON v.material_id=m.id`
+const latestMaterials = `SELECT id,site,code,category,version,name,unit,pack_kg,from_weight_g,active,note,updated_by,updated_at,coalesce((SELECT data FROM material_visuals mv WHERE mv.material_id=current_materials.id AND mv.version=current_materials.version),'') FROM current_materials`
+const materialHistory = `SELECT m.id,m.site,m.code,m.category,v.version,v.name,v.unit,v.pack_kg,v.from_weight_g,v.active,v.note,v.updated_by,v.updated_at,coalesce((SELECT data FROM material_visuals mv WHERE mv.material_id=m.id AND mv.version=v.version),'') FROM materials m JOIN material_versions v ON v.material_id=m.id`
 
 // A missing item ID requests the site's active and retired items, once each.
 // The maintenance screen asks for the full audit trail only when opened.
@@ -120,7 +126,13 @@ func (s *Store) Catalog(ctx context.Context, site, id string) (Catalog, error) {
 			}
 			out.Items = append(out.Items, r)
 		}
-		return out, rows.Err()
+		if err := rows.Err(); err != nil {
+			return Catalog{}, err
+		}
+		if id == "" {
+			out.RecentLots, err = recentLots(tx, site)
+		}
+		return out, err
 	})
 }
 
@@ -200,5 +212,12 @@ func saveMaterial(tx *sql.Tx, a Actor, change MaterialChange, now time.Time) (Ma
 	at := timestamp(now)
 	_, err = tx.Exec(`INSERT INTO material_versions(material_id,version,name,unit,pack_kg,from_weight_g,active,note,updated_by,updated_at,request_id,request_hash)
  VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, m.ID, m.Version, m.Name, m.Unit, m.PackKg, m.FromWeightG, m.Active, m.Note, a.Name, at, change.RequestID, hash)
+	if err == nil && m.Visual != nil {
+		raw, e := json.Marshal(m.Visual)
+		if e != nil {
+			return empty, e
+		}
+		_, err = tx.Exec("INSERT INTO material_visuals(material_id,version,data) VALUES(?,?,?)", m.ID, m.Version, string(raw))
+	}
 	return MaterialRecord{Item: m, Actor: a.Name, At: at}, err
 }

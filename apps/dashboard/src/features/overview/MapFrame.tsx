@@ -1,6 +1,8 @@
+import { useMemo } from "react";
+import { pendingInventory, statusLabel } from "@/features/overview/inventory";
 import type { CSSProperties, ReactNode } from "react";
 import { Minus, Plus, Scan, LocateFixed } from "lucide-react";
-import { balance, fmt, statusNames } from "@/lib/farm";
+import { balance, fmt } from "@/lib/farm";
 import { Selector, Button } from "@ui";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
@@ -112,9 +114,20 @@ function MapViewport({
   relief = false,
   request = 0,
 }: Omit<FrameProps, "children" | "history"> & { controls: MapControls; scope: string }) {
-  const { site, selected: current } = useApp();
+  const { site, selected: current, user } = useApp();
   // The live selection gives us the location while a snapshot is loading,
   // but only the displayed dataset may supply a status or a count.
+  const markers = useMemo(
+    () =>
+      user.archive
+        ? ponds.map((p) =>
+            pendingInventory(user.archive, p)
+              ? { code: p.code, status: "pending" as const, attention: p.attention }
+              : p,
+          )
+        : ponds,
+    [ponds, user.archive],
+  );
   const marker = ponds.find((p) => p.code === current.code);
   const selected = marker ?? current;
   const pose = useProjection(relief);
@@ -137,7 +150,7 @@ function MapViewport({
         <div ref={surface} className="plan-size">
           <SitePlan
             site={site}
-            ponds={ponds}
+            ponds={markers}
             matchingCodes={matchingCodes}
             selected={selected.code}
             onSelect={pick}
@@ -153,7 +166,9 @@ function MapViewport({
               <span key={marker.code}>
                 <b>{marker.code}</b>
                 <small>
-                  {marker.cycleId ? fmt(balance(marker)) + " 尾" : statusNames[marker.status]}
+                  {marker.cycleId
+                    ? fmt(balance(marker)) + " 尾"
+                    : statusLabel(user.archive, marker.status)}
                 </small>
               </span>
             )}

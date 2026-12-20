@@ -1,6 +1,6 @@
 import type { EditorKind } from "@/app/context";
 import { Feeding } from "./Feeding";
-import { Input } from "./Inputs";
+import { ProductLot } from "../materials/ProductLot";
 import { InspectionFields, JournalFields } from "./JournalFields";
 import { Portion } from "./Portion";
 import { LabFields, SampleFields, StageFields } from "./SamplingFields";
@@ -58,7 +58,7 @@ function AdditiveFields(props: DraftProps) {
         edit={(patch) => change("values", { ...fields, ...patch })}
         additive
       />
-      <Input {...controls} name="lot" label="產品批號" />
+      <ProductLot controls={controls} site={pond.site} />
     </div>
   );
 }

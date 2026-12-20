@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { memo, useMemo, useState, type KeyboardEvent } from "react";
 import { Reveal, Selector, SpringCheck } from "@ui";
 import { materialOptions } from "@/features/materials/MaterialShelf";
@@ -122,7 +123,7 @@ const GridRow = memo(function GridRow({
     <>
       <tr className={disabled ? "rounds-locked" : row ? "rounds-filled" : ""}>
         <th scope="row">
-          {pond.code}
+          <PondCode code={pond.code} />
           {prior ? (
             <button
               type="button"

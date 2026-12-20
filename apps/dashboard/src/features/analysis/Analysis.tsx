@@ -36,6 +36,7 @@ export function Analysis() {
       show("trends");
     },
   };
+  const historic = !current && view === "trends" && !!data?.lineages?.length;
   return (
     <div className="analysis">
       <header className="analysis-toolbar">
@@ -43,7 +44,7 @@ export function Analysis() {
         <Segments indicator="capsule" name="分析檢視" items={views} value={view} choose={show} />
         {date && <time dateTime={date}>{date.replaceAll("-", " / ")}</time>}
       </header>
-      {!current && view !== "family" ? (
+      {!current && !historic && view !== "family" ? (
         <Empty title="本場沒有進行中的育成池期" />
       ) : error ? (
         <Problem error={error} retry={() => void refetch()} />
@@ -62,7 +63,9 @@ export function Analysis() {
             exit={reduced ? {} : { opacity: 0, y: -3 }}
             transition={{ duration: reduced ? 0 : 0.14 }}
           >
-            {view === "family" ? (
+            {historic ? (
+              <FamilyGrowth byPond rows={data.lineages ?? []} />
+            ) : view === "family" ? (
               <FamilyGrowth rows={data.lineages ?? []} />
             ) : view === "week" ? (
               <Week {...overview} />

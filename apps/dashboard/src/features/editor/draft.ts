@@ -6,6 +6,7 @@ import { holdingKey, makeEntry } from "@/lib/farm";
 export type Fields = Record<string, string>;
 export type Portion = { pond: string; count: string; sex: "" | Holding["sex"]; version: number };
 export type Draft = {
+  report?: File;
   entry: Entry;
   when: string;
   values: Fields;

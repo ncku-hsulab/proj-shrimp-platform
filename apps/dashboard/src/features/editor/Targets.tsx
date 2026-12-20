@@ -1,8 +1,11 @@
+import { PondCode } from "@/components/PondCode";
 import { Branches, Button, Field, ScrubField, Selector, useDraftRows } from "@ui";
 import { Plus, Trash2 } from "lucide-react";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
-import { fmt, sexNames, statusNames } from "@/lib/farm";
+import { preferredStage, splitEvenly } from "./transferPolicy";
+import { pondStage, stageLabel } from "@/lib/workflow";
+import { balance, fmt, sexNames, statusNames } from "@/lib/farm";
 import { advanceField } from "./advance";
 import { blankPortion, type Portion } from "./draft";
 
@@ -12,6 +15,7 @@ export function Targets({
   set,
   received,
   grouping,
+  retain,
   total,
 }: {
   pond: Pond;
@@ -19,15 +23,18 @@ export function Targets({
   set: (v: Portion[]) => void;
   received?: boolean;
   grouping?: boolean;
+  retain?: boolean;
   total: number;
 }) {
   const { board } = useApp();
+  const preferred = preferredStage(pond, !!retain);
   const options = board.ponds.filter(
     (p) =>
       p.site === pond.site &&
       (grouping || received || p.code !== pond.code) &&
       (p.status === "active" || p.status === "empty"),
   );
+  options.sort((a, b) => Number(pondStage(b) === preferred) - Number(pondStage(a) === preferred));
   const removed = useDraftRows(rows, set);
   const sum = rows.reduce((n, r) => n + Number(r.count), 0);
   function edit(index: number, patch: Partial<Portion>) {
@@ -50,6 +57,12 @@ export function Targets({
       <Branches total={total} counts={rows.map((row) => Number(row.count))}>
         {rows.map((row, i) => {
           const selected = options.find((p) => p.code === row.pond);
+          const incoming = rows.reduce(
+            (sum, r) => (r.pond === row.pond ? sum + Number(r.count) : sum),
+            0,
+          );
+          const before = selected ? balance(selected) : 0;
+          const after = before + incoming - (grouping && selected?.code === pond.code ? total : 0);
           return (
             <div className="target-row" key={i}>
               <Field required label={"目的池 " + (i + 1)}>
@@ -64,7 +77,7 @@ export function Targets({
                   <option value="">請選擇</option>
                   {options.map((p) => (
                     <option key={p.code} value={p.code}>
-                      {p.code} · {statusNames[p.status]}
+                      {p.code} · {stageLabel[pondStage(p)]} · {statusNames[p.status]}
                       {p.holdings.length ? " · " + p.holdings.length + " 批" : ""}
                     </option>
                   ))}
@@ -108,6 +121,12 @@ export function Targets({
               >
                 <Trash2 size={16} />
               </Button>
+              {selected && (
+                <small className="span target-balance">
+                  <PondCode site={selected.site} code={selected.code} /> · {selected.zone} ·{" "}
+                  {fmt(before)} 尾 {incoming > 0 && after >= 0 ? " → " + fmt(after) + " 尾" : ""}
+                </small>
+              )}
               {selected?.holdings.length ? (
                 <small className="span warning-txt">此池已有群體，將依批次與性別分開留存。</small>
               ) : null}
@@ -121,6 +140,18 @@ export function Targets({
           <Plus size={15} />
           再分一池
         </Button>
+        {rows.length > 1 && total >= rows.length && sum === 0 && (
+          <button
+            type="button"
+            className="inline-link"
+            onClick={() => {
+              const counts = splitEvenly(total, rows.length);
+              if (counts.length) set(rows.map((r, i) => ({ ...r, count: String(counts[i]) })));
+            }}
+          >
+            平均分配
+          </button>
+        )}
         {total > 0 && total > sum && (
           <button
             type="button"

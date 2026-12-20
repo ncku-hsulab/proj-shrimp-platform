@@ -1,3 +1,5 @@
+import { statusLabel } from "@/features/overview/inventory";
+import { PondCode } from "@/components/PondCode";
 import { Selector, ScrollEdge, ScrollStart } from "@ui";
 import { useRef, useState, useLayoutEffect } from "react";
 import { ChevronRight } from "lucide-react";
@@ -8,7 +10,7 @@ import { PondPanel, PondCommands, PondSheet } from "@/features/overview/PondPane
 import { PondPeek } from "@/features/overview/PondPeek";
 import { FindTrigger, Lookup } from "@/features/overview/Lookup";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
-import { fmt, balance, statusNames, writable } from "@/lib/farm";
+import { fmt, balance, writable } from "@/lib/farm";
 import "@/features/overview/overview.css";
 import "./desk.css";
 
@@ -89,11 +91,15 @@ export function PondDesk() {
                 onClick={() => pick(p.code)}
               >
                 <span>
-                  <strong>{p.code}</strong>
+                  <strong>
+                    <PondCode code={p.code} />
+                  </strong>
                   <small>{p.zone}</small>
                 </span>
                 <span>
-                  {p.status === "active" ? fmt(balance(p)) + " 尾" : statusNames[p.status]}
+                  {p.status === "active"
+                    ? fmt(balance(p)) + " 尾"
+                    : statusLabel(user.archive, p.status)}
                 </span>
                 <ChevronRight size={16} />
               </button>

@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { fmt } from "@/lib/farm";
@@ -66,7 +67,9 @@ export function Week({
       </div>
       {(due ? list : ponds).map((p) => (
         <button type="button" className="week-grid" key={p.cycleId} onClick={() => choose(p.pond)}>
-          <strong>{p.pond}</strong>
+          <strong>
+            <PondCode code={p.pond} />
+          </strong>
           <span data-due={isDue(p, date) || undefined}>
             {p.routineAt ? shortDate(p.routineAt) : "未登記"}
           </span>

@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { memo, useId } from "react";
 import { Pin, PinOff } from "lucide-react";
 import { SpringCheck } from "@ui";
@@ -78,7 +79,9 @@ export const LogEntry = memo(function LogEntry({
         <span className="log-message">
           <span className="log-title">
             <strong>
-              <Hit text={e.pond || "交接單"} search={search} />
+              <PondCode code={e.pond || ""}>
+                <Hit text={e.pond || "交接單"} search={search} />
+              </PondCode>
             </strong>
             <span>{kinds[e.kind]}</span>
             <span className="sr-only">

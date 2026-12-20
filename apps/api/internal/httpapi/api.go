@@ -100,7 +100,7 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	}) (*Result[farm.Catalog], error) {
 		return response(db.Catalog(ctx, q.Site, q.ID))
 	})
-	huma.Register(api, huma.Operation{OperationID: "save-material", Method: "POST", Path: "/api/v1/materials", MaxBodyBytes: 16384, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct{ Body farm.MaterialChange }) (*Result[farm.MaterialRecord], error) {
+	huma.Register(api, huma.Operation{OperationID: "save-material", Method: "POST", Path: "/api/v1/materials", MaxBodyBytes: 49152, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct{ Body farm.MaterialChange }) (*Result[farm.MaterialRecord], error) {
 		return response(db.SaveMaterial(ctx, access.Current(ctx), q.Body))
 	})
 	huma.Register(api, huma.Operation{OperationID: "save-batch-profile", Method: "POST", Path: "/api/v1/batches/{id}/profile", MaxBodyBytes: 16384, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct {
@@ -122,6 +122,15 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	write(api, db, "brood", func(x *farm.BroodCommand) farm.Payload { return farm.Payload{Brood: x} })
 	write(api, db, "lab", func(x *farm.LabRecord) farm.Payload { return farm.Payload{Lab: x} })
 	registerEvidence(api, db)
+	registerReports(api, db)
+	huma.Get(api, "/api/v1/phrases/{site}", func(ctx context.Context, q *struct {
+		Site string `path:"site" enum:"annan,hualien"`
+	}) (*Result[farm.Phrases], error) {
+		return response(db.Phrases(ctx, q.Site))
+	})
+	huma.Post(api, "/api/v1/phrases", func(ctx context.Context, q *struct{ Body farm.Phrases }) (*Result[farm.Phrases], error) {
+		return response(db.SavePhrases(ctx, access.Current(ctx), q.Body))
+	})
 	registerLogbook(api, db)
 	registerPaper(api, db)
 	return api

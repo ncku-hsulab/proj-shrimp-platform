@@ -1,0 +1,44 @@
+.pond-code[data-pond] {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+.pond-location {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  width: min(264px, calc(100vw - 20px));
+  border-radius: 19px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 9px 38px #0003,
+    0 0 0 1px var(--line);
+  padding: 14px;
+}
+.pond-location header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pond-location strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.pond-location svg {
+  width: 100%;
+  display: block;
+  margin-top: 10px;
+  max-height: min(180px, 35dvh);
+}
+@media (pointer: coarse) {
+  .pond-code[data-pond] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

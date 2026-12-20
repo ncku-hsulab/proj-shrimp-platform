@@ -1,3 +1,4 @@
+import { statusLabel } from "@/features/overview/inventory";
 import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
 import { LayoutGrid, List, Box, SlidersHorizontal } from "lucide-react";
 import { changeView } from "@/app/routing/changeView";
@@ -7,7 +8,7 @@ import { useCompact } from "@/hooks/useCompact";
 import { Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
-import { matchesPond, sites, statusNames } from "@/lib/farm";
+import { matchesPond, sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { PondPeek } from "./PondPeek";
@@ -50,7 +51,7 @@ const views = [
 ] as const;
 
 export function Overview() {
-  const { board, site, selected, select } = useApp();
+  const { board, site, selected, select, user } = useApp();
   const { pinned, pin, closeButton, openButton } = useFieldInspector();
   const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
@@ -123,7 +124,7 @@ export function Overview() {
   }
   const counts = (["active", "holding", "empty", "disabled", "attention"] as const).map((k) => ({
     key: k,
-    name: k === "attention" ? "待追蹤" : statusNames[k],
+    name: k === "attention" ? "待追蹤" : statusLabel(user.archive, k),
     n: ponds.filter((p) => (k === "attention" ? p.attention : p.status === k)).length,
   }));
   const lookup = <FindTrigger compact={compact} onClick={() => setFind(true)} />;

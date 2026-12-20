@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useDeferredValue } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Button, DatePicker, Disclosure, Selector } from "@ui";
@@ -121,7 +122,9 @@ export default function Archive({ close }: { close: () => void }) {
                   label={
                     <span className="archive-title">
                       <span>{row.day || "日期未註明"}</span>
-                      <strong>{row.pond || sites[site]}</strong>
+                      <strong>
+                        <PondCode code={row.pond || sites[site]} />
+                      </strong>
                       <span>{row.kind}</span>
                     </span>
                   }

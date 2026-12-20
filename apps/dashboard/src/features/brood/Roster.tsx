@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { Selector } from "@ui";
 import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent } from "react";
 import { RosterPager, useRosterPage } from "@/components/RosterPager";
@@ -50,7 +51,9 @@ function Item({
         </span>
       </span>
       <span>
-        <span>{a.pond}</span>
+        <span>
+          <PondCode site="annan" code={a.pond} />
+        </span>
         <small>{a.sex === "F" ? "母蝦" : "公蝦"}</small>
       </span>
       <span>
@@ -147,7 +150,7 @@ export function Roster(props: Props) {
           selected && (
             <>
               <span>
-                {selected.animal.tag} · {selected.animal.pond}
+                {selected.animal.tag} · <PondCode site="annan" code={selected.animal.pond} />
               </span>
               <ChevronDown size={15} aria-hidden />
             </>

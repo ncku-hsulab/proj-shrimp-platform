@@ -1,3 +1,5 @@
+import { RangeTrend } from "@/components/RangeTrend";
+import { PondCode } from "@/components/PondCode";
 import { useMemo, useState } from "react";
 import {
   ArrowLeftRight,
@@ -14,7 +16,8 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
-import { AutoHeight, Button, Segments, Trend } from "@ui";
+import { PaperShortcut } from "./PaperShortcut";
+import { AutoHeight, Disclosure, Button, Segments } from "@ui";
 import type { BroodSpawn } from "@/api/types";
 import { formatTime } from "@/lib/time";
 import { useWorkspaceState } from "@/app/state";
@@ -52,7 +55,7 @@ function SpawnStatus({ spawn }: { spawn: BroodSpawn }) {
     <div>
       <strong>{spawn.status === "spawned" ? "待確認孵化" : "待分苗"}</strong>
       <span>
-        {spawn.pond} · {formatTime(spawn.spawnedAt)} 產卵
+        <PondCode site="annan" code={spawn.pond} /> · {formatTime(spawn.spawnedAt)} 產卵
       </span>
       {eggs !== undefined && <span>{formatted(eggs)} 顆卵</span>}
       {fertilityPct !== undefined && <span>受精率 {formatted(fertilityPct)}%</span>}
@@ -72,6 +75,7 @@ function FollowUp({ profile, open }: Props) {
             <div className="brood-actions">
               <Button
                 size="sm"
+                variant={!profile.visit && profile.pending[0] === s ? "primary" : "secondary"}
                 onClick={() => open(s.status === "spawned" ? "hatch" : "distribute", s)}
               >
                 {s.status === "spawned" ? labels.hatch : labels.distribute}
@@ -85,12 +89,11 @@ function FollowUp({ profile, open }: Props) {
             </div>
           )}
           {(s.temporaryLocation || s.nurseryPrep || s.handover) && (
-            <details className="brood-extra">
-              <summary>暫置與交班{s.temporaryLocation && " · " + s.temporaryLocation}</summary>
+            <Disclosure className="brood-extra" label="暫置與交班" summary={s.temporaryLocation}>
               {s.temporaryLocation && <p>暫置位置　{s.temporaryLocation}</p>}
               {s.nurseryPrep && <p>備缸情形　{s.nurseryPrep}</p>}
               {s.handover && <p>交班事項　{s.handover}</p>}
-            </details>
+            </Disclosure>
           )}
         </div>
       ))}
@@ -118,10 +121,9 @@ function Ledger({ profile }: { profile: Profile }) {
                 <h4>{item.title}</h4>
                 {item.detail &&
                   (item.detail.length > 86 ? (
-                    <details>
-                      <summary>展開紀錄</summary>
+                    <Disclosure label="展開紀錄">
                       <p>{item.detail}</p>
-                    </details>
+                    </Disclosure>
                   ) : (
                     <p>{item.detail}</p>
                   ))}
@@ -153,7 +155,7 @@ function Weights({ profile }: { profile: Profile }) {
   return (
     <section className="brood-growth" aria-label="個體秤重">
       {weights.length >= 2 && (
-        <Trend
+        <RangeTrend
           label={profile.animal.tag + " 個體秤重"}
           height={194}
           unit="g"
@@ -232,7 +234,13 @@ export function Individual({ profile, open }: Props) {
           <Button
             key={action}
             size="sm"
-            variant={action === "retire" ? "ghost" : index === 0 ? "primary" : "secondary"}
+            variant={
+              action === "retire"
+                ? "ghost"
+                : index === 0 && (visit || !profile.pending.length)
+                  ? "primary"
+                  : "secondary"
+            }
             onClick={() => open(action)}
           >
             <Icon size={16} aria-hidden="true" />
@@ -260,7 +268,9 @@ export function Individual({ profile, open }: Props) {
           <div className="brood-location">
             <span>{a.retiredAt ? "離場前" : "目前位置"}</span>
             <strong>
-              <Reference to={a.retiredAt ? undefined : { pond: a.pond }}>{a.pond}</Reference>
+              <Reference to={a.retiredAt ? undefined : { pond: a.pond }}>
+                <PondCode site="annan" code={a.pond} />
+              </Reference>
             </strong>
           </div>
         </div>
@@ -332,27 +342,44 @@ export function Individual({ profile, open }: Props) {
         )}
         {visit && (
           <p className="brood-route">
-            原催熟缸 {visit.from} → 產卵桶 {visit.pond} · {formatTime(visit.departedAt)} 移出
+            原催熟缸 <PondCode site="annan" code={visit.from} /> → 產卵桶{" "}
+            <PondCode site="annan" code={visit.pond} /> · {formatTime(visit.departedAt)} 移出
           </p>
         )}
-        {open && (!!operations.length || !!profile.pending.length) && (
-          <AutoHeight className="brood-action-height">
-            <div className="brood-actions">
-              {controls[0]}
-              <button
-                type="button"
-                className="brood-more"
-                aria-expanded={more}
-                onClick={() => toggle((value) => !value)}
-              >
-                {more ? "收起作業" : "更多作業"}
-                <ChevronDown size={15} aria-hidden="true" />
-              </button>
-              {controls.slice(1)}
+        {!visit && <FollowUp profile={profile} open={open} />}
+        {open && !!operations.length && (
+          <>
+            <div className="brood-help">
+              <span>
+                {visit
+                  ? visit.spawnId
+                    ? "已記產卵，確認母蝦是否回原缸"
+                    : "有產卵先登記，未產可直接回缸"
+                  : operations.includes("visit")
+                    ? "日常記錄體重與分期。移往產卵桶請選「移出待產」。"
+                    : "記錄體重或變更所在缸"}
+              </span>
+              <PaperShortcut />
             </div>
-          </AutoHeight>
+            <AutoHeight className="brood-action-height">
+              <div className="brood-actions">
+                {controls[0]}
+                <button
+                  type="button"
+                  className="brood-more"
+                  aria-expanded={more}
+                  onClick={() => toggle((value) => !value)}
+                >
+                  {more ? "收起作業" : "更多作業"}
+                  <ChevronDown size={15} aria-hidden="true" />
+                </button>
+                {controls.slice(1)}
+              </div>
+            </AutoHeight>
+          </>
         )}
-        <FollowUp profile={profile} open={open} />
+
+        {visit && <FollowUp profile={profile} open={open} />}
       </section>
       <IndividualHistory profile={profile} />
     </div>

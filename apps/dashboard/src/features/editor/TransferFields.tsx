@@ -1,3 +1,8 @@
+import { pondStage } from "@/lib/workflow";
+import { PondCode } from "@/components/PondCode";
+import { ArrowRight, MapPin, Truck, Split, MinusCircle } from "lucide-react";
+import { transferPolicy } from "./transferPolicy";
+import "./transfer.css";
 import { AutoHeight } from "@ui";
 import { useApp } from "@/app/context";
 import { acceptsShipment, isZeroReceipt, shipmentFacts } from "@/features/exchange/shipment";
@@ -14,76 +19,142 @@ export function MoveFields(props: DraftProps) {
   const fields = controls.fields;
   const selected = pond.holdings.find((g) => holdingKey(g) === fields.group);
   const send = fields.reason === "send";
+  const retain = fields.reason === "retain";
+  const loss = fields.reason === "loss";
+  const other = pond.site === "annan" ? "hualien" : "annan";
+  const rule = transferPolicy[pond.site];
+  const count = Number(fields.count);
+  const after = selected && fields.count ? selected.count - count : undefined;
+  const Icon = send ? Truck : loss ? MinusCircle : Split;
   return (
-    <>
-      <SourceGroup pond={pond} {...controls} />
+    <div className="transfer-desk span">
       {request.assignment !== "send" && request.assignment !== "retain" && (
         <Pick
           name="reason"
           {...controls}
           label="作業"
+          className="span"
           options={Object.fromEntries(
             Object.entries(reasons).filter(([k]) =>
               request.assignment === "move"
                 ? k !== "retain" && k !== "send"
-                : k !== "retain" || pond.site === "annan",
+                : k !== "retain" || !!rule.retain,
             ),
           )}
         />
       )}
-      <Input {...controls} name="stage" label="移出階段" />
-      <CountInput {...controls} all={fields.reason === "loss" ? undefined : selected?.count} />
-      <AutoHeight className="span move-basis">
-        <div className="form-grid">
-          <CountingBasis {...controls} />
-          {selected && fields.count && (
-            <span className="span fine">
-              移出後來源群體剩餘 {fmt(selected.count - Number(fields.count))} 尾
-            </span>
-          )}
-          {fields.basis === "weighed" && (
-            <>
-              <Input
-                {...controls}
-                name="bagWeightG"
-                label="蝦袋淨重 g"
-                type="decimal"
-                adjust={{ unit: "g" }}
-              />
-              <Input
-                {...controls}
-                name="meanWeightG"
-                label="抽樣均重 g"
-                type="decimal"
-                adjust={{ unit: "g", increment: 0.1 }}
-              />
-              {Number(fields.meanWeightG) > 0 && fields.bagWeightG && (
-                <div className="span hint">
-                  換算約 {fmt(Number(fields.bagWeightG) / Number(fields.meanWeightG), 1)}{" "}
-                  尾。請依現場核對結果填寫移出尾數。
-                </div>
-              )}
-            </>
-          )}
+      <div className="transfer-source form-grid">
+        <h3 className="span">
+          <MapPin size={17} />
+          {sites[pond.site]} · <PondCode site={pond.site} code={pond.code} />
+        </h3>
+        <SourceGroup pond={pond} {...controls} />
+        <div className="span transfer-stage">
+          <Input {...controls} name="stage" label="移出階段" placeholder="依觀測填入，可留空" />
+          <div>
+            {(pondStage(pond) === "nursery" || send || retain) &&
+              rule.stageShortcuts.map((stage) => (
+                <button
+                  key={stage}
+                  type="button"
+                  aria-pressed={fields.stage === stage}
+                  onClick={() => controls.set("stage", fields.stage === stage ? "" : stage)}
+                >
+                  {stage}
+                </button>
+              ))}
+          </div>
         </div>
-      </AutoHeight>
-      {send ? (
-        <p className="hint span">
-          送往{pond.site === "annan" ? "花蓮場" : "安南試驗場"}
-          。送出後扣來源群體，收方另行確認實收和分池。
-        </p>
-      ) : (
-        fields.reason !== "loss" && (
-          <Targets
-            pond={pond}
-            rows={draft.destinations}
-            set={(rows) => change("destinations", rows)}
-            total={Number(fields.count || 0)}
-            grouping={fields.reason === "separate"}
-          />
-        )
-      )}
-    </>
+        <CountInput {...controls} all={fields.reason === "loss" ? undefined : selected?.count} />
+        <AutoHeight className="span move-basis">
+          <div className="form-grid">
+            <CountingBasis {...controls} />
+
+            {fields.basis === "weighed" && (
+              <>
+                <Input
+                  {...controls}
+                  name="bagWeightG"
+                  label="蝦袋淨重 g"
+                  type="decimal"
+                  adjust={{ unit: "g" }}
+                />
+                <Input
+                  {...controls}
+                  name="meanWeightG"
+                  label="抽樣均重 g"
+                  type="decimal"
+                  adjust={{ unit: "g", increment: 0.1 }}
+                />
+                {Number(fields.meanWeightG) > 0 && fields.bagWeightG && (
+                  <div className="span hint">
+                    換算約 {fmt(Number(fields.bagWeightG) / Number(fields.meanWeightG), 1)}{" "}
+                    尾。請依現場核對結果填寫移出尾數。
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </AutoHeight>
+      </div>
+      <div className="transfer-result stack">
+        <h3>
+          <Icon size={18} />
+          {send
+            ? "送往" + sites[other]
+            : retain
+              ? "場內留種"
+              : loss
+                ? "減損"
+                : fields.reason === "separate"
+                  ? "分公母"
+                  : "移池與分缸"}
+        </h3>
+        <div className="transfer-counter" aria-live="polite">
+          <span>
+            來源群體<strong>{selected ? fmt(selected.count) : "—"}</strong>
+          </span>
+          <ArrowRight size={18} />
+          <span>
+            移出後剩餘<strong>{after !== undefined && after >= 0 ? fmt(after) : "—"}</strong>
+          </span>
+          <span>
+            {send ? "送出" : loss ? "減損" : "移出"}尾數
+            <strong>{count > 0 ? fmt(count) : "—"}</strong>
+          </span>
+        </div>
+        {after !== undefined && after < 0 && (
+          <p role="alert" className="warning">
+            超出來源群體 {fmt(-after)} 尾
+          </p>
+        )}
+        <AutoHeight>
+          {send ? (
+            <div className="transfer-steps">
+              <b>送出並扣除來源尾數</b>
+              <span>{sites[other]} 核對實收</span>
+              <span>收方分池後入帳</span>
+            </div>
+          ) : loss ? (
+            <p className="hint">請在備註填寫減損原因。</p>
+          ) : (
+            <div className="stack">
+              {retain && (
+                <p className="hint">儲存後直接移入所選池。選育成池即可在育成作業接續登記。</p>
+              )}
+              <Targets
+                pond={pond}
+                rows={draft.destinations}
+                set={(rows) => change("destinations", rows)}
+                total={Number(fields.count || 0)}
+                grouping={fields.reason === "separate"}
+                retain={retain}
+              />
+            </div>
+          )}
+        </AutoHeight>
+      </div>
+    </div>
   );
 }
 

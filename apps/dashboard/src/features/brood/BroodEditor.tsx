@@ -33,11 +33,7 @@ function description(d: Draft, board: Board, p?: Profile) {
     case "tag":
       return "選擇個體目前所在的缸與批次。";
     case "observe":
-      return (
-        origin +
-        (d.sex === "F" ? "，可登記體重、卵巢階段或未測原因。" : "，可登記這隻公蝦的實測體重。") +
-        "殼標也可單獨登記。"
-      );
+      return origin + (d.sex === "F" ? " · 母蝦" : " · 公蝦");
     case "move":
       return origin + "，選擇要移入的肥育或催熟缸。";
     case "visit":
@@ -177,18 +173,20 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
       description={d ? description(d, board, profile) : undefined}
       footer={footer}
       busy={saving}
-      wide={d?.action === "distribute"}
+      wide={d?.action === "distribute" || (d?.action === "observe" && d.sex === "F")}
     >
       {d && (
         <form id={formId} ref={form} onSubmit={submit}>
           <fieldset disabled={saving} className="form-grid brood-fields">
-            <TimeField
-              title="作業時間"
-              className="span"
-              value={d.at}
-              onChange={(at) => patch({ at })}
-            />
-            <Fields board={board} d={d} spawn={spawn} update={patch} />
+            {d.action !== "observe" && (
+              <TimeField
+                title="作業時間"
+                className="span"
+                value={d.at}
+                onChange={(at) => patch({ at })}
+              />
+            )}
+            <Fields profile={profile} board={board} d={d} spawn={spawn} update={patch} />
             <Field className="span" label="備註">
               <textarea
                 rows={2}

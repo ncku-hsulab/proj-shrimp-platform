@@ -1,18 +1,18 @@
 import type { Material } from "@/api/types";
 
-type Mark = Pick<Material, "category" | "name" | "code">;
+type Mark = Pick<Material, "category" | "name" | "code" | "visual">;
 
-const wraps = [
+export const wraps = [
   ["#e4b472", "#a96933", "#784322"],
   ["#86cbc1", "#348d86", "#1f6461"],
   ["#afc4ed", "#597cb3", "#354e82"],
   ["#f3a899", "#b95847", "#833c38"],
 ] as const;
 
-function Grain({ code }: { code: string }) {
-  const number = code.normalize("NFKC").match(/\d{1,2}(?=\s*號|$)/u)?.[0];
+function Grain({ code, visual }: Pick<Mark, "code" | "visual">) {
+  const number = visual?.label || code.normalize("NFKC").match(/\d{1,2}(?=\s*號|$)/u)?.[0];
   const color = number ? Number(number) : Array.from(code).reduce((n, c) => n + c.charCodeAt(0), 0);
-  const [paper, band, dark] = wraps[(color + 2) % wraps.length];
+  const [paper, band, dark] = wraps[visual?.tone ?? (color + 2) % wraps.length];
   return (
     <>
       <path fill={dark} d="M13 6.5 44 5l-1.5 5L48 39l2 8-37 3 2-6-4-32Z" />
@@ -27,7 +27,7 @@ function Grain({ code }: { code: string }) {
             x="28"
             y="31.4"
             textAnchor="middle"
-            fontSize={number.length === 1 ? 16 : 12.5}
+            fontSize={number.length === 1 ? 16 : number.length === 2 ? 10 : 7}
             fontWeight="850"
             fill={dark}
           >
@@ -107,21 +107,32 @@ function Live() {
   );
 }
 
-function Bottle({ carbon }: { carbon: boolean }) {
-  const cap = carbon ? "#815235" : "#38798e";
+function Bottle({ carbon, visual }: { carbon: boolean; visual?: Mark["visual"] }) {
+  const cap = visual ? wraps[visual.tone][2] : carbon ? "#815235" : "#38798e";
   return (
     <>
       <rect x="21" y="8" width="14" height="11" rx="3" fill="#f0efe6" />
       <path
         d="M21 13h14q0 4 5 6 5 2 5 9v17c0 4-4 6-8 6H19c-4 0-8-2-8-6V28q0-7 5-9 5-2 5-6"
-        fill={carbon ? "#985634" : "#93cddb"}
+        fill={visual ? wraps[visual.tone][0] : carbon ? "#985634" : "#93cddb"}
       />
       <path d="M41 24v20q0 5-10 7h6q8 0 8-6V27c0-3-1-5-3-7" fill={cap} opacity=".6" />
       <path d="M16 26q0-4 6-6" stroke="#fffc" strokeWidth="3.4" strokeLinecap="round" />
       <rect x="18" y="4" width="20" height="9" rx="2.8" fill={cap} />
       <path d="M21 6v5m3-5v5m3-5v5m3-5v5m3-5v5" stroke="#fff" strokeWidth="1.4" opacity=".32" />
       <path d="M11 27c9 2 22 2 31-1v17c-12 3-21 3-31 1" fill="#fff1cf" />
-      {carbon ? (
+      {visual?.label ? (
+        <text
+          x="27"
+          y="40"
+          fill={cap}
+          fontWeight={800}
+          fontSize={visual.label.length === 3 ? 9 : 11}
+          textAnchor="middle"
+        >
+          {visual.label}
+        </text>
+      ) : carbon ? (
         <path d="M26 29q11 13 0 14-11-1 0-14" fill="#bd7339" />
       ) : (
         <path d="M24 30h5v4h4v5h-4v4h-5v-4h-4v-5h4Z" fill={cap} />
@@ -131,6 +142,9 @@ function Bottle({ carbon }: { carbon: boolean }) {
 }
 
 export function MaterialMark({ item, size = 44 }: { item: Mark; size?: number }) {
+  const v = item.visual;
+  const shape = v?.shape ?? item.category;
+  const [paper, band, dark] = wraps[v?.tone ?? 0];
   return (
     <svg
       viewBox="0 0 56 56"
@@ -140,14 +154,44 @@ export function MaterialMark({ item, size = 44 }: { item: Mark; size?: number })
       aria-hidden
       focusable="false"
     >
-      {item.category === "feed" ? (
-        <Grain code={item.code} />
-      ) : item.category === "fresh" ? (
+      {shape === "image" && v?.png ? (
+        <image href={"data:image/png;base64," + v.png} width={56} height={56} />
+      ) : shape === "jar" ? (
+        <g>
+          <rect x="9" y="12" width="38" height="39" rx="9" fill={paper} />
+          <rect x="10" y="6" width="36" height="11" rx="3" fill={dark} />
+          <path d="M9 24h38v19H9z" fill={band} />
+          <rect x="12" y="24" width="32" height="18" rx="4" fill="#fff6e1" />
+          <text
+            x="28"
+            y="37"
+            textAnchor="middle"
+            fontWeight={850}
+            fontSize={v?.label?.length === 3 ? 10 : 14}
+            fill={dark}
+          >
+            {v?.label || "+"}
+          </text>
+        </g>
+      ) : shape === "feed" ? (
+        <Grain code={item.code} visual={v} />
+      ) : shape === "fresh" ? (
         <Shell />
-      ) : item.category === "live" ? (
+      ) : shape === "live" ? (
         <Live />
       ) : (
-        <Bottle carbon={item.category === "carbon"} />
+        <Bottle carbon={shape === "carbon"} visual={v} />
+      )}
+      {v && (shape === "live" || shape === "fresh" || shape === "image") && !v.label && (
+        <circle cx="44" cy="43" r="7" fill={band} stroke="white" strokeWidth="1.5" />
+      )}
+      {v && (shape === "live" || shape === "fresh" || shape === "image") && v.label && (
+        <g>
+          <rect x="22" y="37" rx="6" width="34" height="18" fill={dark} />
+          <text x="39" y="50" fontSize={10} textAnchor="middle" fontWeight="bold" fill="white">
+            {v.label}
+          </text>
+        </g>
       )}
     </svg>
   );

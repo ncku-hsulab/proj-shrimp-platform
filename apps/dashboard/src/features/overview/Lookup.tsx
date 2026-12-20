@@ -1,3 +1,5 @@
+import { statusLabel } from "@/features/overview/inventory";
+import { PondCode } from "@/components/PondCode";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { CornerDownLeft, Search, ArrowUpRight, ScanQrCode, Keyboard } from "lucide-react";
@@ -5,7 +7,7 @@ import { AutoHeight, ChoiceList, Choice, Dialog } from "@ui";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
-import { matchesPond, norm, sites, statusNames } from "@/lib/farm";
+import { matchesPond, norm, sites } from "@/lib/farm";
 import { useNavigate } from "@tanstack/react-router";
 import { PondScanner } from "./PondScanner";
 import "./lookup.css";
@@ -54,7 +56,7 @@ export function Lookup({
   close: () => void;
   choose: (p: Pond) => void;
 }) {
-  const { board, site, selected } = useApp();
+  const { board, site, selected, user } = useApp();
 
   const navigate = useNavigate();
   const [scanning, scan] = useState(false);
@@ -202,13 +204,15 @@ export function Lookup({
                   onSelect={() => pick(pond)}
                 >
                   <span className="lookup-identity">
-                    <strong>{pond.code}</strong>
+                    <strong>
+                      <PondCode code={pond.code} />
+                    </strong>
                     <span>
                       {sites[pond.site]} · {pond.zone}
                     </span>
                   </span>
                   <small data-attention={pond.attention || undefined}>
-                    {pond.attention ? "待追蹤" : statusNames[pond.status]}
+                    {pond.attention ? "待追蹤" : statusLabel(user.archive, pond.status)}
                   </small>
                   {active === i ? (
                     <CornerDownLeft aria-hidden="true" size={16} />

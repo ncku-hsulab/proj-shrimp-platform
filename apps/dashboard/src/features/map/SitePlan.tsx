@@ -7,7 +7,7 @@ import "./plan.css";
 
 export interface PondMarker {
   code: string;
-  status: "active" | "empty" | "holding" | "disabled";
+  status: "active" | "empty" | "holding" | "disabled" | "pending";
   attention?: boolean;
 }
 export interface SitePlanProps {
@@ -22,6 +22,7 @@ const statusName = {
   active: "養殖中",
   holding: "蓄養中",
   empty: "空池",
+  pending: "盤點待核",
   disabled: "停用",
   unknown: "未同步",
 };

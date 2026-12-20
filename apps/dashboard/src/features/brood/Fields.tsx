@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import { Selector, Button, Field, Branches, ScrubField, useDraftRows } from "@ui";
+import { Disclosure, Selector, Button, Field, Branches, ScrubField, useDraftRows } from "@ui";
 import type { Board, BroodSpawn } from "@/api/types";
 import { holdingKey as groupKey, sexNames as groupLabels } from "@/lib/farm";
 import {
@@ -11,10 +11,12 @@ import {
   type AllocationInput,
   type Draft,
 } from "./draft";
-import { formatted, shellStatusLabels } from "./records";
+import { Observation } from "./Observation";
+import { formatted, shellStatusLabels, type Profile } from "./records";
 
 type Props = {
   board: Board;
+  profile?: Profile;
   d: Draft;
   update: (changes: Partial<Draft>) => void;
 };
@@ -102,54 +104,15 @@ function TagFields({ board, d, update }: Props) {
   );
 }
 
-function ReadingFields({ d, update }: Props) {
-  const showStage = d.sex === "F" && d.action === "observe";
-  return (
-    <>
-      <Field label="個體體重（g）" className={showStage ? "" : "span"}>
-        <ScrubField
-          compact
-          min={0}
-          step={0.1}
-          unit="g"
-          value={d.weightG}
-          onValueChange={(next) => update({ weightG: next })}
-        />
-      </Field>
-      {showStage && (
-        <>
-          <Field label="卵巢階段">
-            <input
-              type="number"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              disabled={!!d.stageNotMeasured.trim()}
-              value={d.ovaryStage}
-              onChange={(e) => update({ ovaryStage: e.target.value })}
-            />
-          </Field>
-          <Field label="階段未測原因" className="span" hint="未測可留原因，實測為零請在上方填 0。">
-            <input
-              type="text"
-              maxLength={240}
-              disabled={!!d.ovaryStage}
-              value={d.stageNotMeasured}
-              onChange={(e) => update({ stageNotMeasured: e.target.value })}
-            />
-          </Field>
-        </>
-      )}
-      {d.action === "observe" && <ShellFields d={d} update={update} />}
-    </>
-  );
-}
-
 function ShellFields({ d, update }: Pick<Props, "d" | "update">) {
   const hasNotes = Boolean(d.shellStatus || d.shellNote || d.shellPrevious || d.shellCurrent);
   return (
-    <details className="span brood-extra" open={hasNotes}>
-      <summary>殼標變更與待核紀錄（選填）</summary>
+    <Disclosure
+      className="span brood-extra"
+      label="殼標變更與待核紀錄"
+      summary={hasNotes ? "已填寫" : "選填"}
+      initial={hasNotes}
+    >
       <div className="form-grid">
         <Field
           className="span"
@@ -199,7 +162,7 @@ function ShellFields({ d, update }: Pick<Props, "d" | "update">) {
           />
         </Field>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -443,7 +406,25 @@ export function Fields(props: Props & { spawn?: BroodSpawn }) {
           </Selector>
         </Field>
       )}
-      {["tag", "observe", "move", "retire"].includes(d.action) && <ReadingFields {...props} />}
+      {["tag", "move", "retire"].includes(d.action) && (
+        <Field label="個體體重（g）" className="span">
+          <ScrubField
+            compact
+            requireReading
+            min={0}
+            step={0.1}
+            unit="g"
+            value={d.weightG}
+            onValueChange={(weightG) => update({ weightG })}
+          />
+        </Field>
+      )}
+      {d.action === "observe" && (
+        <>
+          <Observation {...props} />
+          <ShellFields {...props} />
+        </>
+      )}
       {(d.action === "spawn" || d.action === "recordEggs") && <SpawnFields {...props} />}
       {d.action === "hatch" && <HatchFields {...props} />}
       {d.action === "distribute" && <DistributionFields {...props} />}

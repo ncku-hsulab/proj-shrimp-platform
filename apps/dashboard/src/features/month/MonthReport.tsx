@@ -1,3 +1,4 @@
+import { ArchiveMonths } from "./ArchiveMonths";
 import { ReportHeader } from "@/components/ReportHeader";
 import { Link } from "@tanstack/react-router";
 import { ExportTools } from "@/components/ExportTools";
@@ -67,6 +68,8 @@ export function MonthReport() {
     setSearch("");
   }
   const hasRows = !!report?.rows.length;
+  if (user.archive && selected && report && !hasRows)
+    return <ArchiveMonths key={site} month={month} choose={setMonth} />;
   const count = rows.length + (conditions && report ? " / " + report.rows.length : "") + " 期";
   const controls = (
     <div className="month-controls">

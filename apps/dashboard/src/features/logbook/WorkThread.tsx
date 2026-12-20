@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { AutoHeight, Button, Dialog } from "@ui";
@@ -49,7 +50,7 @@ function WorkDetails({ item, exit }: { item: WorkItem; exit: () => void }) {
                 else jump.pond(w.site, pond.code);
               }}
             >
-              {w.pond} · {w.cycleId ? "池期報表" : "目前池況"}
+              <PondCode code={w.pond ?? ""} /> · {w.cycleId ? "池期報表" : "目前池況"}
             </button>
           </dd>
         </>

@@ -264,3 +264,47 @@
     scale: 0.7 1;
   }
 }
+.archive-months {
+  margin-block: 20px;
+}
+.archive-months p {
+  font-size: 14px;
+  margin: 6px 0 18px;
+  color: var(--muted);
+}
+.archive-months a {
+  display: grid;
+  grid-template-columns: 5em 3em 1fr 5.5em 16px;
+  align-items: center;
+  gap: clamp(6px, 2vw, 24px);
+  padding: 14px 8px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.archive-months a:is([data-current], :hover, :focus-visible) {
+  background: var(--hover);
+}
+.archive-months span {
+  text-align: right;
+}
+.archive-months i,
+.archive-months b {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.archive-months b {
+  background: var(--teal);
+  min-width: 2px;
+}
+.archive-months .split {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.archive-months .split .choice-trigger {
+  width: 132px;
+}
+.archive-months h2 {
+  font-size: clamp(16px, 2vw, 21px);
+}

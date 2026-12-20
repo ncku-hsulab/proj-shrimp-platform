@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { ChevronRight, ClipboardPen, Plus, Search, Tag } from "lucide-react";
+import { Plus, Search, Tag } from "lucide-react";
 import { Selector, Button, Field, Segments } from "@ui";
 import { RosterHeading } from "@/components/RosterHeading";
 import { FilterSheet } from "@/components/FilterSheet";
@@ -8,16 +8,9 @@ import { useWorkspaceState } from "@/app/state";
 import { BroodEditor, type SaveBrood } from "./BroodEditor";
 import { startDraft, type Draft } from "./draft";
 import { Individual } from "./Individual";
-import {
-  byTagOrPond,
-  indexProfiles,
-  labels,
-  pendingLabel,
-  profileText,
-  type Action,
-} from "./records";
+import { byTagOrPond, indexProfiles, pendingLabel, profileText, type Action } from "./records";
 import { Roster } from "./Roster";
-import { PaperShortcut } from "./PaperShortcut";
+import { BroodDrafts } from "./BroodDrafts";
 import "./brood.css";
 
 interface Props {
@@ -103,15 +96,17 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
       setDrafts((old) => ({ ...old, [id]: startDraft(board, action, profile, spawn) }));
     setKey(id);
   }
+  function drop(key: string, id: string) {
+    setDrafts((old) => {
+      if (old[key]?.id !== id) return old;
+      const copy = { ...old };
+      delete copy[key];
+      return copy;
+    });
+  }
   function close(keep: boolean, saved?: Saved) {
     if (!editing) return;
-    if (!keep || !editing.dirty)
-      setDrafts((old) => {
-        if (old[key]?.id !== editing.id) return old;
-        const copy = { ...old };
-        delete copy[key];
-        return copy;
-      });
+    if (!keep || !editing.dirty) drop(key, editing.id);
     setKey((current) => (current === key ? "" : current));
     if (saved) {
       if (
@@ -142,7 +137,7 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
       <RosterHeading title="種蝦與繁殖" className="page-head compact-heading brood-heading">
         {canWrite && (
           <div className="brood-tools">
-            <PaperShortcut />
+            {!editing && <BroodDrafts drafts={drafts} drop={drop} resume={setKey} />}
             <Button variant="primary" size="sm" onClick={() => begin("tag")}>
               <Plus size={15} aria-hidden="true" />
               上眼標
@@ -259,23 +254,6 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
           />
         </section>
         <div className="brood-main">
-          {canWrite &&
-            Object.entries(drafts).map(
-              ([id, d]) =>
-                d.dirty &&
-                id !== key && (
-                  <div key={id} className="brood-draft">
-                    <span>
-                      <ClipboardPen size={16} /> {d.tag && d.tag + " · "}
-                      {labels[d.action]}草稿
-                    </span>
-                    <Button variant="ghost" size="sm" onClick={() => setKey(id)}>
-                      繼續填寫
-                      <ChevronRight size={15} />
-                    </Button>
-                  </div>
-                ),
-            )}
           {selected ? (
             <Individual
               key={selected.animal.id}

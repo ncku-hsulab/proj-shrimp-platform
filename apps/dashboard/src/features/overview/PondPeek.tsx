@@ -3,7 +3,8 @@ import { ChevronUp } from "lucide-react";
 import { EntryTray } from "@/app/EntryTray";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
-import { balance, fmt, statusNames, writable } from "@/lib/farm";
+import { pendingInventory, statusLabel } from "./inventory";
+import { balance, fmt, writable } from "@/lib/farm";
 
 import { useQuery } from "@tanstack/react-query";
 import { latestReadings } from "@/lib/water";
@@ -21,6 +22,7 @@ export function PondPeek({ expand, source }: Origin) {
     <PondStrip
       source={source}
       pond={p}
+      archive={user.archive}
       water={water}
       expand={expand}
       add={area === "work" && writable(user, site)}
@@ -29,12 +31,14 @@ export function PondPeek({ expand, source }: Origin) {
 }
 export function PondStrip({
   pond: p,
+  archive,
   water,
   expand,
   add,
   source,
 }: Origin & {
   pond: Pond;
+  archive?: boolean;
   add?: boolean;
   water: ReturnType<typeof latestReadings>;
 }) {
@@ -57,11 +61,12 @@ export function PondStrip({
           <span className="sr-only">展開池況</span>
           <span className="fine">
             <span className="sr-only">{p.zone} · </span>
-            {statusNames[p.status]}
+            {statusLabel(archive, p.status)}
           </span>
         </span>
         <span className="peek-amount">
-          {fmt(balance(p))} 尾 <ChevronUp size={17} />
+          {pendingInventory(archive, p) ? "查看池況" : fmt(balance(p)) + " 尾"}{" "}
+          <ChevronUp size={17} />
         </span>
       </motion.button>
       {add && <EntryTray />}
@@ -72,12 +77,16 @@ export function PondStrip({
         initial={{ y: 4 }}
         animate={{ y: 0 }}
       >
-        {water.map((v) => (
-          <span key={v.name} title={v.at}>
-            {v.unit === "pH" ? "pH" : v.name} <b>{v.value}</b>
-            {v.unit !== "pH" && <small> {v.unit}</small>}
-          </span>
-        ))}
+        {pendingInventory(archive, p) ? (
+          <span>{p.zone}</span>
+        ) : (
+          water.map((v) => (
+            <span key={v.name} title={v.at}>
+              {v.unit === "pH" ? "pH" : v.name} <b>{v.value}</b>
+              {v.unit !== "pH" && <small> {v.unit}</small>}
+            </span>
+          ))
+        )}
       </motion.div>
     </div>
   );

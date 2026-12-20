@@ -126,3 +126,8 @@
     margin-block: 10px;
   }
 }
+.lineage-span {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}

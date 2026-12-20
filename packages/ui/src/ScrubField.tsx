@@ -1,5 +1,6 @@
 import {
   memo,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -7,7 +8,13 @@ import {
   type ComponentPropsWithoutRef,
   type PointerEvent,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  type MotionValue,
+} from "motion/react";
 import { nudgeStep, scrubTicks, stepAmount } from "./scrub";
 import "./scrub-field.css";
 
@@ -41,7 +48,7 @@ type Stroke = {
   axis?: "x" | "y";
 };
 
-type Reading = { value: string; dx: number; limit: boolean; touch: boolean };
+type Reading = { value: string; limit: boolean; touch: boolean };
 
 const difference = new Intl.NumberFormat("zh-TW", {
   maximumSignificantDigits: 10,
@@ -49,20 +56,10 @@ const difference = new Intl.NumberFormat("zh-TW", {
   useGrouping: false,
 });
 
-// Scroll a short ruler under a fixed index. Larger strokes lift the marks
-// trailing the index, giving feedback before the ten-step range kicks in.
-const marks = Array.from({ length: 27 }, (_, i) => i - 13);
-const Graduations = memo(function Graduations({ distance }: { distance: number }) {
-  const shift = distance % 30;
-  const trail = Math.sign(distance) * 8;
-  const height = Math.min(4, Math.abs(distance) / 17);
-  const path = marks
-    .map((i) => {
-      const x = i * 6 - shift;
-      const rise = height * Math.max(0, 1 - Math.abs(x + trail) / 14);
-      return "M" + (48 + x) + " 10v-" + ((i % 5 ? 2.5 : 5) + rise);
-    })
-    .join("");
+// Move a periodic ruler independently of the input’s discrete value.
+const marks = Array.from({ length: 31 }, (_, i) => i - 15);
+const Graduations = memo(function Graduations({ distance }: { distance: MotionValue<number> }) {
+  const path = marks.map((i) => "M" + (48 + i * 6) + " 10v-" + (i % 5 ? 3 : 6)).join("");
   return (
     <svg
       className="scrub-scale"
@@ -71,7 +68,8 @@ const Graduations = memo(function Graduations({ distance }: { distance: number }
       focusable="false"
       preserveAspectRatio="xMidYMid slice"
     >
-      <path
+      <motion.path
+        style={{ x: distance }}
         className="scrub-ticks"
         d={path}
         stroke="currentColor"
@@ -104,6 +102,7 @@ export function ScrubField({
   const reduce = useReducedMotion();
   const stroke = useRef<Stroke | null>(null);
   const [preview, setPreview] = useState<Reading>();
+  const offset = useMotionValue(0);
   const active = !!preview;
   const display = preview?.value ?? value;
   const emptyReading = requireReading && !value;
@@ -111,10 +110,11 @@ export function ScrubField({
     !preview || preview.touch || !value || preview.limit
       ? display
       : difference.format(Number(display) - Number(value));
-  const cancel = () => {
+  const cancel = useCallback(() => {
+    offset.set(0);
     stroke.current = null;
     setPreview(undefined);
-  };
+  }, [offset]);
 
   // Escape during a gesture cancels just that gesture, even in a modal sheet.
   useEffect(() => {
@@ -132,7 +132,7 @@ export function ScrubField({
       window.removeEventListener("keydown", escape, true);
       window.removeEventListener("blur", cancel);
     };
-  }, [active]);
+  }, [active, cancel]);
 
   function start(event: PointerEvent<HTMLInputElement>) {
     const field = event.currentTarget;
@@ -176,7 +176,9 @@ export function ScrubField({
     drag.value = stepAmount(drag.base, drag.step, min, ticks, max);
     const limit =
       (ticks < 0 && Number(drag.value) <= min) || (ticks > 0 && Number(drag.value) === max);
-    setPreview({ value: drag.value, dx, limit, touch: event.pointerType !== "mouse" });
+    if (!reduce) offset.set(-(dx % 30));
+    if (preview?.value !== drag.value || preview.limit !== limit)
+      setPreview({ value: drag.value, limit, touch: event.pointerType !== "mouse" });
   }
   function end(event: PointerEvent<HTMLInputElement>) {
     const drag = stroke.current;
@@ -238,7 +240,7 @@ export function ScrubField({
         onPointerCancel={abort}
         onLostPointerCapture={abort}
       />
-      {!emptyReading && <Graduations distance={reduce ? 0 : (preview?.dx ?? 0)} />}
+      {!emptyReading && <Graduations distance={offset} />}
       <AnimatePresence initial={false}>
         {preview && (
           <motion.span

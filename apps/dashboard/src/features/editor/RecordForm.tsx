@@ -14,6 +14,7 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
     change,
     submit,
     busy,
+    savedLab,
     restored,
     reset,
     ref,
@@ -23,6 +24,19 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
     conflict,
     problem,
   } = useRecordForm(props);
+  if (savedLab)
+    return (
+      <form
+        id={id}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <p role="alert">{problem}</p>
+        <p>再次儲存只會重試上傳。也可稍後從「作業紀錄」補附報告。</p>
+      </form>
+    );
   const { current, outdated, periodChanged, updatedDestinations } = revision;
   const isolated = !!request.event || (kind === "move" && draft.values.reason === "loss");
 

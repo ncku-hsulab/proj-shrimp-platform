@@ -1,3 +1,5 @@
+import { pendingInventory } from "./inventory";
+import { ArchiveSummary } from "./ArchiveSummary";
 import { Occupants, StaySummary } from "./Occupants";
 import { type RefObject, lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -146,6 +148,7 @@ export function PondPanel({
   const location = useLocationText();
   const { data, error, refetch } = useQuery(queries.pond(site, p.code));
   const open = p.status === "active" || p.status === "holding";
+  const pending = pendingInventory(user.archive, p);
   const allowed = !preview && area === "work" && writable(user, site);
   const sheet = layout === "sheet";
   const water = latestReadings(
@@ -260,12 +263,10 @@ export function PondPanel({
         </>
       ) : (
         <div className="idle-pond stack">
-          <div>
-            <Status pond={p} />
-          </div>
+          <div>{pending ? <span className="chip">盤點待核</span> : <Status pond={p} />}</div>
           <p>
-            {user.archive && !data?.cycles.length
-              ? "尚無可核對的現行池期。"
+            {pending
+              ? "尚無現行池期，歷史紀錄不代表目前存量。"
               : !allowed
                 ? "目前沒有在養批次。"
                 : p.status === "empty"
@@ -281,20 +282,26 @@ export function PondPanel({
               {p.status === "empty" ? "登記放養" : "啟用池位"}
             </Button>
           )}
-          <button
-            className="inline-link"
-            type="button"
-            onClick={() => jump.report(p, data?.cycles[0]?.id)}
-          >
-            {data?.cycles.length ? "查看最近封存池期" : "池期報表"}
-            <ArrowUpRight size={14} />
-          </button>
+          {(!pending || !!data?.cycles.length) && (
+            <button
+              className="inline-link"
+              type="button"
+              onClick={() => jump.report(p, data?.cycles[0]?.id)}
+            >
+              {data?.cycles.length ? "查看最近封存池期" : "池期報表"}
+              <ArrowUpRight size={14} />
+            </button>
+          )}
         </div>
       )}
-      {user.archive && (
-        <button type="button" className="inline-link" onClick={() => jump.archive(p)}>
-          {p.code} 歷史資料 <ArrowUpRight size={14} />
-        </button>
+      {pending ? (
+        <ArchiveSummary pond={p} />
+      ) : (
+        user.archive && (
+          <button type="button" className="inline-link" onClick={() => jump.archive(p)}>
+            {p.code} 歷史資料 <ArrowUpRight size={14} />
+          </button>
+        )
       )}
       {!!data?.recent.length && (
         <DetailsRow name="最近作業" value={kinds[data.recent[0].kind]}>

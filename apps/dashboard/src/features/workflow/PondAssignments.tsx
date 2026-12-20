@@ -1,6 +1,10 @@
+import { Link } from "@tanstack/react-router";
+import { pendingInventory, statusLabel } from "@/features/overview/inventory";
+import { PondCode } from "@/components/PondCode";
+import "./assignment-grid.css";
 import { useState } from "react";
-import { ChevronRight, Rows3 } from "lucide-react";
-import { Button, DatePicker } from "@ui";
+import { ChevronRight, Rows3, LayoutGrid, List } from "lucide-react";
+import { Button, DatePicker, Segments } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { Empty, Problem } from "@/components/States";
@@ -47,19 +51,28 @@ export function PondAssignments({
   const [rounds, show] = useState(false);
   const [text, search] = useWorkspaceState("task-search/" + site + "/" + stage + "/" + task, "");
   const mode = task === "water" || (task === "feed" && site === "hualien") ? task : undefined;
-  const daily = mode === "feed";
+  const eligible = ponds.filter((p) => eligiblePond(p, task));
+  const browseHistory =
+    !!user.archive &&
+    ponds.length > 0 &&
+    !ponds.some((p) => p.cycleId) &&
+    (!eligible.length || !canWrite);
+  const all = browseHistory ? ponds : eligible;
+  const daily = !browseHistory && mode === "feed";
   const feed = useDailyFeed(daily);
-  const all = ponds.filter((p) => eligiblePond(p, task));
   const visible = all.filter(
     (p) =>
       (!daily || !feed.valid || (p.openedAt && p.openedAt.slice(0, 10) <= feed.day)) &&
       matchesPond(p, text, board.batches),
   );
-  const closing = task === "close";
+  const [view, choose] = useWorkspaceState<"grid" | "list">("assignment-layout/" + site, "grid");
+  const grid = view === "grid";
+  const closing = !browseHistory && task === "close";
   const ready = closing ? visible.filter((p) => balance(p) === 0) : visible;
   const waiting = closing ? visible.filter((p) => balance(p) > 0) : [];
   const kind = editorKinds[task];
   function begin(p: Pond) {
+    if (browseHistory || (!canWrite && pendingInventory(user.archive, p))) return jump.archive(p);
     if (daily && !feed.ready(p)) return;
     select(site, p.code);
     const original = daily ? feed.existing(p) : undefined;
@@ -74,7 +87,20 @@ export function PondAssignments({
       feedDay: daily ? feed.day : undefined,
     });
   }
+  function metric(p: Pond) {
+    if (browseHistory) return "查歷史資料";
+    if (pendingInventory(user.archive, p)) {
+      if (!grid) return statusLabel(user.archive, p.status);
+      return task === "stock" ? "開池放養" : "管理池位";
+    }
+    if (daily) return feed.ready(p) ? labelOfFeed(feed.existing(p)) : "…";
+    return reading(p, task);
+  }
   function row(p: Pond) {
+    const status = statusLabel(user.archive, p.status);
+    const families = [
+      ...new Set(p.holdings.map((h) => getBatch(board, h.batchId)?.family).filter(Boolean)),
+    ];
     const batches = [
       ...new Set(p.holdings.map((h) => getBatch(board, h.batchId)?.name).filter(Boolean)),
     ];
@@ -86,18 +112,31 @@ export function PondAssignments({
         onClick={() => begin(p)}
       >
         <span className="assignment-pond">
-          <strong>{p.code}</strong>
+          <strong>
+            <PondCode site={site} code={p.code} />
+          </strong>
+          {grid && <span className="assignment-family">{families.join("、") || status}</span>}
           <small className={batches.length ? "assignment-zone" : ""}>{p.zone}</small>
-          <small className={!batches.length ? "assignment-zone" : ""}>
-            {batches.join("、") || "—"}
-          </small>
+          {(!grid || batches.length > 0) && (
+            <small className={!batches.length ? "assignment-zone" : ""}>
+              {batches.join("、") || (browseHistory && !grid ? status : "—")}
+            </small>
+          )}
         </span>
-        <span>
-          {daily ? (feed.ready(p) ? labelOfFeed(feed.existing(p)) : "…") : reading(p, task)}
-        </span>
+        <span>{metric(p)}</span>
         <ChevronRight size={16} aria-hidden />
       </button>
     );
+  }
+  function zones(list: Pond[]) {
+    if (!grid) return list.map(row);
+    const names = [...new Set(list.map((p) => p.zone))];
+    return names.map((zone) => (
+      <section className="assignment-group" key={zone}>
+        <h3>{zone}</h3>
+        <div>{list.filter((p) => p.zone === zone).map(row)}</div>
+      </section>
+    ));
   }
   if (!all.length)
     return (
@@ -136,35 +175,100 @@ export function PondAssignments({
             if (visible.length === 1) begin(visible[0]);
           }}
         />
-        {canWrite && mode && (
+        {browseHistory &&
+          canWrite &&
+          stage === "grow" &&
+          ponds.some((p) => eligiblePond(p, "stock")) && (
+            <Link
+              className="inline-link"
+              to="/tasks/$stage/$task"
+              params={{ stage, task: "stock" }}
+            >
+              開池放養
+            </Link>
+          )}
+        {!browseHistory && canWrite && mode && (
           <Button size="sm" disabled={daily && !feed.valid} onClick={() => show(true)}>
             <Rows3 size={16} />
             批次登記
           </Button>
         )}
       </div>
-      <div className="assignment-label">
+      <div className="assignment-label" data-grid={grid || undefined}>
         <span>
-          {canWrite ? (closing ? "可封存" : "選擇池位") : "查看紀錄"} · {ready.length}
+          {browseHistory
+            ? "無現行池期 · 查歷史"
+            : canWrite
+              ? closing
+                ? "可封存"
+                : "選擇池位"
+              : "查看紀錄"}{" "}
+          · {ready.length}
         </span>
-        <span className="assignment-zone">區域</span>
-        <span className="assignment-zone">在池批次</span>
-        <span>
-          {task === "water"
-            ? "上次量測"
-            : task === "sample"
-              ? "前次均重"
+        {grid && !browseHistory && (
+          <span className="assignment-metric">
+            {task === "water"
+              ? "上次量測"
               : task === "feed"
                 ? daily
                   ? "實投量"
                   : "今日投料"
-                : task === "lifecycle" || task === "stock"
-                  ? "池況"
-                  : closing
-                    ? "結清狀態"
-                    : "在池數量"}
-        </span>
+                : task === "sample"
+                  ? "前次均重"
+                  : ""}
+          </span>
+        )}
+        <Segments
+          indicator="capsule"
+          name="池位排列"
+          items={[
+            {
+              value: "grid",
+              label: (
+                <>
+                  <LayoutGrid size={15} />
+                  分區
+                </>
+              ),
+            },
+            {
+              value: "list",
+              label: (
+                <>
+                  <List size={15} />
+                  清單
+                </>
+              ),
+            },
+          ]}
+          value={view}
+          choose={choose}
+        />
       </div>
+      {!grid && (
+        <div className="assignment-label assignment-columns">
+          <span>池號</span>
+          <span className="assignment-zone">區域</span>
+          <span className="assignment-zone">{browseHistory ? "池況" : "在池批次"}</span>
+          <span>
+            {browseHistory
+              ? "歷史資料"
+              : task === "water"
+                ? "上次量測"
+                : task === "sample"
+                  ? "前次均重"
+                  : task === "feed"
+                    ? daily
+                      ? "實投量"
+                      : "今日投料"
+                    : task === "lifecycle" || task === "stock"
+                      ? "池況"
+                      : closing
+                        ? "結清狀態"
+                        : "在池數量"}
+          </span>
+        </div>
+      )}
       {daily &&
         (!feed.valid ? (
           <p role="alert" className="warning">
@@ -173,12 +277,12 @@ export function PondAssignments({
         ) : feed.query.error ? (
           <Problem error={feed.query.error} retry={() => void feed.query.refetch()} />
         ) : null)}
-      <div className="assignment-list pond-rows">
-        {ready.map(row)}
+      <div key={view} className={"assignment-list " + (grid ? "pond-grid" : "pond-rows")}>
+        {zones(ready)}
         {waiting.length > 0 && (
           <>
             <h2 className="closure-label">待結清 · {waiting.length}</h2>
-            {waiting.map(row)}
+            {zones(waiting)}
           </>
         )}
         {pending && (

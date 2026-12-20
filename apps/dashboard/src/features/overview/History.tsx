@@ -1,3 +1,4 @@
+import { statusLabel } from "@/features/overview/inventory";
 import { useState, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ import { useWorkspaceState } from "@/app/state";
 import { useCompact } from "@/hooks/useCompact";
 import { dayCount, localSecond, defaultSnapshot, timestamp, today } from "@/lib/time";
 import { latestReadings } from "@/lib/water";
-import { statusNames } from "@/lib/farm";
+
 import { HeaderActions } from "@/app/HeaderActions";
 import { Problem } from "@/components/States";
 import { AtTime } from "./AtTime";
@@ -51,7 +52,7 @@ const day = 86400_000;
 
 export function History() {
   const navigate = useNavigate();
-  const { site, select, selected, queries } = useApp();
+  const { site, select, selected, queries, user } = useApp();
   const [time, change] = useWorkspaceState("snapshotTime", defaultSnapshot);
   const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const relief = view !== "flat";
@@ -169,7 +170,7 @@ export function History() {
               {(["active", "holding", "empty", "disabled"] as const).map((s) => (
                 <span key={s}>
                   <i className={s} />
-                  {statusNames[s]}
+                  {statusLabel(user.archive, s)}
                   <strong>{snapshot?.ponds.filter((p) => p.status === s).length ?? "—"}</strong>
                 </span>
               ))}
@@ -223,6 +224,7 @@ export function History() {
         <PondStrip
           source={summary}
           pond={prior}
+          archive={user.archive}
           expand={() => show(true)}
           water={latestReadings(
             prior.water && prior.waterAt ? [{ data: prior.water, at: prior.waterAt }] : [],

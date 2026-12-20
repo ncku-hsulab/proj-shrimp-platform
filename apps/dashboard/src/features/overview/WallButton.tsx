@@ -1,3 +1,4 @@
+import { pendingInventory } from "./inventory";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
@@ -12,6 +13,8 @@ import "./wall.css";
 
 export function WallButton() {
   const [open, setOpen] = useState(false);
+  const { user, selected } = useApp();
+  if (pendingInventory(user.archive, selected)) return null;
   return (
     <>
       <Button onClick={() => setOpen(true)}>
@@ -32,7 +35,11 @@ function WallEditor({ close }: { close: () => void }) {
   const router = useRouter();
   const { site, code } = selected;
   const options = board.ponds.filter(
-    (p) => p.site === site && p.code !== code && p.status !== "disabled",
+    (p) =>
+      p.site === site &&
+      p.code !== code &&
+      p.status !== "disabled" &&
+      !pendingInventory(user.archive, p),
   );
   const [open, setOpen] = useState(true);
   const [blocked, setBlocked] = useState(false);

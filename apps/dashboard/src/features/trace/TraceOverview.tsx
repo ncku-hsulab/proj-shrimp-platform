@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useRef } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { useApp } from "@/app/context";
@@ -65,7 +66,7 @@ export function TraceOverview({ trace, batch }: { trace: Trace; batch: Batch }) 
               }}
             >
               <span>
-                移交 · {s.pond} · {s.at.slice(0, 10)}
+                移交 · <PondCode code={s.pond} /> · {s.at.slice(0, 10)}
               </span>
               <b>{shipmentState(s)}</b>
               <ChevronRight size={14} />

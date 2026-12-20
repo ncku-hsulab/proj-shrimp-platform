@@ -378,7 +378,8 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await visit(page, "/records");
   await expect(page.locator(".log-row").first()).toBeVisible();
   await visit(page, "/breeding");
-  await action("繼續填寫");
+  await action("草稿 1");
+  await page.getByRole("button", { name: /繼續填寫/ }).click();
   await expect(field("個體體重")).toHaveValue("42.1");
   await submit();
   await page.getByPlaceholder("搜尋眼標、缸號或家系").fill("DEMO-LAB-01");
@@ -386,7 +387,13 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await choose(field("目的缸"), "M2");
   await submit();
   await action("登記觀測");
-  await field("卵巢階段").fill("0");
+  await action("階段 0.5");
+  await expect(button(dlg, "階段 0.5")).toHaveAttribute("aria-pressed", "true");
+  await action("未測");
+  await field("階段未測原因").fill("未觀測");
+  await action("階段 0");
+  await expect(button(dlg, "階段 0")).toHaveAttribute("aria-pressed", "true");
+  await expect(field("階段未測原因")).toHaveCount(0);
   await field("個體體重").fill("59.4");
   await submit();
   for (const attempt of [1, 2]) {

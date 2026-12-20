@@ -34,6 +34,10 @@ func TestHistoricalSources(t *testing.T) {
 	if err != nil || page.Total != 53 || len(page.Items) != 50 || page.Items[0].Fields["pH"] != "0" {
 		t.Fatal(err, page.Total)
 	}
+	summary, err := s.Archive(ctx, a, ArchiveQuery{Site: "annan", Summary: true})
+	if err != nil || len(summary.Months) != 1 || summary.Months[0] != (ArchiveMonth{"2026-02", 53, 1}) || len(summary.Items) != 0 {
+		t.Fatal("archive months", summary, err)
+	}
 	q.Offset = 50
 	end, err := s.Archive(ctx, a, q)
 	if err != nil || len(end.Items) != 3 || end.Items[0].ID >= page.Items[49].ID {

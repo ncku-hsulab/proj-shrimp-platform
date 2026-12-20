@@ -1,6 +1,7 @@
+import { RangeTrend } from "@/components/RangeTrend";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
-import { Segments, Selector, Trend } from "@ui";
+import { Segments, Selector } from "@ui";
 import type { Board, Metrics, Reading } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { Empty } from "@/components/States";
@@ -161,7 +162,7 @@ function TrendChart({ m, water, board, latest, chooseMonth }: Props) {
       </div>
       <div className="inset">
         {series.some((s) => s.points.some((x) => x.value !== null)) ? (
-          <Trend
+          <RangeTrend
             series={series}
             height={height}
             decimals={chart === "tan" || chart === "nitrite" ? 5 : 3}

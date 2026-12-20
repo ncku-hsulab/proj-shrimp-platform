@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useContext, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { Reveal } from "@ui";
@@ -50,7 +51,7 @@ function SpawnRecord({ spawn: s, visit }: { spawn: BroodSpawn; visit?: BroodVisi
         <div>
           <dt>本次往返</dt>
           <dd>
-            {visit?.from ?? "原缸未記"} → {s.pond}
+            {visit?.from ?? "原缸未記"} → <PondCode site="annan" code={s.pond} />
             {visit?.returnedAt && " · " + formatTime(visit.returnedAt) + " 回缸"}
           </dd>
         </div>
@@ -116,7 +117,7 @@ function SpawnRecord({ spawn: s, visit }: { spawn: BroodSpawn; visit?: BroodVisi
           <span>分苗當時</span>
           {s.allocations.map((d) => (
             <span key={d.pond}>
-              {d.pond} · {formatted(d.count)} 尾
+              <PondCode site="annan" code={d.pond} /> · {formatted(d.count)} 尾
             </span>
           ))}
         </div>
@@ -154,7 +155,7 @@ export function Family({ profile: p }: { profile: Profile }) {
               <span>
                 <time dateTime={s.spawnedAt}>{s.spawnedAt.slice(0, 10)}</time>
                 <small>
-                  {formatTime(s.spawnedAt).slice(-5)} · {s.pond}
+                  {formatTime(s.spawnedAt).slice(-5)} · <PondCode site="annan" code={s.pond} />
                 </small>
               </span>
               <span>

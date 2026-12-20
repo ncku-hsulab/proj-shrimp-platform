@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useId, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
@@ -134,7 +135,9 @@ export function ProfileEditor({ batch, close, fromRoster }: Props) {
                     )
                   }
                 >
-                  <strong>{s.pond}</strong>
+                  <strong>
+                    <PondCode code={s.pond} />
+                  </strong>
                   <time dateTime={s.first}>{localInput(new Date(s.first)).slice(0, 10)} 入池</time>
                   <span>
                     {fmt(s.count)} 尾 <ArrowUpRight size={15} />
