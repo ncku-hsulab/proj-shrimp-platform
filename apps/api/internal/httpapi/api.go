@@ -50,7 +50,9 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	})
 	huma.Get(api, "/api/v1/analysis/{site}", func(ctx context.Context, q *struct {
 		Site string `path:"site" enum:"annan,hualien"`
-	}) (*Result[farm.SiteAnalysis], error) { return response(db.Analysis(ctx, q.Site)) })
+	}) (*Result[farm.SiteAnalysis], error) {
+		return response(db.Analysis(ctx, q.Site))
+	})
 	huma.Get(api, "/api/v1/diary/{site}", func(ctx context.Context, q *farm.DiaryQuery) (*Result[farm.Diary], error) {
 		return response(db.Diary(ctx, *q))
 	})

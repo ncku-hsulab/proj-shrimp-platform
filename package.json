@@ -11,13 +11,14 @@
     "generate": "node scripts/contract.mjs",
     "types": "tsc --noEmit",
     "lint": "oxlint --type-aware --deny-warnings",
-    "format": "oxfmt --write",
+    "format": "oxfmt --write && pnpm format:go",
+    "format:go": "cd apps/api && gofmt -w cmd internal",
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:api": "cd apps/api && go test ./...",
     "test:e2e": "playwright test",
     "check": "pnpm types && pnpm lint && pnpm format:check && pnpm test && pnpm lint:go && pnpm test:api",
-    "lint:go": "cd apps/api && go vet ./... && go tool staticcheck ./..."
+    "lint:go": "node scripts/check-go-format.mjs && cd apps/api && go vet ./... && go tool staticcheck ./..."
   },
   "dependencies": {
     "@animate-ui/react": "2.5.1",
