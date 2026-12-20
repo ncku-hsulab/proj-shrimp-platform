@@ -24,9 +24,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.lineage-list h2 {
-  margin: 0 12px 14px;
-}
 .lineage-row {
   display: flex;
   align-items: center;
@@ -42,7 +39,7 @@
 .lineage-row button:first-child {
   display: grid;
   gap: 5px;
-  justify-content: start;
+  grid-template-columns: minmax(0, 1fr);
   text-align: start;
   flex: 1;
   min-width: 0;
@@ -78,13 +75,6 @@
   color: var(--muted);
   font-size: 14px;
 }
-.lineage-summary > small {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 5px;
-}
 .lineage-summary dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -119,29 +109,9 @@
   .lineage-summary dd small {
     display: block;
   }
-  .lineage-summary > small {
-    font-size: 12px;
-  }
   .lineage-summary dl {
     margin-block: 10px;
   }
-}
-.lineage-span {
-  font-size: 13px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.lineage-meta {
-  display: flex;
-  align-items: center;
-  gap: 4px 12px;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  font-size: 13px;
-}
-.lineage-meta small {
-  font-size: 12px;
 }
 .lineage-chart:has(.lineage-summary + .lineage-summary) .lineage-summary dl {
   display: flex;
@@ -158,9 +128,6 @@
   font-size: 16px;
 }
 @media (max-width: 950px) {
-  .lineage-span {
-    font-size: 11px;
-  }
   .lineage-tools {
     gap: 6px;
   }
@@ -170,10 +137,113 @@
   }
 }
 @media (max-width: 380px) {
-  .lineage-span {
-    font-size: 10px;
-  }
   .lineage-summary dd {
     font-size: 18px;
+  }
+}
+.lineage-search {
+  position: relative;
+  min-width: 0;
+}
+.lineage-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.lineage-tools .lineage-search input {
+  width: 100%;
+  padding-inline-start: 36px;
+}
+.lineage-row small,
+.lineage-title,
+.lineage-title h2,
+.trace-action,
+.lineage-meta,
+.lineage-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lineage-row small span {
+  margin-inline-start: auto;
+}
+.lineage-list h2 {
+  padding-inline: 12px;
+  line-height: 36px;
+}
+.lineage-title h2 {
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  font-size: clamp(17px, 1.6vw, 22px);
+  letter-spacing: -0.02em;
+}
+.lineage-title h2 span {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--control);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.lineage-title {
+  gap: 0;
+  min-height: 36px;
+}
+.trace-action {
+  font-size: 13px;
+  min-height: 36px;
+  padding-inline: 6px;
+  color: var(--muted);
+}
+.trace-action:hover {
+  color: var(--ink);
+}
+.lineage-meta {
+  margin-block: 4px 12px;
+  color: var(--muted);
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.lineage-meta > span {
+  min-width: 0;
+  white-space: nowrap;
+}
+.lineage-meta b {
+  color: var(--ink);
+  font-weight: 550;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lineage-meta svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.lineage-summary + .lineage-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.lineage-summary .lineage-title h2 {
+  font-size: 15px;
+}
+@media (max-width: 550px) {
+  .lineage-title h2 {
+    gap: 6px;
+  }
+  .trace-action {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    width: 34px;
+  }
+  .lineage-meta {
+    font-size: 12px;
+    gap: 6px 12px;
   }
 }

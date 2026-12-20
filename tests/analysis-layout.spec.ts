@@ -94,7 +94,7 @@ test("家系優先，可用母蝦、池位與批次查找子代", async ({ page 
   await scope.getByRole("button", { name: "母蝦" }).click();
   await expect(page.getByRole("combobox", { name: "選擇母蝦" })).toBeVisible();
   await page.getByRole("searchbox", { name: "搜尋子代" }).fill("NR2-3");
-  await expect(page.locator(".lineage-summary").first()).toContainText("NR2-3");
+  await expect(page.locator(".lineage-meta").first()).toContainText("NR2-3");
   await expect(page.locator(".lineage-summary").first()).toContainText("日增重");
 });
 
@@ -114,4 +114,19 @@ test("日期軸可拖曳縮短，再回到完整秤重期間", async ({ page }) 
   await expect(start).not.toHaveText(before!);
   await choose(plot.locator(".plot-inline .choice-trigger"), "0");
   await expect(start).toHaveText(before!);
+});
+
+test("家系圖以標籤區分批次與池位，範圍和家系細節可按需查閱", async ({ page }) => {
+  await page.goto("/analysis");
+  const plot = page.locator(".lineage-chart");
+  await expect(plot.locator("h2").first()).toContainText("批次");
+  await expect(plot.locator(".lineage-meta")).toContainText("池位");
+  const scope = page.getByRole("button", { name: "秤重資料範圍" });
+  await scope.click();
+  await expect(page.getByRole("note", { name: "秤重資料範圍" })).toContainText("全場秤重");
+  await page.keyboard.press("Escape");
+  await expect(scope).toBeFocused();
+  await plot.getByRole("button", { name: "批次資料" }).click();
+  await expect(page.getByRole("note", { name: "批次資料" })).toContainText("母蝦眼標");
+  await expect(page.getByRole("button", { name: "查核匯入來源" })).toHaveCount(0);
 });

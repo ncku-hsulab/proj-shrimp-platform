@@ -92,3 +92,7 @@ pnpm test:e2e tests/alignment.spec.ts tests/native.spec.ts
 | [Libraries.dev](https://libraries.dev/)                                                                | 作為互動元件索引。場圖和數字需要穩定輪廓，省略游標光暈、模糊變形與全頁特效。                                                                                                       |
 
 [共用元件](../packages/ui/src)由 React、Radix、Animate UI 與 [Motion](https://motion.dev/docs/react-accessibility) 組成。正式建置的 `/third-party-notices.txt` 收錄套件、字型與改寫元件聲明。
+
+## 分析頁的資訊層級
+
+批次標題旁只放追溯與說明。家系、世代、母蝦、池位各自標示，池號沿用 PondCode。日期保留一行與中性刻度，狹窄時保留日期按鈕及快捷區間。資料涵蓋期間和計算口徑可用 InfoPopover 說明。開發模式的蟲形按鈕供查核匯入來源，正式建置隱藏此入口。顯示條件只控制介面，來源資料的讀取權限由 API 決定。

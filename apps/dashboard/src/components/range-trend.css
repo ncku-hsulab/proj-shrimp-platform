@@ -14,7 +14,8 @@
   color: var(--muted);
 }
 .plot-period {
-  gap: 8px;
+  gap: 2px;
+  margin-inline-start: -7px;
 }
 .plot-inline .date-trigger,
 .plot-inline .choice-trigger {
@@ -31,7 +32,10 @@
 }
 .plot-inline .date-trigger {
   background: transparent;
-  border-radius: 7px;
+  border-radius: 12px;
+  transition:
+    background 0.18s,
+    transform 0.18s;
   box-shadow: none;
 }
 .plot-inline .date-trigger:is(:hover, [aria-expanded="true"]) {
@@ -83,7 +87,9 @@
   transform: translateX(-50%);
   border-radius: 3px;
   background: currentColor;
-  transition: scale 0.16s;
+  transition:
+    scale 0.16s,
+    background 0.16s;
 }
 .date-brush:is(:hover, :active) {
   color: var(--muted);
@@ -151,5 +157,28 @@
   .date-brush,
   .plot-inline .choice-trigger {
     display: none;
+  }
+}
+.plot-inline .date-trigger:active {
+  transform: scale(0.96);
+}
+.plot-inline .date-trigger[aria-expanded="true"] {
+  background: var(--control);
+}
+.plot-inline .date-trigger svg {
+  transition: transform 0.2s;
+}
+.plot-inline .date-trigger:hover svg {
+  transform: rotate(-10deg);
+}
+.date-brush:hover b {
+  scale: 1.4 1.1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plot-inline .date-trigger,
+  .plot-inline .date-trigger svg,
+  .date-brush b {
+    transition: none;
+    transform: none;
   }
 }

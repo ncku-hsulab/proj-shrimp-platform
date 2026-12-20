@@ -1,3 +1,4 @@
+import { InfoPopover } from "@/components/InfoPopover";
 import { extent } from "@/components/trendWindow";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -45,10 +46,12 @@ export function Analysis() {
         <h1>育成分析</h1>
         <Segments indicator="capsule" name="分析檢視" items={views} value={view} choose={show} />
         {(historic || view === "family") && span.start ? (
-          <span className="lineage-span" title={"全場秤重 " + span.start + " 至 " + span.end}>
-            全場秤重　{span.start.slice(0, 7).replace("-", "/")} –{" "}
-            {span.end.slice(0, 7).replace("-", "/")}
-          </span>
+          <InfoPopover label="秤重資料範圍">
+            <p>
+              全場秤重　{span.start.replaceAll("-", "/")} 至 {span.end.replaceAll("-", "/")}
+            </p>
+            <p>圖表以所選批次的秤重日期為準。快捷天數從最後一次秤重往前算。</p>
+          </InfoPopover>
         ) : (
           date && <time dateTime={date}>{date.replaceAll("-", " / ")}</time>
         )}

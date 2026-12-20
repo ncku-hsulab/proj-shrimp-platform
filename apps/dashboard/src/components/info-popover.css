@@ -1,0 +1,57 @@
+.info-trigger {
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transition:
+    background 150ms,
+    color 150ms;
+}
+.info-trigger:hover,
+.info-trigger:has(+ :popover-open) {
+  background: var(--control);
+  color: var(--ink);
+}
+.info-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 15px 17px;
+  width: min(298px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--material-shadow);
+}
+.info-popover strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.info-popover p + p {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .info-popover:popover-open {
+    animation: info-in 0.16s ease-out;
+  }
+  @keyframes info-in {
+    from {
+      opacity: 0;
+      translate: 0 -3px;
+    }
+  }
+}
+.info-popover:not([data-positioned]) {
+  visibility: hidden;
+}

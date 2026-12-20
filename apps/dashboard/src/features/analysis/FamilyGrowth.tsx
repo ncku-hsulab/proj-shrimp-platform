@@ -1,14 +1,14 @@
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Check, Plus } from "lucide-react";
+import { Check, Plus, Search, MapPin } from "lucide-react";
 import { Segments, Selector } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
-import { useJump } from "@/hooks/useJump";
+import { LineageTitle, Summary } from "./LineageTitle";
 import type { Lineage } from "@/api/types";
 import { Empty } from "@/components/States";
-import { growth, groupLineages, modes, type Mode } from "./lineage";
+import { groupLineages, modes, type Mode } from "./lineage";
 import "./lineage.css";
 
 type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; limit?: number };
@@ -69,20 +69,25 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
             </option>
           ))}
         </Selector>
-        <input
-          type="search"
-          aria-label="搜尋子代"
-          placeholder="家系、眼標、基因、批次或池號"
-          value={search}
-          onChange={(e) => set({ mode, search: e.target.value })}
-        />
+        <label className="lineage-search">
+          <Search size={16} aria-hidden />
+          <input
+            type="search"
+            aria-label="搜尋子代"
+            placeholder="搜尋子代"
+            value={search}
+            onChange={(e) => set({ mode, search: e.target.value })}
+          />
+        </label>
       </div>
       {!current ? (
         <Empty title={search ? "沒有符合的批次" : "尚無子代資料"} />
       ) : (
         <div className="lineage-body">
           <section className="lineage-list">
-            <h2>{all ? "全部" + label : label + "　" + current[0]}</h2>
+            <h2>
+              批次 <small>{list.length}</small>
+            </h2>
             {list.slice(0, limit).map((row) => {
               const i = chosen.indexOf(row);
               return (
@@ -90,21 +95,10 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                   <button aria-pressed={i >= 0} onClick={() => select([row.id])}>
                     <b>{row.name}</b>
                     <small>
-                      {[
-                        (all || mode !== "family") && row.family,
-                        row.generation,
-                        row.pond,
-                        row.points.length ? row.points.length + " 次秤重" : "尚無秤重",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      <MapPin size={13} aria-hidden />
+                      {row.pond}
+                      <span>{row.points.length ? row.points.length + " 次秤重" : "尚無秤重"}</span>
                     </small>
-                    {row.points.length > 0 && (
-                      <small>
-                        {row.points[0].day}
-                        {row.points.length > 1 && " 至 " + row.points.at(-1)?.day}
-                      </small>
-                    )}
                   </button>
                   {list.length > 1 && (
                     <button
@@ -135,17 +129,15 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
             animate={{ opacity: 1 }}
             transition={{ duration: 0.16 }}
           >
-            <h2>{chosen.length > 1 ? "子代比較" : chosen[0].name}</h2>
+            {chosen.length > 1 ? <h2>子代比較</h2> : <LineageTitle row={chosen[0]} />}
             {chosen.some((r) => r.points.length > 0) ? (
               <RangeTrend
                 summary={({ start, end }) =>
                   chosen.map((row) => (
                     <Summary
                       key={row.id}
-                      row={{
-                        ...row,
-                        points: row.points.filter((p) => p.day >= start && p.day <= end),
-                      }}
+                      row={row}
+                      range={{ start, end }}
                       compare={chosen.length > 1}
                     />
                   ))
@@ -155,15 +147,12 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                 unit="g／尾"
                 decimals={2}
                 series={chosen.map((r, i) => ({
-                  name: [r.name, r.pond, chosen.length > 1 ? "組 " + (i + 1) : ""]
-                    .filter(Boolean)
-                    .join(" · "),
+                  name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
                   points: r.points.map((x) => ({ date: x.day, value: x.grams })),
                 }))}
               />
             ) : (
               <>
-                {" "}
                 {chosen.map((row) => (
                   <Summary key={row.id} row={row} compare={chosen.length > 1} />
                 ))}
@@ -172,57 +161,6 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
             )}
           </motion.section>
         </div>
-      )}
-    </div>
-  );
-}
-
-function Summary({ row, compare }: { row: Lineage; compare: boolean }) {
-  const { first, last, adg, gain } = growth(row);
-  const jump = useJump();
-  const { site } = useApp();
-  return (
-    <div className="lineage-summary">
-      <div className="lineage-meta">
-        <span>
-          {[
-            compare && row.name,
-            row.family,
-            row.generation,
-            row.mother && "母蝦 " + row.mother,
-            row.genes && (row.batchId || site === "hualien" ? "基因 " : "家系特性 ") + row.genes,
-            row.pond,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        {row.batchId ? (
-          <button className="inline-link" onClick={() => jump.batch(row.batchId!)}>
-            批次追溯 <ArrowUpRight size={14} />
-          </button>
-        ) : (
-          <small>{row.source}</small>
-        )}
-      </div>
-      {first && last && (
-        <dl>
-          <div>
-            <dt>最近均重</dt>
-            <dd>
-              {last.grams.toFixed(2)} <small>g／尾</small>
-            </dd>
-          </div>
-          <div>
-            <dt>日增重</dt>
-            <dd>
-              {adg === undefined ? "—" : adg.toFixed(3)} <small>g／日</small>
-            </dd>
-          </div>
-          <div>
-            <dt>期間增幅</dt>
-            <dd>{gain === undefined ? "—" : gain.toFixed(1) + "%"}</dd>
-          </div>
-        </dl>
       )}
     </div>
   );
