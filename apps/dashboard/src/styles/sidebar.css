@@ -218,6 +218,9 @@
     transform: translateX(-7px);
   }
   .rail .nav-caption {
+    transition:
+      opacity 0s,
+      transform 210ms var(--rail-ease);
     top: calc(50% + 3px);
     font-size: 11px;
     line-height: 1.25;
