@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/app/context";
 import { ArrowLeft, ChevronDown, Droplets, Utensils } from "lucide-react";
-import { Button, Dialog, Field } from "@ui";
+import { AutoHeight, Button, Dialog, Field } from "@ui";
 import type { Board, Event, Pond, RoundItem, Water } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { matchesPond, sites, waterKinds } from "@/lib/farm";
@@ -429,51 +429,53 @@ function RoundDialog({ board, site, save, close }: Props) {
               {zone || query ? "已篩選" : "時間與篩選"} <ChevronDown size={15} aria-hidden="true" />
             </span>
           </button>
-          <div
-            id={optionsId}
-            data-expanded={optionsOpen}
-            className={"rounds-options" + (water ? "" : " feed")}
-          >
-            <TimeField
-              title="巡池時間"
-              className="rounds-when"
-              min="1900-01-01T00:00"
-              value={draft.when}
-              onChange={(when) => update((prev) => changeDate(prev, when))}
-            />
-            {water && (
-              <Field label="量測類別">
-                <select
-                  value={draft.kind}
-                  onChange={(e) =>
-                    update((prev) => ({ ...prev, kind: e.target.value as Water["kind"] }))
-                  }
-                >
-                  {Object.entries(waterKinds).map(([key, value]) => (
-                    <option value={key} key={key}>
-                      {value}
-                    </option>
+          <AutoHeight className="rounds-reveal">
+            <div
+              id={optionsId}
+              data-expanded={optionsOpen}
+              className={"rounds-options" + (water ? "" : " feed")}
+            >
+              <TimeField
+                title="巡池時間"
+                className="rounds-when"
+                min="1900-01-01T00:00"
+                value={draft.when}
+                onChange={(when) => update((prev) => changeDate(prev, when))}
+              />
+              {water && (
+                <Field label="量測類別">
+                  <select
+                    value={draft.kind}
+                    onChange={(e) =>
+                      update((prev) => ({ ...prev, kind: e.target.value as Water["kind"] }))
+                    }
+                  >
+                    {Object.entries(waterKinds).map(([key, value]) => (
+                      <option value={key} key={key}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label="區域">
+                <select value={zone} onChange={(e) => setZone(e.target.value)}>
+                  <option value="">全部區域</option>
+                  {zones.map((z) => (
+                    <option key={z}>{z}</option>
                   ))}
                 </select>
               </Field>
-            )}
-            <Field label="區域">
-              <select value={zone} onChange={(e) => setZone(e.target.value)}>
-                <option value="">全部區域</option>
-                {zones.map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="搜尋池位" className="rounds-search">
-              <input
-                type="search"
-                value={query}
-                placeholder="池號或批次"
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </Field>
-          </div>
+              <Field label="搜尋池位" className="rounds-search">
+                <input
+                  type="search"
+                  value={query}
+                  placeholder="池號或批次"
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </Field>
+            </div>
+          </AutoHeight>
           {water ? (
             <fieldset className="rounds-tabs" aria-label="量測欄位">
               {sections.map((text, i) => (

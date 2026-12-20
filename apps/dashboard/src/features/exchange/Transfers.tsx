@@ -1,7 +1,8 @@
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, ChevronDown, Clock3, MoveRight, SlidersHorizontal } from "lucide-react";
-import { Button } from "@ui";
+import { ArrowRight, Check, ChevronDown, Clock3, MoveRight } from "lucide-react";
+import { Button, Field } from "@ui";
+import { FilterSheet } from "@/components/FilterSheet";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { fmt } from "@/lib/farm";
@@ -79,7 +80,6 @@ export function Transfers() {
   // Empty string follows the first match. Null is an explicit collapse.
   const [focus, setFocus] = useWorkspaceState<string | null>("exchangeFocus", "");
   const [limit, setLimit] = useWorkspaceState("exchangeLimit", pageSize);
-  const [showFilters, toggleFilters] = useState(false);
   const reduced = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
   const indexed = useMemo(
@@ -143,7 +143,7 @@ export function Transfers() {
         <h1>跨場交接</h1>
         <StartOrder />
       </div>
-      <div className="exchange-tools" data-expanded={showFilters}>
+      <div className="exchange-tools">
         <Segments
           name="交接單狀態"
           value={stage}
@@ -161,17 +161,46 @@ export function Transfers() {
           }))}
         />
         <div className="exchange-filter">
-          <button
-            type="button"
+          <FilterSheet<{ stage: Stage; direction: Direction }>
+            title="篩選交接單"
+            label="篩選交接單"
             className="exchange-options"
-            aria-label="篩選交接單"
-            aria-expanded={showFilters}
-            data-filtered={direction !== "both" || stage !== "all"}
-            onClick={() => toggleFilters((v) => !v)}
+            count={Number(stage !== "all") + Number(direction !== "both")}
+            value={{ stage, direction }}
+            reset={{ stage: "all", direction: "both" }}
+            apply={(next) => {
+              setDirection(next.direction);
+              setStage(next.stage);
+              resetPage();
+            }}
           >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            {showFilters ? "收起" : "篩選"}
-          </button>
+            {(draft, change) => (
+              <>
+                <Field label="狀態" className="span">
+                  <select
+                    value={draft.stage}
+                    onChange={(e) => change({ stage: e.target.value as Stage })}
+                  >
+                    {stages.map((key) => (
+                      <option key={key} value={key}>
+                        {labels[key]} · {counts[key]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="方向" className="span">
+                  <select
+                    value={draft.direction}
+                    onChange={(e) => change({ direction: e.target.value as Direction })}
+                  >
+                    <option value="both">全部方向</option>
+                    <option value="annan">安南 → 花蓮</option>
+                    <option value="hualien">花蓮 → 安南</option>
+                  </select>
+                </Field>
+              </>
+            )}
+          </FilterSheet>
           <label>
             <select
               aria-label="交接方向"
@@ -199,13 +228,11 @@ export function Transfers() {
             }}
           />
         </div>
-        {!showFilters && (
-          <div className="exchange-applied">
-            {direction !== "both" && shortSite[direction] + "送出 · "}
-            {labels[stage]} {rows.length} 筆
-            {stage === "all" && counts.waiting > 0 && "　待簽收 " + counts.waiting + " 筆"}
-          </div>
-        )}
+        <div className="exchange-applied">
+          {direction !== "both" && shortSite[direction] + "送出 · "}
+          {labels[stage]} {rows.length} 筆
+          {stage === "all" && counts.waiting > 0 && "　待簽收 " + counts.waiting + " 筆"}
+        </div>
       </div>
       {!rows.length ? (
         <div className="exchange-empty">

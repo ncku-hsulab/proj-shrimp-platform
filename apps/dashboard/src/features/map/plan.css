@@ -171,3 +171,18 @@
 .plan-scroll[data-zoomed] .map-beacon:not([hidden]) {
   display: none;
 }
+
+.plan-pond {
+  transition: opacity 0.22s ease-out;
+}
+.plan-pond[data-match="false"]:not(:focus-visible, :hover) {
+  opacity: 0.24;
+}
+.site-figure[data-rendered] .plan-pond[data-match="true"] .plan-code {
+  opacity: 1;
+}
+.plan-pond[data-match="true"] .plan-hit {
+  stroke: var(--accent);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}

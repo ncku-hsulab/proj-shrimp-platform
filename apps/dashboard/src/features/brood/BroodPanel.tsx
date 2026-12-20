@@ -1,14 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  ClipboardPen,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  Tag,
-} from "lucide-react";
-import { Button } from "@ui";
+import { useEffect, useMemo } from "react";
+import { ChevronDown, ChevronRight, ClipboardPen, Plus, Search, Tag } from "lucide-react";
+import { Button, Field } from "@ui";
+import { FilterSheet } from "@/components/FilterSheet";
 import type { Board, BroodView, BroodSpawn, Saved } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { BroodEditor, type SaveBrood } from "./BroodEditor";
@@ -60,7 +53,6 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
   const [remembered, setSelection] = useWorkspaceState<Selection>("brood:selection", requested);
   const jumping = !!focus && initialTag === focus;
   const selection = jumping ? requested : remembered;
-  const [showFilters, toggleFilters] = useState(false);
   const criteria = [
     selection.filter !== "active" ? filters[selection.filter] : "",
     selection.pond,
@@ -146,7 +138,7 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
 
   return (
     <div className="brood-workspace">
-      <section className="brood-roster" aria-label="種蝦名冊" data-filters={showFilters}>
+      <section className="brood-roster" aria-label="種蝦名冊">
         <div className="brood-sectionbar">
           <h2>眼標名冊</h2>
           {canWrite && (
@@ -182,24 +174,58 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
               }}
             />
           </label>
-          <button
+          <FilterSheet<Selection>
+            title="篩選眼標"
+            label="篩選眼標"
             className="brood-filter-toggle"
-            type="button"
-            aria-label="篩選眼標"
-            aria-expanded={showFilters}
-            data-filtered={!!criteria.length}
-            onClick={() => toggleFilters((v) => !v)}
+            count={criteria.length}
+            value={selection}
+            reset={{ term: selection.term, filter: "active" }}
+            apply={(next) => setSelection({ ...next, id: undefined })}
           >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            {showFilters ? "收起" : criteria.length ? "篩選 " + criteria.length : "篩選"}
-          </button>
+            {(draft, change) => (
+              <>
+                <Field className="span" label="眼標狀態">
+                  <select
+                    value={draft.filter}
+                    onChange={(e) => change({ filter: e.target.value as Filter })}
+                  >
+                    {(Object.keys(filters) as Filter[]).map((key) => (
+                      <option key={key} value={key}>
+                        {filters[key]} · {lists[key].length}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="池缸">
+                  <select
+                    value={draft.pond ?? ""}
+                    onChange={(e) => change({ pond: e.target.value })}
+                  >
+                    <option value="">全部池缸</option>
+                    {draft.pond && !lists.ponds.includes(draft.pond) && (
+                      <option>{draft.pond}</option>
+                    )}
+                    {lists.ponds.map((code) => (
+                      <option key={code}>{code}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="性別">
+                  <select value={draft.sex ?? ""} onChange={(e) => change({ sex: e.target.value })}>
+                    <option value="">公母皆列</option>
+                    <option value="F">母蝦</option>
+                    <option value="M">公蝦</option>
+                  </select>
+                </Field>
+              </>
+            )}
+          </FilterSheet>
         </div>
-        {!showFilters && (
-          <div className="brood-applied">
-            {criteria.join(" · ") || "在場"} {rows.length} 尾
-            {!criteria.length && !!lists.pending.length && "　待辦 " + lists.pending.length + " 尾"}
-          </div>
-        )}
+        <div className="brood-applied">
+          {criteria.join(" · ") || "在場"} {rows.length} 尾
+          {!criteria.length && !!lists.pending.length && "　待辦 " + lists.pending.length + " 尾"}
+        </div>
         <fieldset className="brood-filters" aria-label="眼標狀態">
           {(Object.keys(filters) as Filter[]).map((filter) => (
             <button

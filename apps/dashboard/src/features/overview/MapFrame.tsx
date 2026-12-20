@@ -24,6 +24,7 @@ function zoneBounds(node: HTMLElement, area: string) {
 
 export function MapFrame({
   ponds,
+  matchingCodes,
   pick,
   children,
   relief = false,
@@ -31,6 +32,7 @@ export function MapFrame({
   request = 0,
 }: {
   ponds: Pond[];
+  matchingCodes?: ReadonlySet<string>;
   pick: (code: string) => void;
   children: ReactNode;
   relief?: boolean;
@@ -301,6 +303,7 @@ export function MapFrame({
             <SitePlan
               site={site}
               ponds={ponds}
+              matchingCodes={matchingCodes}
               selected={selected.code}
               onSelect={pick}
               relief={relief}

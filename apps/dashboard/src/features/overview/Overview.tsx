@@ -99,13 +99,37 @@ export function Overview() {
     return () => window.removeEventListener("keydown", searchKeys);
   }, []);
   const ponds = useMemo(() => board.ponds.filter((p) => p.site === site), [board, site]);
+  const matchingCodes = useMemo(
+    () =>
+      status
+        ? new Set(
+            ponds
+              .filter((p) => (status === "attention" ? p.attention : p.status === status))
+              .map((p) => p.code),
+          )
+        : undefined,
+    [ponds, status],
+  );
+  function filterBy(next: typeof status) {
+    setStatus(next);
+    setFilter("");
+    showFilters(false);
+    if (!next || view === "list") return;
+    const matches = ponds.filter((p) => (next === "attention" ? p.attention : p.status === next));
+    const first = matches.find((p) => p.code === selected.code) ?? matches[0];
+    if (first) {
+      select(site, first.code);
+      locate((n) => n + 1);
+    }
+  }
   const pick = useCallback(
     (code: string) => {
+      if (matchingCodes && !matchingCodes.has(code)) setStatus("");
       select(site, code);
       pin(true);
       if (compact && (view === "list" || code === selected.code)) setPhoneDetail(true);
     },
-    [select, site, compact, view, selected.code, pin],
+    [select, site, compact, view, selected.code, pin, matchingCodes, setStatus],
   );
   const search = useDeferredValue(filter);
   const list = useMemo(
@@ -120,6 +144,7 @@ export function Overview() {
   const pending = board.shipments.filter((s) => s.target === site && s.received === undefined);
   function found(p?: Pond) {
     if (!p) return;
+    if (p.site === site && matchingCodes && !matchingCodes.has(p.code)) setStatus("");
     select(p.site, p.code);
 
     pin(true);
@@ -155,13 +180,9 @@ export function Overview() {
         <button
           key={key}
           type="button"
-          aria-pressed={view === "list" && status === key}
-          onClick={() => {
-            setStatus(status === key && view === "list" ? "" : key);
-            setView("list");
-            setFilter("");
-            showFilters(false);
-          }}
+          aria-pressed={status === key}
+          disabled={!n && status !== key}
+          onClick={() => filterBy(status === key ? "" : key)}
         >
           <i className={key} />
           {name}
@@ -182,6 +203,10 @@ export function Overview() {
       {view === "list" ? (
         <span>
           {filterLabel ?? "全場"} {list.length} 池
+        </span>
+      ) : matchingCodes ? (
+        <span className="brief-selected">
+          {filterLabel} {matchingCodes.size}
         </span>
       ) : attention ? (
         <span className="brief-attention">{attention} 待追蹤</span>
@@ -271,6 +296,7 @@ export function Overview() {
           )}
           {view !== "list" ? (
             <MapFrame
+              matchingCodes={matchingCodes}
               request={request}
               key={site + view}
               relief={view === "map"}
@@ -334,15 +360,7 @@ export function Overview() {
         description={sites[site] + " · " + formatTime(board.now) + " 更新"}
       >
         <div className="status-options">
-          <button
-            type="button"
-            onClick={() => {
-              setFilter("");
-              setStatus("");
-              setView("list");
-              showFilters(false);
-            }}
-          >
+          <button type="button" aria-pressed={!status} onClick={() => filterBy("")}>
             全部池位<strong>{ponds.length}</strong>
           </button>
           {legend}

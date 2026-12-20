@@ -43,14 +43,21 @@
   gap: 7px;
   min-height: 40px;
 }
+.brief-selected {
+  color: var(--accent);
+}
+.status-options button:disabled {
+  opacity: 0.5;
+}
 .brief-attention {
   color: var(--amber);
 }
 @media (max-width: 374px) {
-  .brief-scope:has(.brief-attention) {
+  .brief-scope:has(.brief-attention, .brief-selected) {
     position: relative;
   }
-  .brief-attention {
+  .brief-attention,
+  .brief-selected {
     position: absolute;
     right: 6px;
     top: 6px;

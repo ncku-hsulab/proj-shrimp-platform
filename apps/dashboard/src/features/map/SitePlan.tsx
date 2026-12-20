@@ -15,6 +15,7 @@ export interface SitePlanProps {
   relief?: boolean;
   ponds: readonly PondMarker[];
   selected: string;
+  matchingCodes?: ReadonlySet<string>;
   onSelect: (code: string) => void;
 }
 const statusName = {
@@ -95,7 +96,14 @@ function shape(slot: PondSlot, extra = 0) {
   };
 }
 
-export function SitePlan({ site, ponds, selected, onSelect, relief = false }: SitePlanProps) {
+export function SitePlan({
+  site,
+  ponds,
+  selected,
+  onSelect,
+  matchingCodes,
+  relief = false,
+}: SitePlanProps) {
   const reflection = useId();
   const [focused, setFocused] = useState("");
   const [rendered, setRendered] = useState(false);
@@ -164,6 +172,7 @@ export function SitePlan({ site, ponds, selected, onSelect, relief = false }: Si
               aria-pressed={active}
               aria-label={label}
               data-pond-code={code}
+              data-match={matchingCodes?.has(code)}
               data-major={major || undefined}
               data-zone={zone}
               data-status={status}

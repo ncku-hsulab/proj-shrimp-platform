@@ -232,13 +232,7 @@ function Logbook() {
               aria-expanded={expanded}
               aria-controls={criteria}
               ref={menu}
-              onClick={() => {
-                expand(!expanded);
-                if (!expanded)
-                  requestAnimationFrame(() =>
-                    options.current?.scrollIntoView({ block: "nearest" }),
-                  );
-              }}
+              onClick={() => expand(!expanded)}
             >
               <SlidersHorizontal size={15} aria-hidden />
               <span>
@@ -247,83 +241,87 @@ function Logbook() {
               <span className="work-tools-name">場別、月份、篩選與匯出</span>
             </button>
           </div>
-          <div className="work-options" ref={options} id={criteria} data-visible={expanded}>
-            <div className="work-site">
-              <SitePicker />
-            </div>
-            <div className="work-period">
-              <button
-                type="button"
-                disabled={!valid || month === "1900-01"}
-                aria-label="上個月"
-                onClick={() => pick(adjacentMonth(month, -1))}
-              >
-                <ChevronLeft size={15} aria-hidden />
-              </button>
-              <input
-                type="month"
-                aria-label="作業月份"
-                min="1900-01"
-                max={max}
-                value={month}
-                onChange={(e) => pick(e.target.value)}
-              />
-              <button
-                type="button"
-                disabled={!valid || month === max}
-                aria-label="下個月"
-                onClick={() => pick(adjacentMonth(month, 1))}
-              >
-                <ChevronRight size={15} aria-hidden />
-              </button>
-              {month !== max && (
-                <button type="button" className="work-now" onClick={() => pick(max)}>
-                  本月
-                </button>
-              )}
-            </div>
-            <div className="work-criteria">
-              {!specific && (
-                <select
-                  className="work-scope"
-                  value={tab}
-                  aria-label="工作範圍"
-                  onChange={(e) => choose(e.target.value as View)}
-                >
-                  <option value="all">所有狀態</option>
-                  <option value="priority">優先追蹤</option>
-                  <option value="open">待處理</option>
-                </select>
-              )}
-              {!specific && (
-                <select
-                  value={filter}
-                  aria-label="工作類別"
-                  onChange={(e) => setFilter(e.target.value as WorkStart["kind"] | "")}
-                >
-                  <option value="">所有類別</option>
-                  {Object.entries(categories).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <select
-                aria-label="清單排序"
-                value={order}
-                onChange={(e) => sort(e.target.value as Sort)}
-              >
-                <option value="priority">依優先順序</option>
-                <option value="latest">依更新時間</option>
-              </select>
-            </div>
-            <div className="work-download">
-              <WorkbookButton
-                name={(user.demo ? "示範_" : "") + site + "_場務_" + month}
-                disabled={!book?.items.length}
-                sheets={() => (book ? workbook(book, user.demo) : [])}
-              />
+          <div className="work-reveal" data-visible={expanded}>
+            <div>
+              <div className="work-options" ref={options} id={criteria}>
+                <div className="work-site">
+                  <SitePicker />
+                </div>
+                <div className="work-period">
+                  <button
+                    type="button"
+                    disabled={!valid || month === "1900-01"}
+                    aria-label="上個月"
+                    onClick={() => pick(adjacentMonth(month, -1))}
+                  >
+                    <ChevronLeft size={15} aria-hidden />
+                  </button>
+                  <input
+                    type="month"
+                    aria-label="作業月份"
+                    min="1900-01"
+                    max={max}
+                    value={month}
+                    onChange={(e) => pick(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    disabled={!valid || month === max}
+                    aria-label="下個月"
+                    onClick={() => pick(adjacentMonth(month, 1))}
+                  >
+                    <ChevronRight size={15} aria-hidden />
+                  </button>
+                  {month !== max && (
+                    <button type="button" className="work-now" onClick={() => pick(max)}>
+                      本月
+                    </button>
+                  )}
+                </div>
+                <div className="work-criteria">
+                  {!specific && (
+                    <select
+                      className="work-scope"
+                      value={tab}
+                      aria-label="工作範圍"
+                      onChange={(e) => choose(e.target.value as View)}
+                    >
+                      <option value="all">所有狀態</option>
+                      <option value="priority">優先追蹤</option>
+                      <option value="open">待處理</option>
+                    </select>
+                  )}
+                  {!specific && (
+                    <select
+                      value={filter}
+                      aria-label="工作類別"
+                      onChange={(e) => setFilter(e.target.value as WorkStart["kind"] | "")}
+                    >
+                      <option value="">所有類別</option>
+                      {Object.entries(categories).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <select
+                    aria-label="清單排序"
+                    value={order}
+                    onChange={(e) => sort(e.target.value as Sort)}
+                  >
+                    <option value="priority">依優先順序</option>
+                    <option value="latest">依更新時間</option>
+                  </select>
+                </div>
+                <div className="work-download">
+                  <WorkbookButton
+                    name={(user.demo ? "示範_" : "") + site + "_場務_" + month}
+                    disabled={!book?.items.length}
+                    sheets={() => (book ? workbook(book, user.demo) : [])}
+                  />
+                </div>
+              </div>
             </div>
           </div>
           <div className="work-results" ref={table}>

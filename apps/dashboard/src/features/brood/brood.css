@@ -501,7 +501,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .brood-roster[data-filters="true"] :is(.brood-filters, .brood-refine),
   .brood-summary[data-more="true"] .brood-actions .btn:not(:first-child) {
     animation: brood-in 0.15s ease-out;
   }
@@ -747,7 +746,7 @@
     font-size: 12px;
     padding-block: 8px 2px;
   }
-  .brood-roster[data-filters="false"] :is(.brood-filters, .brood-refine),
+  .brood-roster :is(.brood-filters, .brood-refine),
   .brood-summary[data-more="false"] .brood-actions .btn:not(:first-child) {
     display: none;
   }

@@ -55,7 +55,8 @@ test.describe("手機工作區", () => {
     await button(page, "篩選").click();
     await page.getByRole("combobox", { name: "場別", exact: true }).selectOption("hualien");
     await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12E-1");
-    await button(page, "篩選 2").click();
+    await button(page, "套用篩選").click();
+    await expect(button(page, "篩選 2")).toBeVisible();
     await expect(page.locator(".filter-selection")).toContainText("花蓮場 · 12E-1");
     await expect(page.locator(".log-row").first()).toContainText("12E-1");
     await page.getByRole("link", { name: "場務交班" }).click();

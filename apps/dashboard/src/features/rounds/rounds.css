@@ -210,6 +210,15 @@
   .rounds-toggle span:last-child {
     color: var(--brand);
   }
+  .rounds-reveal {
+    margin-top: -12px;
+  }
+  .rounds-reveal .rounds-options {
+    padding-top: 12px;
+  }
+  .rounds-toggle svg {
+    transition: transform var(--fast);
+  }
   .rounds-toggle[aria-expanded="true"] svg {
     transform: rotate(180deg);
   }
