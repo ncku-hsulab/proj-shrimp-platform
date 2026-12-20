@@ -1,0 +1,165 @@
+.time-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  background: var(--field-fill);
+  border-radius: 11px;
+  padding: 8px 12px;
+  width: 100%;
+  min-width: 0;
+  transition: background-color var(--fast);
+}
+.time-trigger:active {
+  background: var(--field-active);
+}
+.time-trigger[data-invalid="true"] {
+  color: var(--brand);
+  background: var(--brand-wash);
+}
+.time-trigger > span {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 2px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.time-trigger svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.dialog:has(.time-panel) {
+  width: min(416px, 100%);
+}
+.dialog:has(.time-panel) .dialog-body {
+  padding-top: 6px;
+}
+.time-panel {
+  display: grid;
+  gap: 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.time-calendar,
+.time-calendar label,
+.time-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.time-calendar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+.time-calendar label {
+  position: relative;
+  color: var(--brand);
+  cursor: pointer;
+  min-height: 44px;
+}
+.time-calendar label span,
+.time-calendar > span:first-child {
+  font-size: 15px;
+  font-weight: 570;
+}
+.time-calendar > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.time-calendar input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.time-calendar input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.time-calendar input[type="date"]:focus-visible {
+  opacity: 1;
+  background: var(--sheet-input);
+}
+.time-calendar:has(:focus-visible) label > :not(input) {
+  visibility: hidden;
+}
+.time-error {
+  color: var(--brand);
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.time-actions {
+  justify-content: space-between;
+}
+.time-actions .btn {
+  border-radius: 999px;
+  min-height: 44px;
+  font-size: 15px;
+  padding-inline: 20px;
+}
+.time-actions .btn.primary {
+  min-width: 98px;
+  margin-left: auto;
+}
+@media (max-width: 600px) {
+  .dialog:has(.time-panel) {
+    width: 100%;
+  }
+}
+@media (max-width: 365px) {
+  .time-calendar {
+    gap: 3px;
+  }
+  .time-calendar label {
+    gap: 5px;
+  }
+  .time-calendar label span {
+    font-size: 14px;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .dialog:has(.time-panel) {
+    width: min(620px, 100%);
+  }
+  .time-panel:has(.time-calendar) {
+    grid-template-columns: minmax(207px, 0.86fr) minmax(234px, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 0 20px;
+  }
+  .time-panel .clock-reel {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .time-calendar {
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+  }
+  .time-actions {
+    flex-wrap: wrap;
+    grid-row: 2/4;
+    grid-column: 1;
+  }
+  .time-error {
+    order: -1;
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+@media (forced-colors: active) {
+  .time-trigger {
+    outline: 1px solid ButtonText;
+  }
+}

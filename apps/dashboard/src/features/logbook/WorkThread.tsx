@@ -1,3 +1,4 @@
+import { TimeField } from "@/components/TimeField";
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Dialog, Field } from "@ui";
@@ -227,16 +228,13 @@ export function WorkThread({
                   ))}
                 </select>
               </Field>
-              <Field className="work-date" label="實際時間（台北）" required>
-                <input
-                  type="datetime-local"
-                  min={item.updated.slice(0, 16)}
-                  max={localInput()}
-                  value={reply.at}
-                  required
-                  onChange={(e) => set({ at: e.target.value })}
-                />
-              </Field>
+              <TimeField
+                title="實際時間"
+                className="work-date"
+                min={item.updated.slice(0, 16)}
+                value={reply.at}
+                onChange={(at) => set({ at })}
+              />
               {stock && (
                 <Field label={"數量（" + w.unit + "）"} required>
                   <input

@@ -6,3 +6,4 @@ export * from "./Segments";
 export * from "./AutoHeight";
 export * from "./useDialogFocus";
 export * from "./ChoiceList";
+export * from "./ClockReel";

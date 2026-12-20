@@ -1,3 +1,4 @@
+import { type RefObject, useId } from "react";
 import { ChevronUp } from "lucide-react";
 import { EntryTray } from "@/app/EntryTray";
 import type { Pond } from "@/api/types";
@@ -8,30 +9,36 @@ import { useQuery } from "@tanstack/react-query";
 import { latestReadings } from "@/lib/water";
 import { motion } from "motion/react";
 
-export function PondPeek({ expand }: { expand: () => void }) {
+type Origin = { expand: () => void; source: RefObject<HTMLDivElement | null> };
+export function PondPeek({ expand, source }: Origin) {
   const { selected: p, queries, site, user } = useApp();
   const { data } = useQuery(queries.pond(site, p.code));
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),
   );
 
-  return <PondStrip pond={p} water={water} expand={expand} add={writable(user, site)} />;
+  return (
+    <PondStrip source={source} pond={p} water={water} expand={expand} add={writable(user, site)} />
+  );
 }
 export function PondStrip({
   pond: p,
   water,
   expand,
   add,
-}: {
+  source,
+}: Origin & {
   pond: Pond;
   add?: boolean;
   water: ReturnType<typeof latestReadings>;
-  expand: () => void;
 }) {
+  const readings = useId();
   return (
-    <div className="pond-peek" data-entry={add || undefined}>
+    <div ref={source} className="pond-peek" data-entry={add || undefined}>
       <motion.button
         className="peek-expand"
+        aria-haspopup="dialog"
+        aria-describedby={readings}
         onPanEnd={(_, info) => {
           if (info.offset.y < -35 && Math.abs(info.offset.x) < Math.abs(info.offset.y)) expand();
         }}
@@ -40,7 +47,7 @@ export function PondStrip({
         title="展開池況"
       >
         <span>
-          <b>{p.code}</b>
+          <b data-dialog-label="">{p.code}</b>
           <span className="sr-only">展開池況</span>
           <span className="fine">
             <span className="sr-only">{p.zone} · </span>
@@ -54,6 +61,7 @@ export function PondStrip({
       {add && <EntryTray />}
       <motion.div
         className="peek-data"
+        id={readings}
         key={p.site + ":" + p.code}
         initial={{ y: 4 }}
         animate={{ y: 0 }}

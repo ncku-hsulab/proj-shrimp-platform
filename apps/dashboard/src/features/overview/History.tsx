@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,6 +11,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { Button, Dialog, Field, Segments } from "@ui";
+import { TimeSheet } from "@/components/TimeField";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useCompact } from "@/hooks/useCompact";
@@ -55,8 +56,9 @@ export function History() {
   const [time, change] = useWorkspaceState("snapshotTime", defaultSnapshot);
   const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const relief = view !== "flat";
+  const summary = useRef<HTMLDivElement>(null);
   const [detail, show] = useState(false);
-  const [precise, edit] = useState(false);
+  const [precise, edit] = useState<"native" | "reel" | null>(null);
   const [end, setEnd] = useState(() =>
     Math.max(Math.floor(Date.now() / 1000) * 1000, Date.parse(timestamp(time))),
   );
@@ -141,7 +143,7 @@ export function History() {
                 className="moment-button"
                 type="button"
                 aria-haspopup="dialog"
-                onClick={() => edit(true)}
+                onClick={() => edit(compact ? "reel" : "native")}
               >
                 <CalendarClock size={18} />
                 <time dateTime={snapshot?.at ?? timestamp(time)}>
@@ -227,6 +229,7 @@ export function History() {
       )}
       {compact && prior && (
         <PondStrip
+          source={summary}
           pond={prior}
           expand={() => show(true)}
           water={latestReadings(
@@ -234,14 +237,28 @@ export function History() {
           )}
         />
       )}
-      <Dialog open={detail && !!prior} onOpenChange={show} title={selected.code + " 當時池況"}>
+      <Dialog
+        open={detail && !!prior}
+        onOpenChange={show}
+        origin={{ source: summary, label: selected.code }}
+        title={selected.code + " 當時池況"}
+      >
         {info}
       </Dialog>
-      <Dialog
-        open={precise}
-        onOpenChange={edit}
+      <TimeSheet
+        open={precise === "reel"}
+        onOpenChange={() => edit(null)}
         title="回看時間"
-        description="依台北時間定位到秒，場域與池況會一起切換。"
+        action="前往"
+        value={time}
+        seconds
+        min="1900-01-01T00:00"
+        onChange={(next) => focus(new Date(timestamp(next)))}
+      />
+      <Dialog
+        open={precise === "native"}
+        onOpenChange={() => edit(null)}
+        title="回看時間"
         footer={
           <Button type="submit" form="precise-time" variant="primary">
             前往這個時間
@@ -255,7 +272,7 @@ export function History() {
             const value = new FormData(e.currentTarget).get("at");
             if (typeof value !== "string") return;
             focus(new Date(timestamp(value)));
-            edit(false);
+            edit(null);
           }}
         >
           <Field label="回看時間（台北）">

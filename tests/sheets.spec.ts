@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 test.use({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
 
 async function openSheet(page: Page) {
-  await page.locator(".peek-expand").tap();
+  await page.locator(".quick-entry").tap();
   const sheet = page.locator(".dialog");
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveCSS("transform", "none");
@@ -122,4 +122,48 @@ test("開立紙單的日期與表單同寬，原生日期框額外佔用內距�
       expect(diff).toBeLessThan(1);
     }
   }
+});
+
+test("觸碰數值展開池況，下拉時池號回到原列，登記仍可獨立操作", async ({ page }) => {
+  await page.goto("/");
+  const source = page.locator(".pond-peek");
+  const label = source.locator("[data-dialog-label]");
+  const metric = source.locator(".peek-data");
+  await expect(label).toBeVisible();
+  const start = await source.boundingBox();
+  const code = await label.textContent();
+  const first = await label.boundingBox();
+  const tap = await metric.boundingBox();
+  await page.touchscreen.tap(tap!.x + 30, tap!.y + 10);
+  const panel = page.locator(".dialog[data-expanding]");
+  await expect(panel).toHaveCSS("transform", "none");
+  await expect(panel.locator(".dialog-key")).toHaveText(code!);
+  await expect(label).toHaveCSS("visibility", "hidden");
+  for (const [target, pseudo] of [
+    [source.locator(".peek-expand"), "::before"],
+    [panel.locator(".sheet-grip"), "::after"],
+  ] as const) {
+    expect(await target.evaluate((node, p) => getComputedStyle(node, p).content, pseudo)).toBe(
+      "none",
+    );
+  }
+  const open = await panel.boundingBox();
+  await page.mouse.move(160, open!.y + 23);
+  await page.mouse.down();
+  await page.mouse.move(160, (start!.y + open!.y) / 2 + 23, { steps: 6 });
+  await expect
+    .poll(async () => Math.round((await panel.boundingBox())!.y))
+    .toBeCloseTo(Math.round((start!.y + open!.y) / 2), -1);
+  await page.mouse.move(160, start!.y + 24, { steps: 6 });
+  await expect
+    .poll(async () => Math.abs((await panel.boundingBox())!.y - start!.y))
+    .toBeLessThan(2);
+  const last = await panel.locator(".dialog-key").boundingBox();
+  expect(Math.abs(first!.x - last!.x)).toBeLessThan(2);
+  expect(Math.abs(first!.y + first!.height / 2 - last!.y - last!.height / 2)).toBeLessThan(2);
+  await page.mouse.up();
+  await expect(panel).toHaveCount(0);
+  await expect(label).toBeVisible();
+  await page.locator(".quick-entry").tap();
+  await expect(page.getByRole("dialog", { name: /登記作業/ })).toBeVisible();
 });

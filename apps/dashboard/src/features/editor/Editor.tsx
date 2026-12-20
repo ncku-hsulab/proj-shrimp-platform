@@ -142,7 +142,6 @@ export default function Editor({ request, close }: Props) {
               );
             })}
           </div>
-          <p className="fine">同一工作階段會保留未送出的草稿。送出後可到作業紀錄回查。</p>
         </div>
       )}
     </Dialog>

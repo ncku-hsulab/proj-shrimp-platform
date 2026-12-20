@@ -1,5 +1,5 @@
+import { TimeField } from "@/components/TimeField";
 import { useId } from "react";
-import { Field } from "@ui";
 import { localInput, localSecond, timestamp } from "@/lib/time";
 
 // Only changes to occupancy or stock are constrained by later pond activity.
@@ -20,24 +20,17 @@ export function ActivityTime({
   const now = seconds ? localSecond : localInput;
   return (
     <div className="span">
-      <Field label="實際發生時間（台北）" required>
-        <input
-          type="datetime-local"
-          required
-          value={value}
-          min={earliest}
-          max={now()}
-          step={seconds ? 1 : 60}
-          aria-invalid={stale || undefined}
-          aria-describedby={stale ? hint : undefined}
-          onChange={(e) => change(e.target.value)}
-        />
-      </Field>
+      <TimeField
+        title="實際發生時間"
+        value={value}
+        min={earliest}
+        seconds={seconds}
+        invalidHint={stale ? hint : undefined}
+        onChange={change}
+      />
       {stale && earliest && (
         <div className="warning time-order">
-          <output id={hint}>
-            本池最近作業在 {earliest.replace("T", " ")}。請核對實際時間，這筆作業不能更早。
-          </output>
+          <output id={hint}>本池最近作業在 {earliest.replace("T", " ")}。這筆作業不能更早。</output>
           <button type="button" className="inline-link" onClick={() => change(now())}>
             使用現在時間
           </button>

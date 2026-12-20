@@ -1,3 +1,4 @@
+import { TimeField } from "@/components/TimeField";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/app/context";
@@ -433,17 +434,13 @@ function RoundDialog({ board, site, save, close }: Props) {
             data-expanded={optionsOpen}
             className={"rounds-options" + (water ? "" : " feed")}
           >
-            <Field label="巡池時間（台北）" className="rounds-when">
-              <input
-                type="datetime-local"
-                aria-label="巡池時間（台北）"
-                min="1900-01-01T00:00"
-                max={localInput()}
-                required
-                value={draft.when}
-                onChange={(e) => update((prev) => changeDate(prev, e.target.value))}
-              />
-            </Field>
+            <TimeField
+              title="巡池時間"
+              className="rounds-when"
+              min="1900-01-01T00:00"
+              value={draft.when}
+              onChange={(when) => update((prev) => changeDate(prev, when))}
+            />
             {water && (
               <Field label="量測類別">
                 <select

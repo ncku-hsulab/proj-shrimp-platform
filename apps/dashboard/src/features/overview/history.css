@@ -221,9 +221,6 @@
   display: block;
   padding: 6px 20px;
 }
-.pond-peek[data-placeholder] .peek-expand::before {
-  display: none;
-}
 .pond-peek[data-placeholder] .peek-data {
   border: none;
 }

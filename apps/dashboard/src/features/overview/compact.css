@@ -152,6 +152,7 @@
     font-size: 16px;
   }
   .pond-peek {
+    position: relative;
     display: block;
     background: var(--paper);
     padding: 0 var(--edge) 13px;
@@ -170,21 +171,14 @@
     font-variant-numeric: tabular-nums;
   }
   .peek-expand {
-    min-height: 63px;
-    position: relative;
+    min-height: 54px;
     touch-action: none;
-    padding-top: 11px;
   }
-  .peek-expand:before {
+  .pond-peek button.peek-expand::after {
     content: "";
     position: absolute;
-    left: 50%;
-    top: 7px;
-    translate: -50% 0;
-    height: 5px;
-    width: 36px;
-    background: var(--grip);
-    border-radius: 6px;
+    inset: 0;
+    z-index: 1;
   }
   .peek-expand b {
     font-size: 24px;
@@ -344,11 +338,9 @@
   .pond-peek[data-entry] .peek-data {
     grid-column: 1/-1;
   }
-  .pond-peek[data-entry] .peek-expand:before {
-    left: calc(50% + 42px);
-  }
   .pond-peek .quick-entry {
-    margin-top: 11px;
+    position: relative;
+    z-index: 2;
     width: 72px;
     height: 44px;
     display: flex;

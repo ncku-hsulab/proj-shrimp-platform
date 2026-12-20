@@ -1,10 +1,10 @@
+import { TimeField } from "@/components/TimeField";
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, Dialog, Field } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { AlgaeOutput, WorkStart } from "@/api/types";
-import { localInput } from "@/lib/time";
 import { sites } from "@/lib/farm";
 import {
   categories,
@@ -158,15 +158,12 @@ export function WorkEditor({
               ))}
             </select>
           </Field>
-          <Field className="work-date" label="發生時間（台北）" required>
-            <input
-              required
-              type="datetime-local"
-              value={draft.when}
-              max={localInput()}
-              onChange={(e) => change({ when: e.target.value })}
-            />
-          </Field>
+          <TimeField
+            title="發生時間"
+            className="work-date"
+            value={draft.when}
+            onChange={(when) => change({ when })}
+          />
           <Field label="主旨" required className="span">
             <input
               value={draft.title}

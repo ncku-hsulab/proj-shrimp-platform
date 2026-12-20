@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { type RefObject, lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -135,10 +135,12 @@ function useLocationText() {
 }
 
 export function PondSheet({
+  source,
   open,
   onOpenChange,
 }: {
   open: boolean;
+  source: RefObject<HTMLDivElement | null>;
   onOpenChange: (next: boolean) => void;
 }) {
   const { selected: p, user, site } = useApp();
@@ -148,6 +150,7 @@ export function PondSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={p.code + " 池況"}
+      origin={{ source, label: p.code }}
       description={location}
       headerAction={<PondCode />}
       footer={writable(user, site) ? <PondCommands /> : undefined}

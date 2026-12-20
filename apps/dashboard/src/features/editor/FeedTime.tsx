@@ -1,5 +1,5 @@
-import { Field } from "@ui";
-import { today, localInput } from "@/lib/time";
+import { TimeField } from "@/components/TimeField";
+import { today } from "@/lib/time";
 
 export function FeedTime({
   day,
@@ -17,16 +17,14 @@ export function FeedTime({
   const time = value.slice(11);
   return (
     <>
-      <Field label={"實際投餵時間（台北） · " + date} required className="span">
-        <input
-          type="time"
-          name="feedTime"
-          required
-          value={time}
-          max={date === today() ? localInput().slice(11) : undefined}
-          onChange={(e) => change(date + "T" + e.target.value)}
-        />
-      </Field>
+      <TimeField
+        title="實際投餵時間"
+        className="span"
+        name="feedTime"
+        fixedDay={date}
+        value={time}
+        onChange={(v) => change(date + "T" + v)}
+      />
       {allowOvernight && overnight <= today() && (
         <label className="choice span">
           <input

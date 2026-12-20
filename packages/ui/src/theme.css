@@ -626,6 +626,51 @@ a svg.lucide {
     transition-duration: 0.01ms !important;
   }
 }
+/* The first line travels between the summary and the title. Only the
+   sheet surface and the additional details fade during that handoff. */
+[data-dialog-label][data-in-flight] {
+  visibility: hidden;
+}
+.dialog[data-linked] .sheet-grip::after {
+  content: none;
+}
+.dialog[data-linked] .sheet-grip {
+  height: 16px;
+}
+.dialog[data-expanding] {
+  --reveal: clamp(0, 2.5 - 3 * var(--fold), 1);
+  --fill-opacity: clamp(0, 12 - 12 * var(--fold), 1);
+  clip-path: inset(0 0 calc(var(--sheet-trim) * var(--fold)) round 30px 30px 0 0);
+  background: transparent;
+}
+.dialog[data-expanding]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--material-shine), var(--sheet);
+  opacity: var(--fill-opacity);
+  z-index: -1;
+  pointer-events: none;
+}
+.dialog[data-expanding]::before {
+  opacity: var(--fill-opacity);
+}
+.dialog[data-expanding] :is(.dialog-body, .dialog-footer),
+.dialog[data-expanding] .dialog-head > :not(:first-child),
+.dialog[data-expanding] .dialog-head p,
+.dialog[data-expanding] .dialog-head h2 > :not(.dialog-key) {
+  opacity: var(--reveal);
+}
+.dialog-key {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  font-size: 24px;
+  font-weight: 560;
+}
+.dialog[data-expanding] .dialog-key {
+  transform: translate(calc(var(--key-x) * var(--fold)), calc(var(--key-y) * var(--fold)));
+}
 .sheet-grip {
   display: none;
 }

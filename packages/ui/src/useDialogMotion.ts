@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type PointerEvent } from "react";
+import { useDialogOrigin, type DialogOrigin } from "./useDialogOrigin";
 import { animate, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 
 const bottom = "(max-width:539px), (max-width:600px) and (min-height:541px)";
@@ -19,7 +20,12 @@ const center = () => "center" as const;
 
 // One coordinate drives the sheet and its separate backdrop. 0 is fully
 // presented, 1 is offscreen. Keeping it relative lets the panel resize.
-export function useDialogMotion(drawer: boolean, dismiss: () => void, busy?: boolean) {
+export function useDialogMotion(
+  drawer: boolean,
+  dismiss: () => void,
+  busy?: boolean,
+  origin?: DialogOrigin,
+) {
   const screen = useSyncExternalStore(subscribe, layout, center);
   const sheet = screen === "bottom";
   const rail = drawer && screen === "wide";
@@ -27,12 +33,13 @@ export function useDialogMotion(drawer: boolean, dismiss: () => void, busy?: boo
   const [present, remove] = usePresence();
   const offset = useMotionValue(1);
   const panel = useRef<HTMLDivElement>(null);
+  useDialogOrigin(panel, origin, sheet && !reduced);
   const drag = useRef<{ id: number; y: number; height: number; start: number } | null>(null);
   const scrim = useTransform(offset, [0, 1], [1, 0]);
   const opacity = useTransform(offset, (n) => ((sheet || rail) && !reduced ? 1 : 1 - n));
   const transform = useTransform(offset, (n) => {
     if (reduced || !n) return "none";
-    if (sheet) return "translate3d(0," + n * 102 + "%,0)";
+    if (sheet) return "translate3d(0,calc(" + n + " * var(--sheet-travel, 102%)),0)";
     if (rail) return "translate3d(" + n * 102 + "%,0,0)";
     return "translateY(" + 10 * n + "px) scale(" + (1 - n * 0.011) + ")";
   });
@@ -84,7 +91,9 @@ export function useDialogMotion(drawer: boolean, dismiss: () => void, busy?: boo
         onPointerDown(e: PointerEvent<HTMLElement>) {
           if (busy || !present || !e.isPrimary || e.button !== 0 || !panel.current) return;
           if (e.target instanceof Element && e.target.closest("button,a,input")) return;
-          const height = panel.current.getBoundingClientRect().height;
+          const height =
+            Number.parseFloat(panel.current.style.getPropertyValue("--sheet-travel")) ||
+            panel.current.getBoundingClientRect().height;
           e.currentTarget.setPointerCapture(e.pointerId);
           offset.stop();
           drag.current = { id: e.pointerId, y: e.clientY, height, start: offset.get() };
@@ -107,5 +116,11 @@ export function useDialogMotion(drawer: boolean, dismiss: () => void, busy?: boo
         onPointerCancel: cancel,
       }
     : undefined;
-  return { panel, sheet, handle, scrim, style: { opacity, transform } };
+  return {
+    panel,
+    sheet,
+    handle,
+    scrim,
+    style: { opacity, transform, "--fold": origin ? offset : undefined },
+  };
 }

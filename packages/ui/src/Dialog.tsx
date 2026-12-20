@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
+import { type DialogOrigin } from "./useDialogOrigin";
 import { useDialogMotion } from "./useDialogMotion";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "./Button";
@@ -17,6 +18,7 @@ export interface DialogProps {
   busy?: boolean;
   wide?: boolean;
   drawer?: boolean;
+  origin?: DialogOrigin;
   headerAction?: ReactNode;
   onExited?: () => void;
 }
@@ -47,6 +49,7 @@ function DialogLayer({
   busy,
   wide,
   drawer,
+  origin,
   headerAction,
 }: DialogProps) {
   const focus = useDialogFocus();
@@ -54,6 +57,7 @@ function DialogLayer({
     !!drawer,
     () => onOpenChange(false),
     busy,
+    origin,
   );
   return (
     <Radix.Overlay forceMount asChild>
@@ -76,11 +80,25 @@ function DialogLayer({
             if (busy) e.preventDefault();
           }}
         >
-          <motion.div ref={panel} style={style} className={wide ? "dialog wide" : "dialog"}>
+          <motion.div
+            ref={panel}
+            data-linked={origin ? true : undefined}
+            style={style}
+            className={wide ? "dialog wide" : "dialog"}
+          >
             <div aria-hidden="true" className="sheet-grip" {...handle} />
             <header className="dialog-head" {...handle}>
               <div>
-                <Radix.Title>{title}</Radix.Title>
+                <Radix.Title>
+                  {origin && title.startsWith(origin.label) ? (
+                    <>
+                      <span className="dialog-key">{origin.label}</span>
+                      <span>{title.slice(origin.label.length)}</span>
+                    </>
+                  ) : (
+                    title
+                  )}
+                </Radix.Title>
                 {description && <Radix.Description>{description}</Radix.Description>}
               </div>
               {headerAction}

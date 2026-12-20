@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
+import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
 import {
   LayoutGrid,
   List,
@@ -77,6 +77,7 @@ export function Overview() {
   const compact = useCompact();
   const [filters, showFilters] = useState(false);
   const [fromLabel, consume] = useWorkspaceState("phoneDetail", false);
+  const summary = useRef<HTMLDivElement>(null);
   const [phoneDetail, setPhoneDetail] = useState(fromLabel);
   useEffect(() => {
     if (fromLabel) consume(false);
@@ -321,7 +322,9 @@ export function Overview() {
           )}
           {view !== "list" && <Ruler />}
         </section>
-        {compact && view !== "list" && <PondPeek expand={() => setPhoneDetail(true)} />}
+        {compact && view !== "list" && (
+          <PondPeek source={summary} expand={() => setPhoneDetail(true)} />
+        )}
       </div>
       {rounds && <RoundsDialog close={() => showRounds(false)} />}
       <Dialog
@@ -345,7 +348,7 @@ export function Overview() {
           {legend}
         </div>
       </Dialog>
-      <PondSheet open={phoneDetail} onOpenChange={setPhoneDetail} />
+      <PondSheet source={summary} open={phoneDetail} onOpenChange={setPhoneDetail} />
       <Dialog open={switching} onOpenChange={setSwitching} title="切換場域">
         <div className="site-menu">
           {(["annan", "hualien"] as const).map((s) => (

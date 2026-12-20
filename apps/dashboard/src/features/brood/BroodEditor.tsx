@@ -1,3 +1,4 @@
+import { TimeField } from "@/components/TimeField";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button, Dialog, Field } from "@ui";
 import type { Board, BroodCommand, Entry, Saved } from "@/api/types";
@@ -180,14 +181,12 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
       {d && (
         <form id={formId} ref={form} onSubmit={submit}>
           <fieldset disabled={saving} className="form-grid brood-fields">
-            <Field className="span" label="作業時間（台北）" required>
-              <input
-                type="datetime-local"
-                required
-                value={d.at}
-                onChange={(e) => patch({ at: e.target.value })}
-              />
-            </Field>
+            <TimeField
+              title="作業時間"
+              className="span"
+              value={d.at}
+              onChange={(at) => patch({ at })}
+            />
             <Fields board={board} d={d} spawn={spawn} update={patch} />
             <Field className="span" label="備註">
               <textarea
