@@ -1,0 +1,186 @@
+.feeding {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.meal-plan,
+.meal-tools,
+.portion-title,
+.residual-seen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.meal-plan {
+  min-height: 44px;
+}
+.meal-plan strong {
+  font-size: 15px;
+  font-weight: 560;
+}
+.meal-plan .step-number,
+.pause-feed {
+  flex-shrink: 0;
+}
+.pause-feed {
+  justify-content: center;
+  min-width: 82px;
+  padding-inline: 7px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--ink);
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.pause-feed[data-checked="true"] {
+  color: var(--amber);
+  background: var(--amber-wash);
+}
+.pause-plan,
+.portion-title span,
+.residual-seen > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pause-plan {
+  min-height: 44px;
+  color: var(--accent);
+}
+.feed-portions {
+  display: grid;
+  gap: 4px;
+  padding: 1px 2px;
+  min-width: 0;
+}
+.feed-portion {
+  scroll-margin-block: 14px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.feed-portion + .feed-portion {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.portion-title {
+  min-height: 22px;
+}
+.portion-title h3 {
+  font-weight: 560;
+  font-size: 14px;
+}
+.portion-title span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.feed-portion .disclosure {
+  margin-bottom: -3px;
+}
+.meal-tools {
+  flex-wrap: wrap;
+}
+.meal-tools .btn.sm {
+  min-height: 42px;
+  padding-inline: 0 10px;
+  color: var(--accent);
+  gap: 6px;
+}
+.residual-seen {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.residual-seen .segments button {
+  min-height: 38px;
+  min-width: 46px;
+}
+.additive-entry {
+  gap: 19px;
+}
+.portion-confirm {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+}
+.portion-confirm p:first-child:not(.portion-comparison),
+.portion-comparison strong {
+  font-weight: 580;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.portion-comparison {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.portion-comparison strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.feed-at {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.feed-at .time-inline {
+  min-width: 0;
+}
+.feed-at .time-trigger > span {
+  justify-content: flex-start;
+}
+
+.shift-toggle {
+  justify-content: flex-end;
+  padding-inline: 6px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--ink);
+  transition:
+    color var(--fast),
+    background var(--fast);
+}
+.shift-label {
+  min-width: 5.2em;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  animation: shift-label 165ms ease-out;
+}
+@keyframes shift-label {
+  from {
+    opacity: 0.3;
+    translate: 0 2px;
+  }
+}
+.shift-toggle[data-checked="true"] {
+  color: var(--accent);
+}
+@media (max-width: 365px) {
+  .shift-toggle,
+  .pause-feed {
+    padding-inline: 3px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .feed-at .time-inline .time-trigger {
+    padding-inline: 9px;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+@media (hover: hover) {
+  .shift-toggle:hover,
+  .pause-feed:not([data-checked="true"]):hover {
+    background: var(--hover);
+  }
+}

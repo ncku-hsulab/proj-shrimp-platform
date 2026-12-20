@@ -1,0 +1,194 @@
+/* Keep the document as the only scrollport. The column names dock under
+   the sticky header, including the view switcher and search field. */
+main.page:has(.work-space) {
+  padding-block: 0 calc(var(--tabs) + 16px);
+}
+.work-space {
+  --work-inset: clamp(12px, 2.2dvh, 24px);
+  --work-heading: 40px;
+  --work-search: clamp(308px, 28vw, 440px);
+  --work-tools: 58px;
+  --work-bar: calc(var(--work-inset) + var(--work-heading) + var(--work-tools));
+  --work-labels: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.work-page-bar {
+  position: sticky;
+  top: var(--topbar);
+  z-index: 4;
+  padding-block-start: var(--work-inset);
+  background: var(--paper);
+  display: grid;
+  grid-template-rows: var(--work-heading) var(--work-tools);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "title month export actions" "tools tools tools tools";
+  align-items: center;
+  column-gap: 10px;
+}
+.work-layout h1 {
+  grid-area: title;
+  /* The capsule has a 4px inset and curved ends. Align the heading to its visible edge. */
+  margin-inline: 8px clamp(4px, 1vw, 20px);
+  font-size: clamp(21px, 1.7vw, 26px);
+  font-weight: 580;
+}
+.work-actions {
+  grid-area: actions;
+}
+.work-toolbar,
+.work-reveal,
+.work-reveal > div,
+.work-options {
+  display: contents;
+}
+.work-download {
+  grid-area: export;
+}
+.work-space :is(button, .work-kind, .work-draft, .work-status > span) {
+  line-height: 1.4;
+}
+.work-space :where(svg) {
+  display: block;
+  flex-shrink: 0;
+}
+.work-space .work-draft {
+  vertical-align: middle;
+}
+.work-period {
+  grid-area: month;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+.work-period > button:not(.date-trigger) {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.work-period button:enabled:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.work-period button:disabled {
+  opacity: 0.36;
+}
+.work-period > button.work-now {
+  font-size: 13px;
+  min-width: 40px;
+}
+.work-period .date-trigger {
+  width: auto;
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: 14px;
+  font-weight: 520;
+  background: transparent;
+}
+.work-filters,
+.work-criteria,
+.work-matches {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.work-criteria {
+  justify-content: flex-end;
+}
+.work-criteria .choice-trigger {
+  width: auto;
+  font-size: 13px;
+  min-height: 36px;
+  padding-block: 6px;
+}
+.work-expand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 510;
+  white-space: nowrap;
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.work-expand-date {
+  display: none;
+}
+.work-expand[data-applied],
+.work-expand[aria-expanded="true"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.work-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--work-tools);
+  gap: 16px;
+  background: var(--paper);
+}
+.work-views {
+  flex: none;
+}
+.work-views small {
+  font-size: 12px;
+  font-weight: 480;
+}
+.work-views small[data-priority] {
+  color: var(--amber);
+}
+.work-filters {
+  min-width: 0;
+}
+.work-filters .search {
+  flex: 1;
+  min-width: 0;
+}
+.work-space .work-filters input[type="search"] {
+  min-height: 36px;
+  font-size: 14px;
+  padding-block: 6px;
+}
+.work-filters .search:focus-within svg {
+  color: var(--accent);
+}
+.work-filters .search svg {
+  transition: color var(--fast);
+}
+.work-results {
+  grid-area: records;
+  min-width: 0;
+  scroll-margin-block-start: calc(var(--work-bar) + var(--work-reveal, 0px) - 14px);
+}
+.work-matches {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 36px;
+}
+.work-matches button {
+  min-height: 34px;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-row[data-selected] {
+    animation: work-appear var(--fast);
+  }
+  @keyframes work-appear {
+    from {
+      opacity: 0.65;
+    }
+  }
+}

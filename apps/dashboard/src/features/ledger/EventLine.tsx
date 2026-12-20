@@ -1,8 +1,10 @@
+import "./event-line.css";
 import { ChevronRight } from "lucide-react";
 import type { Event } from "@/api/types";
 import { useApp } from "@/app/context";
 import { kinds } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
+
 export function EventLine({ event, compact = false }: { event: Event; compact?: boolean }) {
   const { inspect } = useApp();
   return (

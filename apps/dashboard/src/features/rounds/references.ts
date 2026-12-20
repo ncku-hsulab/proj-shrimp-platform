@@ -1,5 +1,5 @@
 import type { Board, Event, Pond, RoundReferences, Water } from "@/api/types";
-import { editCell, eligible, lockedReason, type Draft, type Mode } from "./draft";
+import { editCell, eligible, lockedReason, reviewRound, type Draft, type Mode } from "./draft";
 
 export type DayReference = {
   entries: Event[];
@@ -58,6 +58,43 @@ export function matchReferences(
   }
   return { byPond, dailyEntries, stale };
 }
+
+// Capture the exact rows shown at review, including any same-day records.
+// A pending submission must not be reinterpreted against a refreshed board.
+export function reviewForDay({
+  board,
+  site,
+  mode,
+  draft,
+  references,
+  confirmed,
+  now,
+}: {
+  board: Board;
+  site: Pond["site"];
+  mode: Mode;
+  draft: Draft;
+  references: Pick<ReturnType<typeof matchReferences>, "byPond" | "dailyEntries">;
+  confirmed: Readonly<Record<string, boolean>>;
+  now?: string;
+}) {
+  const review = reviewRound(board, site, mode, draft, now, references.dailyEntries);
+  const rows = review.rows.map((row) => {
+    const existing = references.byPond.get(row.code);
+    const repeat = mode === "water" && !row.problem && !!existing?.count;
+    return { ...row, existing, repeatConfirmed: repeat ? !!confirmed[row.code] : undefined };
+  });
+  return {
+    draft,
+    mode,
+    rows,
+    error: review.error,
+    items: review.items,
+    unconfirmed: rows.some((row) => row.repeatConfirmed === false),
+  };
+}
+
+export type DayReview = ReturnType<typeof reviewForDay>;
 
 export function applySampleCode(
   draft: Draft,

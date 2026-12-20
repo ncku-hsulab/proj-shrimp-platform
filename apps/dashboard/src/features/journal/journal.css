@@ -1,150 +1,384 @@
+.page:has(> .journal-page) {
+  padding-block-start: 0;
+}
 .journal-page {
-  max-width: 820px;
-  margin: auto;
+  --journal-tools: 76px;
+  --journal-head: calc(var(--topbar) + var(--journal-tools));
+  font-variant-numeric: tabular-nums;
 }
 .diary-controls {
-  display: grid;
-  grid-template-columns: minmax(144px, 1fr) minmax(130px, 1fr) auto;
-  align-items: center;
-  gap: 10px;
   position: sticky;
+  z-index: 9;
   top: var(--topbar);
+  min-height: var(--journal-tools);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   background: var(--paper);
-  z-index: 4;
-  padding: 10px 0 15px;
 }
-.diary-controls .segments {
-  width: 100%;
+.diary-controls h1 {
+  margin-right: clamp(3px, 1vw, 20px);
 }
-.diary-controls .segments button {
-  flex: 1;
-  min-height: 36px;
+.diary-filters {
+  display: grid;
+  grid-template-columns: 160px minmax(118px, 140px);
+  justify-content: end;
+  gap: 8px;
 }
-.journal-page h2 {
-  font-size: 18px;
-  margin: 22px 0 9px;
+.diary-controls .actions {
+  flex-wrap: nowrap;
 }
-.journal-page .tray {
-  margin-top: 12px;
+.diary-controls .btn {
+  min-height: 40px;
+  border-radius: 12px;
 }
-.journal-day {
-  position: relative;
-  margin-left: 6px;
-  padding: 0 0 12px 24px;
+.diary-body :is(button, a) {
+  scroll-margin-block-start: calc(var(--journal-tools) + 46px);
 }
-.journal-day::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  width: 1px;
-  top: 23px;
-  bottom: -23px;
-  background: var(--border);
+.diary-layout {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) clamp(268px, 26vw, 380px);
+  column-gap: clamp(32px, 5vw, 94px);
 }
-.journal-day:last-child::before {
-  bottom: 12px;
+.diary-aside,
+.diary-calendar {
+  grid-area: 1/2;
+  position: sticky;
+  top: var(--journal-head);
 }
-.journal-day::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 18px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 5px var(--paper);
+.diary-days,
+.diary-notes {
+  grid-area: 1/1;
 }
+.diary-caption,
 .journal-day header,
+.journal-day h2,
 .journal-day header button,
-.diary-summary a,
-.journal-note > span:first-child {
+.diary-summary a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
+.diary-caption,
 .journal-day header {
-  min-height: 44px;
+  justify-content: space-between;
+  min-height: 46px;
+}
+.diary-caption span,
+.diary-dates span,
+.diary-calendar p,
+.journal-day h2 span,
+.journal-day header button,
+.journal-note time,
+.journal-note small,
+.diary-summary dt,
+.diary-summary small {
+  font-size: 13px;
+  font-weight: 460;
+  color: var(--muted);
+}
+.diary-caption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.diary-dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  row-gap: 3px;
+}
+.diary-dates > * {
+  width: 100%;
+  max-width: 44px;
+  height: clamp(36px, 3vw, 44px);
+  display: grid;
+  place-items: center;
+}
+.diary-dates span {
+  height: 32px;
+}
+.diary-dates button {
+  position: relative;
+  font-weight: 530;
+  border-radius: 14px;
+  transition: background-color var(--fast);
+}
+.diary-dates button:disabled {
+  color: color-mix(in srgb, var(--muted) 72%, var(--paper));
+  font-weight: 450;
+}
+.diary-dates button[aria-current="location"] {
+  color: var(--brand);
+  background: var(--brand-wash);
+}
+.diary-caption span::before,
+.diary-dates button[data-noted]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.diary-dates button[data-noted]::after {
+  position: absolute;
+  bottom: 3px;
+}
+.diary-calendar p {
+  margin-top: 14px;
+  text-align: center;
+}
+.journal-day {
+  position: relative;
+  padding-left: 25px;
+  scroll-margin-block-start: calc(var(--journal-tools) - 10px);
+}
+.journal-day:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  width: 1px;
+  left: 5px;
+  top: 23px;
+  bottom: -23px;
+  background: var(--line);
+}
+.journal-day header {
+  position: sticky;
+  z-index: 2;
+  top: var(--journal-head);
+  background: var(--paper);
+}
+.journal-day header::before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  width: 7px;
+  height: 7px;
+  background: var(--border);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--paper);
+}
+.journal-day[data-noted] header::before {
+  background: var(--brand);
+}
+.journal-day:focus {
+  outline: none;
+}
+.journal-day:focus h2,
+.journal-day:focus h2 span {
+  color: var(--brand);
+}
+.journal-day:focus-visible header {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .journal-day h2 {
-  margin: 0;
-  font-size: 18px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
 }
 .journal-day header button,
 .diary-summary a {
-  color: var(--muted);
-  font-size: 14px;
   min-height: 44px;
+  font-size: 14px;
+}
+.journal-day header button {
+  gap: 5px;
+}
+.journal-day[data-noted] {
+  padding-bottom: 18px;
 }
 .journal-note {
   display: grid;
-  gap: 5px;
+  grid-template-areas: "time title actor more" "time text text more";
+  grid-template-columns: 50px minmax(0, 1fr) auto 15px;
+  align-items: baseline;
   width: 100%;
+  gap: 5px 10px;
+  font-size: 15px;
   line-height: 1.6;
   text-align: left;
-  padding: 14px 0;
+  padding-block: 16px;
   overflow-wrap: anywhere;
-  transition: color var(--fast);
 }
 .journal-note + .journal-note {
   border-top: 1px solid var(--line);
 }
 .journal-note b {
-  font-weight: 560;
-  font-size: 15px;
+  grid-area: title;
+  font-weight: 570;
+  transition: color var(--fast);
 }
-.journal-note time,
-.journal-note small {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.journal-note > span {
+  grid-area: text;
+  white-space: pre-wrap;
 }
 .journal-note time {
-  flex: none;
+  grid-area: time;
+  white-space: nowrap;
 }
-.journal-note > span:nth-child(2) {
-  white-space: pre-wrap;
-  font-size: 15px;
+.journal-note small {
+  grid-area: actor;
+  max-width: 16ch;
 }
-.journal-note:hover b,
-.journal-day header button:hover,
-.diary-summary a:hover {
-  color: var(--brand);
+.journal-note svg {
+  grid-area: more;
+  align-self: center;
+  justify-self: end;
+  color: var(--muted);
+}
+.diary-notes .journal-note {
+  grid-template-columns: 92px minmax(0, 1fr) auto 15px;
+}
+.diary-notes h2 {
+  margin: 12px 0 8px;
+}
+.diary-notes h2:not(:first-child) {
+  margin-top: 28px;
 }
 .diary-summary {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  padding-block: 12px;
 }
 .diary-summary dl {
   display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.diary-summary dt,
-.diary-summary small {
-  font-size: 13px;
-  color: var(--muted);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 .diary-summary dd {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(21px, 1.7vw, 28px);
+  line-height: 1.5;
+  font-weight: 560;
   overflow-wrap: anywhere;
 }
 .diary-summary a {
-  justify-content: flex-end;
+  margin-top: 14px;
+  gap: 5px;
+  width: fit-content;
+  font-weight: 520;
 }
-@media (max-width: 610px) {
-  .diary-controls {
-    grid-template-columns: 1.2fr 1fr;
+@media (hover: hover) {
+  .journal-note:hover b,
+  .journal-note:hover svg,
+  .journal-day header button:hover {
+    color: var(--brand);
   }
-  .diary-controls .segments {
-    grid-column: 1/-1;
+  .diary-dates button:enabled:hover {
+    background: var(--hover);
+  }
+}
+@media (min-width: 961px) and (max-height: 494px) {
+  .diary-calendar {
+    position: static;
+  }
+}
+@media (max-width: 960px) {
+  .journal-page {
+    --journal-tools: 70px;
+  }
+  .diary-layout {
+    display: block;
+  }
+  .diary-aside {
+    position: static;
+  }
+  .diary-calendar {
+    display: none;
   }
   .diary-summary dl {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .diary-summary a {
+    margin-top: 4px;
+  }
+  .diary-controls {
+    gap: 8px;
+  }
+  .diary-controls h1 {
+    margin: 0;
+  }
+  .diary-filters {
+    grid-template-columns: 150px minmax(100px, 130px);
+  }
+  .diary-filters button {
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 651px) and (max-width: 735px) {
+  .diary-controls {
+    gap: 5px;
+  }
+  .diary-filters {
+    gap: 5px;
+    grid-template-columns: 142px minmax(90px, 122px);
+  }
+  .diary-filters button {
+    gap: 4px;
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+  .diary-controls .actions {
+    gap: 5px;
+  }
+  .diary-controls .segments[data-indicator] button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 650px) {
+  .journal-page {
+    --journal-tools: 116px;
+  }
+  .journal-page:has(.page-create) {
+    padding-bottom: 76px;
+  }
+  .journal-page:has(.page-create) .diary-body button {
+    scroll-margin-block-end: 76px;
+  }
+  .diary-controls {
+    grid-template-columns: auto 1fr auto;
+    align-content: center;
+  }
+  .diary-controls .segments {
+    justify-self: center;
+  }
+  .diary-controls .icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .diary-filters {
+    grid-area: 2/1/3/-1;
+    grid-template-columns: minmax(150px, 1.1fr) minmax(0, 1fr);
+  }
+  .diary-filters button {
+    min-height: 44px;
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 8px;
   }
   .journal-day {
-    padding-left: 20px;
+    padding-left: 19px;
+  }
+  .journal-day header::before {
+    left: -17px;
+  }
+  .journal-note,
+  .diary-notes .journal-note {
+    grid-template-areas: "title time" "text text" "actor more";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 13px;
+  }
+  .journal-note small {
+    max-width: none;
+  }
+  .diary-summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-height: 480px) {
+  .journal-day header {
+    position: relative;
+    top: auto;
   }
 }

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Field } from "@ui";
+import { Selector, DatePicker, Field } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { Empty, Loading, Problem } from "@/components/States";
@@ -44,19 +44,20 @@ export default function FeedingMonth({ ponds, stage }: { ponds: Pond[]; stage: S
     <>
       <div className="feed-month-fields">
         <Field label="池位">
-          <select value={pond.code} onChange={(e) => select(site, e.target.value)}>
+          <Selector value={pond.code} onValueChange={(nextChoice) => select(site, nextChoice)}>
             {choices.map((p) => (
               <option key={p.code}>{p.code}</option>
             ))}
-          </select>
+          </Selector>
         </Field>
         <Field label="作業月份">
-          <input
-            type="month"
+          <DatePicker
+            clearable={false}
+            kind="month"
             min={first}
             max={current}
             value={month}
-            onChange={(e) => setMonth(e.target.value)}
+            onValueChange={(nextChoice) => setMonth(nextChoice)}
           />
         </Field>
       </div>

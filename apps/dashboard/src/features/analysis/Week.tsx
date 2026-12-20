@@ -2,8 +2,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { fmt } from "@/lib/farm";
 import { dayCount, shortDate } from "@/lib/time";
-import type { PondAnalysis } from "@/api/types";
-import type { FeedDay } from "@/api/types";
+import type { PondAnalysis, FeedDay } from "@/api/types";
 
 export function offsetDate(date: string, days: number) {
   return new Date(Date.parse(date) + 86_400_000 * days).toISOString().slice(0, 10);
@@ -33,31 +32,34 @@ export function Week({
   return (
     <>
       <div className="week-title">
-        <div>
+        <div className="week-range">
           <h2>例行巡池</h2>
           <span>
             {shortDate(days[0])} – {shortDate(date)}
           </span>
         </div>
+        <div className="week-legend">
+          <span>
+            每日投料<span className="week-amount">（g）</span>
+          </span>
+          {(["filled", "paused", "partial", "unknown"] as const).map((grade, i) => (
+            <span className="week-cell" key={grade} data-grade={grade}>
+              <i />
+              {["實投", "停餌", "待核", "未記"][i]}
+            </span>
+          ))}
+        </div>
         <button type="button" aria-pressed={due} onClick={() => filter(!due)}>
           待巡 {list.length}
         </button>
-      </div>
-      <div className="week-legend">
-        <span>每日投料</span>
-        {(["filled", "paused", "partial", "unknown"] as const).map((grade, i) => (
-          <span className="week-cell" key={grade} data-grade={grade}>
-            <i />
-            {["實投", "停餌", "待核", "未記"][i]}
-          </span>
-        ))}
       </div>
       <div className="week-grid week-head">
         <span>池號</span>
         <span>最近例行</span>
         {days.map((d) => (
           <time dateTime={d} key={d}>
-            {Number(d.slice(-2))}
+            <span className="week-month">{d.slice(5, 7)}/</span>
+            {d.slice(-2)}
           </time>
         ))}
         <span />
@@ -69,7 +71,8 @@ export function Week({
             {p.routineAt ? shortDate(p.routineAt) : "未登記"}
           </span>
           {days.map((d) => {
-            const { grade, label } = cell(p.feeding.find((f) => f.date === d));
+            const reading = p.feeding.find((f) => f.date === d);
+            const { grade, label } = cell(reading);
             return (
               <span
                 key={d}
@@ -78,6 +81,11 @@ export function Week({
                 title={shortDate(d) + " " + label}
               >
                 <i />
+                {grade === "filled" && (
+                  <span className="week-amount" aria-hidden>
+                    {fmt(reading?.offeredG)}
+                  </span>
+                )}
                 <span className="sr-only">{shortDate(d) + " " + label}</span>
               </span>
             );

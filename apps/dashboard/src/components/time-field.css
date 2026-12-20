@@ -44,7 +44,7 @@
   font-variant-numeric: tabular-nums;
 }
 .time-calendar,
-.time-calendar label,
+.time-calendar .date-trigger,
 .time-actions {
   display: flex;
   align-items: center;
@@ -55,13 +55,17 @@
   flex-wrap: wrap;
   min-height: 44px;
 }
-.time-calendar label {
-  position: relative;
+.time-calendar .date-trigger {
+  width: auto;
+  padding: 0;
+  flex-direction: row-reverse;
+  font-size: inherit;
+  background: none;
   color: var(--brand);
   cursor: pointer;
   min-height: 44px;
 }
-.time-calendar label span,
+.time-calendar .date-trigger span,
 .time-calendar > span:first-child {
   font-size: 15px;
   font-weight: 570;
@@ -69,28 +73,6 @@
 .time-calendar > span:last-child {
   color: var(--muted);
   font-size: 13px;
-}
-.time-calendar input[type="date"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.time-calendar input[type="date"]::-webkit-calendar-picker-indicator {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.time-calendar input[type="date"]:focus-visible {
-  opacity: 1;
-  background: var(--sheet-input);
-}
-.time-calendar:has(:focus-visible) label > :not(input) {
-  visibility: hidden;
 }
 .time-error {
   color: var(--brand);
@@ -122,10 +104,10 @@
   .time-calendar {
     gap: 3px;
   }
-  .time-calendar label {
+  .time-calendar .date-trigger {
     gap: 5px;
   }
-  .time-calendar label span {
+  .time-calendar .date-trigger span {
     font-size: 14px;
   }
 }
@@ -162,4 +144,38 @@
   .time-trigger {
     outline: 1px solid ButtonText;
   }
+}
+
+.field.time-inline > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.time-inline .time-trigger {
+  width: max-content;
+  max-width: 100%;
+  min-height: 42px;
+  flex-direction: row-reverse;
+  font-size: 15px;
+  gap: 9px;
+  padding: 6px 12px;
+  border-radius: 13px;
+  color: var(--ink);
+  font-weight: 510;
+}
+.time-inline .time-trigger > span {
+  gap: 2px 8px;
+}
+.time-inline .time-trigger > span > span:last-child {
+  font-weight: 610;
+}
+.time-inline .time-trigger[data-value=""] {
+  color: var(--accent);
+  background-color: var(--accent-wash);
+}
+.time-inline .time-trigger[data-value=""] svg {
+  color: inherit;
 }

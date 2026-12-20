@@ -1,7 +1,7 @@
-import { memo, useCallback, useId, useState, type KeyboardEvent } from "react";
-import { adjacentPond, planViewBox, pondLayout, type PlanSite, type PondSlot } from "./geometry";
+import { memo, useCallback, useId, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { adjacentPond, pondLayout, type PlanSite, type PondSlot } from "./geometry";
 import { Scene } from "./Scene";
-import { basis, project, frame, floorTransform } from "./projection";
+import { type Projection, plan as drawing } from "./projection";
 import { heightOf, survey, reservoirs } from "./survey";
 import "./plan.css";
 
@@ -12,7 +12,7 @@ export interface PondMarker {
 }
 export interface SitePlanProps {
   site: PlanSite;
-  relief?: boolean;
+  pose?: Projection;
   ponds: readonly PondMarker[];
   selected: string;
   matchingCodes?: ReadonlySet<string>;
@@ -26,10 +26,10 @@ const statusName = {
   unknown: "未同步",
 };
 
-const Floor = memo(function Floor({ site, tilt }: { site: PlanSite; tilt: boolean }) {
+const Floor = memo(function Floor({ site, pose }: { site: PlanSite; pose: Projection }) {
   const plan = survey[site];
   return (
-    <g className="plan-structure" transform={tilt ? floorTransform : undefined} aria-hidden="true">
+    <g className="plan-structure" transform={pose.floorTransform} aria-hidden="true">
       {[...plan.wings, ...plan.lanes].map(([x, y, w, h]) => (
         <rect key={x + "-" + y} x={x} y={y} width={w} height={h} />
       ))}
@@ -58,14 +58,14 @@ const Floor = memo(function Floor({ site, tilt }: { site: PlanSite; tilt: boolea
   );
 });
 
-const Names = memo(function Names({ site, tilt }: { site: PlanSite; tilt: boolean }) {
+const Names = memo(function Names({ site, pose }: { site: PlanSite; pose: Projection }) {
   const { zones, names } = survey[site];
   const labels =
     site === "annan" ? [...zones, ...names, ["過濾槽", 542, 711] as const] : [...zones, ...names];
   return (
     <g className="plan-label" aria-hidden="true">
       {labels.map(([label, x, y], i) => {
-        const pos = tilt ? project(x, y, 5) : { x, y };
+        const pos = pose.project(x, y, 5);
         const vertical = label === "檢疫室" || label === "RW 設備";
         return (
           <text
@@ -102,9 +102,14 @@ export function SitePlan({
   selected,
   onSelect,
   matchingCodes,
-  relief = false,
+  pose = drawing,
 }: SitePlanProps) {
   const reflection = useId();
+  const relief = pose.tilt > 0;
+  const moving = relief && pose.tilt < 1;
+  // Lay down the linework while the model is still opaque. Fading both
+  // layers at the same rate would reveal the canvas colour between them.
+  const linework = 1 - Math.min(1, pose.tilt / 0.46);
   const [focused, setFocused] = useState("");
   const [rendered, setRendered] = useState(false);
   const slots = pondLayout[site];
@@ -132,16 +137,27 @@ export function SitePlan({
   return (
     <div
       className="site-figure"
-      data-tilt={relief || undefined}
+      data-tilt={pose.tilt >= 0.26 || undefined}
+      data-orbit={moving || undefined}
+      style={
+        moving
+          ? ({
+              "--model-ink": Math.min(1, pose.tilt / 0.12),
+              "--tank-ink": linework,
+              "--floor-ink": linework * linework,
+              "--labels": Math.min(1, Math.abs(pose.tilt - 0.26) / 0.22),
+            } as CSSProperties)
+          : undefined
+      }
       data-rendered={(relief && rendered) || undefined}
     >
-      {relief && <Scene site={site} ponds={ponds} ready={setRendered} />}
+      {relief && <Scene pose={pose} site={site} ponds={ponds} ready={setRendered} />}
       <svg
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An SVG is a group of interactive shapes.
         role="group"
         className="site-plan"
         data-site={site}
-        viewBox={relief ? `0 0 ${frame.width} ${frame.height}` : planViewBox}
+        viewBox={pose.viewBox}
         aria-label={`${site === "annan" ? "安南試驗場" : "花蓮場"}池位圖，方向鍵移動，Enter 或空白鍵選取`}
       >
         {relief && (
@@ -153,14 +169,14 @@ export function SitePlan({
             </linearGradient>
           </defs>
         )}
-        <Floor site={site} tilt={relief} />
-        <Names site={site} tilt={relief} />
+        <Floor site={site} pose={pose} />
+        <Names site={site} pose={pose} />
         {slots.map((slot) => {
           const { x, y, width, height, code, zone } = slot;
           const marker = markers.get(code);
           const status = marker?.status ?? "unknown";
           const active = code === selected;
-          const location = relief ? project(x, y, heightOf(slot)) : { x, y };
+          const location = pose.project(x, y, heightOf(slot));
           const label = `${code}，${zone}，${statusName[status]}${marker?.attention ? "，待處理" : ""}`;
           const major = height > 110;
           return (
@@ -187,8 +203,7 @@ export function SitePlan({
               onKeyDown={(event) => move(event, slot)}
               transform={`translate(${location.x} ${location.y})`}
             >
-              <title>{label}</title>
-              <g transform={relief ? basis : undefined}>
+              <g transform={pose.basis}>
                 <rect
                   {...shape(slot, 3)}
                   className="plan-hit"
@@ -218,7 +233,7 @@ export function SitePlan({
               >
                 {code}
               </text>
-              {relief && active && (
+              {pose.tilt >= 0.26 && active && (
                 <g className="plan-selected" aria-hidden="true">
                   <circle r={16} />
                   <circle r={5} />

@@ -1,0 +1,162 @@
+.plan-wrap {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.field-canvas .plan-wrap {
+  flex: 1;
+}
+.plan-scroll {
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  overflow-anchor: none;
+  position: relative;
+  container-type: size;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.field-canvas .plan-scroll {
+  flex: 1;
+}
+.plan-scroll[data-zoomed] {
+  cursor: grab;
+}
+.plan-scroll[data-zoomed]:active {
+  cursor: grabbing;
+}
+/* Zoom anchors read the new dimensions synchronously, also with reduced motion. */
+.plan-stage,
+.plan-size {
+  transition-property: none;
+}
+.plan-stage {
+  --fit: min(98cqw, calc(95cqh * var(--plan-ratio)));
+  width: max(100%, calc(var(--fit) * var(--plan-zoom)));
+  height: max(100%, calc(var(--fit) * var(--plan-zoom) / var(--plan-ratio)));
+  display: grid;
+  place-items: center;
+}
+.plan-size {
+  width: calc(var(--fit) * var(--plan-zoom));
+  position: relative;
+  aspect-ratio: var(--plan-ratio);
+}
+.map-beacon:not([hidden]) {
+  position: absolute;
+  transform: translate(calc(-50% - var(--delta, 0px)), calc(-100% + var(--rise, 0px)));
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  transition:
+    left 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease-out;
+}
+.map-beacon > span {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  animation: label-in 0.2s ease-out both;
+}
+.map-beacon b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.map-beacon small {
+  font-weight: 430;
+  font-size: 12px;
+}
+.map-beacon::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% + var(--delta));
+  height: var(--leader);
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 74%, transparent);
+}
+.map-beacon.below {
+  transform: translate(calc(-50% - var(--delta, 0px)), var(--rise, 0px));
+}
+.map-beacon.below::after {
+  top: auto;
+  bottom: 100%;
+}
+@keyframes label-in {
+  from {
+    opacity: 0.35;
+    translate: 0 3px;
+  }
+}
+.plan-controls,
+.map-tools,
+.zone-locator {
+  display: flex;
+  align-items: center;
+}
+.plan-controls {
+  gap: 10px;
+  justify-content: space-between;
+  padding-inline: var(--edge);
+  order: 2;
+}
+.plan-controls .segments {
+  border-radius: 16px;
+  padding: 4px;
+}
+.plan-controls .segments button {
+  min-height: 30px;
+  border-radius: 12px;
+  font-size: 12px;
+  padding-inline: 11px;
+}
+.zone-locator.choice-trigger {
+  width: auto;
+  min-height: 0;
+  border: none;
+  background: transparent;
+  position: relative;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 12px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 16px;
+}
+.map-tools {
+  margin: 0;
+  min-width: 0;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 16px;
+}
+.map-tools .zone-locator {
+  height: 32px;
+}
+.map-tools .zone-locator:hover {
+  background: var(--hover);
+  border-radius: 12px;
+}
+.map-tools .zone-locator span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-tools .zone-locator svg {
+  flex: none;
+}
+.map-tools .icon-btn.sm {
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 11px;
+}
+.map-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.map-tools .btn:not(:disabled) {
+  color: var(--ink);
+}

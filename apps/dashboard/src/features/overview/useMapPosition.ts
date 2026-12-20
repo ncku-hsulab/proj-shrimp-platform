@@ -1,20 +1,33 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
+import { origin, type Projection } from "@/features/map/projection";
 import { useWorkspaceRef } from "@/app/state";
 
 type MapElement = RefObject<HTMLDivElement | null>;
-type Position = { u: number; v: number; zoom: number };
+type Position = { x: number; y: number; zoom: number };
 
-// A pixel offset belongs to a particular viewport. Store the location on
-// the diagram instead, so rotation, split view and hiding the inspector
-// keep the same location even if the map is temporarily narrower than it.
+// Keep the world point under the centre, not the scroll percentage. A
+// rotated plan can place the same tank at quite different pixel offsets.
 export function useMapPosition(
   frame: MapElement,
   surface: MapElement,
   scope: string,
   zoom: number,
+  pose: Projection,
 ) {
-  const position = useWorkspaceRef<Position | null>("planPosition-" + scope, null);
+  const positionRef = useWorkspaceRef<Position | null>("planPosition-" + scope, null);
+  const camera = useRef(pose);
+  const reproject = useRef<(() => void) | null>(null);
+  // One observer per zoom level. Only the projection changes during an orbit.
   useLayoutEffect(() => {
+    camera.current = pose;
+    reproject.current?.();
+  }, [pose]);
+
+  useLayoutEffect(() => {
+    if (zoom === 1) {
+      positionRef.current = null;
+      return;
+    }
     const view = frame.current;
     const sheet = surface.current;
     if (!view || !sheet) return;
@@ -31,20 +44,26 @@ export function useMapPosition(
       left = view.scrollLeft;
       top = view.scrollTop;
       if (!sheet.offsetWidth || !sheet.offsetHeight) return;
-      position.current = {
-        u: (left + width / 2 - sheet.offsetLeft) / sheet.offsetWidth,
-        v: (top + height / 2 - sheet.offsetTop) / sheet.offsetHeight,
+      positionRef.current = {
+        ...camera.current.world(
+          (left + width / 2 - sheet.offsetLeft) / sheet.offsetWidth,
+          (top + height / 2 - sheet.offsetTop) / sheet.offsetHeight,
+        ),
         zoom,
       };
     }
     function restore() {
-      const anchor = position.current;
+      const anchor = positionRef.current;
       if (!view || !sheet || !anchor || anchor.zoom !== zoom) return remember();
       width = view.clientWidth;
       height = view.clientHeight;
+      const pose = camera.current;
+      const location = pose.project(anchor.x, anchor.y, origin.z);
+      const u = (location.x - pose.left) / pose.width;
+      const v = (location.y - pose.top) / pose.height;
       view.scrollTo({
-        left: sheet.offsetLeft + sheet.offsetWidth * anchor.u - width / 2,
-        top: sheet.offsetTop + sheet.offsetHeight * anchor.v - height / 2,
+        left: sheet.offsetLeft + sheet.offsetWidth * u - width / 2,
+        top: sheet.offsetTop + sheet.offsetHeight * v - height / 2,
         behavior: "instant",
       });
       // A clamped position on the wide screen must not replace the original
@@ -53,6 +72,7 @@ export function useMapPosition(
       top = view.scrollTop;
     }
 
+    reproject.current = restore;
     restore();
     const observer = new ResizeObserver(() => {
       if (width !== view.clientWidth || height !== view.clientHeight) restore();
@@ -60,8 +80,9 @@ export function useMapPosition(
     observer.observe(view);
     view.addEventListener("scroll", remember, { passive: true });
     return () => {
+      reproject.current = null;
       observer.disconnect();
       view.removeEventListener("scroll", remember);
     };
-  }, [frame, surface, zoom, position]);
+  }, [frame, surface, zoom, positionRef]);
 }

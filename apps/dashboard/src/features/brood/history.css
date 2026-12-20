@@ -1,0 +1,204 @@
+.brood-views .segments[data-indicator="capsule"] > button {
+  gap: 4px;
+}
+.brood-timeline,
+.brood-growth ol {
+  list-style: none;
+  padding: 0;
+}
+.brood-history {
+  min-width: 0;
+  margin-top: 8px;
+}
+.brood-history .brood-link {
+  min-height: 36px;
+}
+.brood-quiet {
+  padding-block: 17px;
+}
+.brood-timeline li {
+  display: grid;
+  grid-template-columns: 134px 25px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 13px;
+  position: relative;
+  padding-block: 10px;
+}
+.brood-timeline li:not(:last-child):before {
+  content: "";
+  position: absolute;
+  inset: 34px auto -11px 158px;
+  width: 1px;
+  background: var(--line);
+}
+.brood-timeline time,
+.brood-growth time,
+.brood-parent time {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 25px;
+}
+.brood-event {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  position: relative;
+  border-radius: 8px;
+  background: var(--tint);
+}
+.brood-timeline li:first-child .brood-event {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.brood-timeline h4 {
+  font-weight: 590;
+  line-height: 25px;
+}
+.brood-timeline p {
+  white-space: pre-wrap;
+}
+.brood-timeline details summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.brood-growth {
+  padding-top: 20px;
+}
+.brood-growth li {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.brood-growth li strong {
+  text-align: right;
+  font-weight: 600;
+}
+.brood-parent {
+  display: grid;
+  grid-template-columns: 130px 1fr 1fr 16px;
+  align-items: center;
+  width: 100%;
+  padding-block: 15px;
+  text-align: left;
+  font-size: 14px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  outline-offset: -2px;
+}
+.brood-parent > span:nth-child(3) {
+  text-align: right;
+}
+.brood-parent small,
+.brood-offspring dt,
+.brood-children > span:first-child {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.brood-parent svg {
+  color: var(--muted);
+  transition: transform var(--fast);
+}
+.brood-parent[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.brood-parent[aria-expanded="true"] > span:nth-child(3) {
+  color: var(--accent);
+}
+.brood-offspring {
+  font-size: 13px;
+  padding-block: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.brood-offspring dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 21px;
+}
+.brood-offspring dd {
+  margin-top: 2px;
+}
+.brood-children {
+  margin-top: 12px;
+}
+.brood-children span + span {
+  font-weight: 580;
+}
+@media (hover: hover) {
+  .brood-parent:hover {
+    background: var(--hover);
+  }
+}
+@container brood (max-width:590px) {
+  .brood-timeline li {
+    grid-template-columns: 25px minmax(0, 1fr);
+    gap: 0 10px;
+    padding-block: 10px;
+  }
+  .brood-timeline li:not(:last-child):before {
+    left: 12px;
+  }
+  .brood-timeline time {
+    grid-column: 2;
+    line-height: 1.35;
+  }
+  .brood-event {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .brood-timeline li > div {
+    grid-column: 2;
+  }
+  .brood-parent {
+    grid-template-columns: 84px minmax(0, 1fr) 16px;
+    gap: 3px 8px;
+    font-size: 13px;
+  }
+  .brood-parent > span:nth-child(3) {
+    grid-column: 2;
+    text-align: left;
+  }
+  .brood-parent svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .brood-parent > span:first-child {
+    grid-row: 1/3;
+  }
+  .brood-offspring dl {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .brood-offspring dl > div {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+  }
+  .brood-offspring dd {
+    margin: 0;
+  }
+  .brood-growth li {
+    grid-template-columns: 126px minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 960px) {
+  .brood-history {
+    margin-top: 6px;
+  }
+}
+@container brood (max-width:390px) {
+  .brood-views .segments {
+    width: 100%;
+  }
+  .brood-views .segments[data-indicator="capsule"] > button {
+    flex: auto;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}

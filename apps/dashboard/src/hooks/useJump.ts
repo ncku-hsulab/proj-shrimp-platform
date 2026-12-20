@@ -36,7 +36,6 @@ export function useJump() {
     records: (filter: EventFilter) => {
       const scope = filter.site ?? here;
       if (scope !== here) select(scope, filter.pond);
-      write("logScroll/" + scope, 0);
       write("log/" + scope, { ...filter, site: scope });
       void navigate({ to: area === "browse" ? "/activity" : "/records" });
     },

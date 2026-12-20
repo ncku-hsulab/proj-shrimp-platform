@@ -1,13 +1,11 @@
 main.page:has(.workflow) {
-  max-width: none;
-  margin-inline: var(--tool-space) 0;
-  padding: 0 clamp(28px, 4vw, 80px);
+  padding-block: 0;
 }
 .workflow {
   --space: clamp(14px, 2.75dvh, 38px);
   --row: clamp(42px, 6.35dvh, 62px);
   min-height: calc(100dvh - var(--topbar) - var(--tabs));
-  max-width: 1140px;
+  width: 100%;
   margin: auto;
   padding-block: var(--space);
   display: flex;

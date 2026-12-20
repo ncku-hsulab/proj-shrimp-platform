@@ -1,10 +1,10 @@
 import { paperKey, type PaperContext } from "../context";
 import { inStage, feedDayKey } from "@/lib/workflow";
 import { MaterialField } from "@/features/materials/MaterialField";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardCheck, Droplets, FilePlus2, Scale, Wheat } from "lucide-react";
-import { Button, Field } from "@ui";
+import { DatePicker, Button, Field, JellyRadio } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceRef, useWorkspaceState } from "@/app/state";
 import { ApiError } from "@/api/client";
@@ -43,6 +43,7 @@ export function Issue({ onIssued, scope }: Props) {
 
 function SiteIssue({ onIssued, scope }: Props) {
   const { board, site, queries, api } = useApp();
+  const group = useId();
   const now = board.now.slice(0, 10);
   const [day] = useWorkspaceState(feedDayKey(site, now), now);
   const fromDailyFeed = scope?.kind === "feed" && site === "hualien";
@@ -154,7 +155,7 @@ function SiteIssue({ onIssued, scope }: Props) {
             types.map(({ kind: id, name, detail, icon: Icon }) => {
               if (site === "hualien" && (id === "weigh" || id === "checklist")) return null;
               return (
-                <label className="issue-type" key={id}>
+                <label className="issue-type" key={id} htmlFor={group + "-" + id}>
                   <Icon size={19} aria-hidden />
                   <span>
                     <strong>{name}</strong>
@@ -162,8 +163,8 @@ function SiteIssue({ onIssued, scope }: Props) {
                       {id === "feed" && site === "hualien" ? "每日實投總量與停餌註記" : detail}
                     </small>
                   </span>
-                  <input
-                    type="radio"
+                  <JellyRadio
+                    id={group + "-" + id}
                     name="paper-kind"
                     checked={kind === id}
                     value={id}
@@ -174,12 +175,11 @@ function SiteIssue({ onIssued, scope }: Props) {
             })}
           <div className="issue-fields">
             <Field label="作業日期">
-              <input
-                type="date"
+              <DatePicker
                 required
                 min="1900-01-01"
                 value={date}
-                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                onValueChange={(nextChoice) => setDraft({ ...draft, date: nextChoice })}
               />
             </Field>
             {kind === "feed" && (

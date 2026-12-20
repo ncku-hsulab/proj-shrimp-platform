@@ -1,0 +1,44 @@
+.disclosure {
+  min-width: 0;
+}
+.disclosure > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: start;
+}
+.disclosure > button span:first-of-type {
+  font-weight: 540;
+}
+.disclosure > button span:last-of-type {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  text-align: end;
+}
+.disclosure > button svg {
+  flex: none;
+}
+.disclosure > button svg:last-child {
+  transition: rotate var(--fast);
+}
+.disclosure > button[aria-expanded="true"] {
+  color: var(--ink);
+}
+.disclosure > button[aria-expanded="true"] svg:last-child {
+  rotate: -180deg;
+}
+.disclosure-inner {
+  padding: 4px 3px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disclosure > button svg:last-child {
+    transition: none;
+  }
+}

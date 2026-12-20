@@ -1,10 +1,6 @@
-.report-heading.page-head {
-  margin-bottom: 9px;
-  font-variant-numeric: tabular-nums;
-}
 .report-scope {
   position: sticky;
-  top: var(--topbar);
+  top: calc(var(--topbar) + var(--report-header-height, 0px));
   z-index: 9;
   min-width: 0;
   color: var(--ink);
@@ -16,6 +12,7 @@
   display: none;
 }
 .report-scope .toolbar {
+  position: relative;
   padding: 10px 4px 15px;
   flex-wrap: nowrap;
 }
@@ -33,10 +30,10 @@
 .report-scope .segments button {
   min-height: 34px;
 }
-.report-scope .toolbar :is(input, select, .btn) {
+.report-scope .toolbar :is(.date-trigger, input, .choice-trigger, .btn) {
   min-height: 40px;
 }
-.report-scope .field:has(input[type="month"]) {
+.report-scope .field:has(.date-trigger[data-kind="month"]) {
   min-width: 170px;
 }
 .report-scope .btn:focus-visible,
@@ -47,22 +44,19 @@
   gap: 0;
   grid-template-columns: minmax(0, 1fr);
 }
-.report-scope + .stack :is(button, summary, input, select) {
+.report-scope + .stack :is(button, summary, .date-trigger, input, .choice-trigger) {
   scroll-margin-block-start: 94px;
 }
 @media screen and (max-width: 960px) {
-  .report-heading.page-head {
-    margin-bottom: 6px;
-  }
-  .report-heading.page-head p {
-    display: none;
-  }
   .report-scope .toolbar {
     padding: 6px 4px 13px;
     flex-wrap: wrap;
   }
   .scope-fields {
-    max-height: max(125px, calc(100dvh - var(--topbar) - var(--tabs) - 96px));
+    max-height: max(
+      125px,
+      calc(100dvh - var(--topbar) - var(--tabs) - var(--report-header-height, 0px) - 82px)
+    );
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding: 5px;
@@ -119,7 +113,7 @@
     font-size: 12px;
     font-weight: 460;
   }
-  .report-scope + .stack :is(button, summary, input, select) {
+  .report-scope + .stack :is(button, summary, .date-trigger, input, .choice-trigger) {
     scroll-margin-block-start: 67px;
   }
 }
@@ -134,10 +128,10 @@
   .report-scope .segments button {
     flex: 1;
   }
-  .report-scope .field:has(input[type="month"]) {
+  .report-scope .field:has(.date-trigger[data-kind="month"]) {
     min-width: 0;
   }
-  .report-scope .toolbar :is(input, select) {
+  .report-scope .toolbar :is(.date-trigger, input, .choice-trigger) {
     padding-inline: 7px;
     min-height: 42px;
   }

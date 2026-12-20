@@ -1,0 +1,88 @@
+.paper-review {
+  --paper-sticky: calc(var(--topbar) + 44px);
+  --original-offset: 0px;
+  --reading-height: 39px;
+  display: grid;
+  align-items: start;
+  gap: clamp(16px, 2.6vw, 40px);
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+  border-block-start: 1px solid var(--line);
+}
+.paper-review[data-scanned] {
+  grid-template-columns: minmax(245px, 0.46fr) minmax(0, 1fr);
+}
+.paper-review:not([data-scanned]) {
+  max-width: 1030px;
+  margin-inline: auto;
+}
+.scan-original {
+  position: sticky;
+  top: var(--paper-sticky);
+  z-index: 3;
+  min-width: 0;
+  align-self: start;
+  background: var(--canvas);
+  padding: 18px;
+}
+.scan-preview {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.scan-preview svg {
+  display: block;
+  max-width: 100%;
+  height: min(52dvh, 610px);
+  background: var(--surface);
+  box-shadow: 0 2px 15px #0002;
+  aspect-ratio: 210/297;
+}
+/* Apply to the outer image. WebKit ignores CSS colour filters on an
+   <image> inside SVG even when the computed filter is present. */
+.scan-preview svg,
+.matched-row {
+  filter: var(--page-preview, none);
+}
+.scan-preview .scan-focus {
+  stroke: var(--ncku);
+  fill: var(--ncku);
+  fill-opacity: 0.1;
+}
+.original-hit {
+  cursor: pointer;
+}
+.original-hit:hover {
+  fill: var(--ncku);
+  fill-opacity: 0.08;
+}
+.original-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 12px 4px;
+  font-size: 13px;
+  font-weight: 520;
+}
+.original-heading .btn {
+  font-size: 12px;
+  padding-inline: 4px;
+}
+.matched-row {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  background: var(--surface);
+}
+.entire-page {
+  max-height: 60dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--canvas);
+}
+.entire-page img {
+  display: block;
+  max-width: none;
+  height: auto;
+  object-fit: contain;
+}

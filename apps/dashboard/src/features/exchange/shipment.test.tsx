@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Board, Pond, Shipment } from "@/api/types";
 import { Context, type AppContext } from "@/app/context";
-import { newDraft, serialize, type Draft } from "@/features/editor/draft";
+import { newDraft, type Draft } from "@/features/editor/draft";
+import { serialize } from "@/features/editor/serialize";
 import { OperationFields } from "@/features/editor/OperationFields";
 import { isZeroReceipt, shipmentFacts } from "./shipment";
 

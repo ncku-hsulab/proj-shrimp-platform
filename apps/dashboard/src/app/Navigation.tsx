@@ -1,14 +1,17 @@
+import { motion } from "motion/react";
+import { useWorkspaceState } from "./state";
+import { layoutFor } from "./routing/layout";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, House } from "lucide-react";
+import { ChevronLeft, House, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 import { useCompact } from "@/hooks/useCompact";
-import { sites } from "@/lib/farm";
+import { SiteSwitcher } from "./SiteSwitcher";
 import { Account } from "./Account";
 import { useApp } from "./context";
 import { useRoutePath } from "./routing/RouteFrame";
 import { dashboard, routeInfo } from "./routing/destinations";
 import { NavItem } from "./routing/NavItem";
 import { DesktopMenu } from "./DesktopMenu";
-import { ToolDock } from "./ToolDock";
+import { HeaderTools } from "./HeaderTools";
 import { MobileMenu } from "./MobileMenu";
 import "@/styles/navigation.css";
 
@@ -17,6 +20,12 @@ export function Navigation({ logout }: { logout: () => void }) {
   const path = useRoutePath();
   const { active } = routeInfo(path);
   const compact = useCompact();
+  const layout = layoutFor(path);
+  const [expanded, expand] = useWorkspaceState("rail/expanded", false);
+  const action = expanded ? "收合側欄" : "展開側欄";
+  function toggleRail() {
+    expand((previous) => !previous);
+  }
   const pending = board.shipments.filter(
     (s) => s.target === site && s.received === undefined,
   ).length;
@@ -37,34 +46,53 @@ export function Navigation({ logout }: { logout: () => void }) {
           <Account logout={logout} />
         </header>
       ) : (
-        <header
+        <motion.header
+          layoutRoot
           className="masthead"
+          data-layout={layout}
+          data-expanded={(!compact && expanded) || undefined}
           data-field={active === "/dashboard" || undefined}
           data-overview={analysis || undefined}
           data-replay={path === "/history" || undefined}
         >
           <div className="app-bar">
-            <div className="app-location">
-              {compact && (
-                <Link to="/" className="home-link" aria-label="回首頁" title="回首頁">
-                  <House size={19} />
-                </Link>
-              )}
-              <strong className="site-caption">{sites[site]}</strong>
-            </div>
             {compact ? (
               <>
-                <div id="handheld-title" />
+                <div className="app-location">
+                  <Link to="/" className="home-link" aria-label="回首頁" title="回首頁">
+                    <House size={19} />
+                  </Link>
+                  <SiteSwitcher path={path} />
+                </div>
+                <div id="header-actions" />
                 {!analysis && <MobileMenu active={active} pending={pending} />}
               </>
             ) : (
-              <DesktopMenu active={active} pending={pending} />
+              <div className="rail">
+                <div className="rail-top">
+                  <div className="app-location">
+                    <SiteSwitcher path={path} />
+                  </div>
+                  <button
+                    className="rail-toggle header-tool"
+                    type="button"
+                    aria-label={action}
+                    aria-controls="desktop-menu"
+                    data-hint={action}
+                    aria-expanded={expanded}
+                    onClick={toggleRail}
+                  >
+                    {expanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
+                  </button>
+                </div>
+                <DesktopMenu active={active} pending={pending} />
+                <HeaderTools path={path} logout={logout} />
+              </div>
             )}
-            <Account logout={logout} />
+            {compact && <Account logout={logout} />}
           </div>
-        </header>
+        </motion.header>
       )}
-      {!compact && area !== "home" && <ToolDock path={path} />}
       {compact && analysis && (
         <nav className="tab-bar" aria-label="總覽導覽">
           {dashboard.map((item) => (

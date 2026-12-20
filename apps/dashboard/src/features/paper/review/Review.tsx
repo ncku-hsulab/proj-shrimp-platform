@@ -7,7 +7,7 @@ import {
   FileCheck2,
   ShieldCheck,
 } from "lucide-react";
-import { Button } from "@ui";
+import { SlideCommit, SpringCheck, Button } from "@ui";
 import { useApp } from "@/app/context";
 import { useJump } from "@/hooks/useJump";
 import type { Intake } from "../useIntake";
@@ -59,7 +59,7 @@ export function Review({ page, intake }: { page: Page; intake: Intake }) {
     });
     const field =
       target?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-      target?.querySelector<HTMLElement>('input[type="text"],select');
+      target?.querySelector<HTMLElement>('input[type="text"]:not([hidden]),.choice-trigger');
     field?.focus({ preventScroll: true });
   }
   return (
@@ -187,26 +187,35 @@ export function Review({ page, intake }: { page: Page; intake: Intake }) {
               </div>
             )}
             <div className="commit-line">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={draft.confirmed}
-                  disabled={
-                    !!state.saving || !result.chosen || !!result.timeError || !!result.issues.size
-                  }
-                  onChange={(e) => edit({ ...draft, confirmed: e.target.checked })}
-                />
-                已核對原紙、時間及選取列
-              </label>
-              <Button
-                variant="primary"
-                loading={state.saving === "post"}
-                disabled={!!state.saving || !result.body}
-                onClick={() => result.body && submit(result.body)}
+              <SpringCheck
+                checked={draft.confirmed}
+                disabled={
+                  !!state.saving || !result.chosen || !!result.timeError || !!result.issues.size
+                }
+                onChange={(e) => edit({ ...draft, confirmed: e.target.checked })}
               >
-                <Check size={16} />
-                確認入帳 {result.chosen} 列
-              </Button>
+                已核對原紙、時間及選取列
+              </SpringCheck>
+              {result.chosen > 1 ? (
+                <SlideCommit
+                  key={result.chosen}
+                  label={"確認入帳 " + result.chosen + " 列"}
+                  action="入帳"
+                  loading={state.saving === "post"}
+                  disabled={!!state.saving || !result.body}
+                  onCommit={() => result.body && submit(result.body)}
+                />
+              ) : (
+                <Button
+                  variant="primary"
+                  loading={state.saving === "post"}
+                  disabled={!!state.saving || !result.body}
+                  onClick={() => result.body && submit(result.body)}
+                >
+                  <Check size={16} />
+                  確認入帳 {result.chosen} 列
+                </Button>
+              )}
             </div>
             {result.issues.size > 0 ? (
               <button

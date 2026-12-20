@@ -1,6 +1,5 @@
 .task-page {
-  max-width: 750px;
-  margin: 0 auto;
+  --task-rail: clamp(52px, 8.6dvh, 64px);
 }
 
 .assignment-tools,
@@ -12,10 +11,20 @@
   position: sticky;
   top: var(--topbar);
   background: var(--paper);
+  height: var(--task-rail);
+  margin-block: 0;
   z-index: 4;
 }
-.task-page h1 {
-  margin-bottom: 24px;
+.task-page .assignment-tools,
+.task-page > .search {
+  position: sticky;
+  top: calc(var(--topbar) + var(--task-rail));
+  padding-block: 3px 10px;
+  background: var(--paper);
+  z-index: 3;
+}
+.task-page .assignment-list button {
+  scroll-margin-top: calc(var(--topbar) + var(--task-rail) + 56px);
 }
 .assignment-tools,
 .assignment-label {
@@ -28,14 +37,16 @@
   min-width: 0;
   max-width: none;
 }
-.assignment-tools button {
-  min-height: 42px;
+.assignment-tools .btn.sm {
+  min-height: 40px;
   flex: none;
 }
 .assignment-label {
   color: var(--muted);
   font-size: 13px;
-  margin-block: 26px 6px;
+  margin-block: 7px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 .assignment-label > span:last-child {
   margin-right: 24px;
@@ -76,17 +87,82 @@
 .assignment-list svg {
   color: var(--muted);
 }
+@media (max-width: 960px) {
+  .task-page {
+    --task-rail: 50px;
+  }
+  .task-page .route-bar {
+    margin-top: -10px;
+  }
+}
+@media (max-width: 700px) {
+  .task-page .assignment-zone {
+    display: none;
+  }
+  .task-page .search input[type="search"] {
+    font-size: 16px;
+  }
+  .assignment-tools .btn.sm {
+    min-height: 44px;
+  }
+}
+@media (min-width: 701px) {
+  .task-page .assignment-label,
+  .task-page .pond-rows > button {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.8fr) 1fr minmax(0, 2.25fr) minmax(140px, auto) 16px;
+    gap: 14px;
+    align-items: center;
+  }
+  .task-page .assignment-label > span:last-child {
+    margin: 0;
+    text-align: right;
+  }
+  .assignment-pond {
+    display: contents;
+  }
+  .assignment-list .assignment-pond small {
+    font-size: 14px;
+  }
+  .task-page .pond-rows > button > span + span {
+    text-align: right;
+  }
+  .task-page .assignment-list button {
+    min-height: 56px;
+    padding-block: 8px;
+  }
+  .task-page .assignment-list strong {
+    font-size: 16px;
+  }
+  .task-page .assignment-list button:hover {
+    background: var(--hover);
+  }
+  .task-page .assignment-list button {
+    border-radius: 0;
+    transition: background 140ms;
+  }
+  .task-page .assignment-list button:focus-visible {
+    outline-offset: -2px;
+  }
+  .task-page .assignment-label,
+  .task-page .assignment-list > button {
+    padding-inline: 10px;
+  }
+  .task-page .feed-month-fields {
+    max-width: 670px;
+  }
+}
 @media (max-width: 374px) {
   .assignment-tools {
     gap: 6px;
   }
-  .assignment-tools button {
+  .assignment-tools .btn.sm {
     padding-inline: 10px;
   }
 }
 
 .daily-day,
-.daily-day label {
+.daily-day > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -97,7 +173,7 @@
   margin: -5px 0 14px;
   font-size: 14px;
 }
-.daily-day input[type="date"] {
+.daily-day .date-trigger[data-kind="date"] {
   width: auto;
   min-width: 0;
   max-width: 100%;
@@ -116,7 +192,7 @@
 }
 
 .feed-switch {
-  margin: -6px 0 22px;
+  margin: 5px 0 18px;
 }
 .feed-pages {
   position: relative;
@@ -128,7 +204,7 @@
   grid-template-columns: minmax(98px, 1fr) minmax(165px, 1.6fr);
   gap: 12px;
 }
-.feed-month-fields :is(input, select) {
+.feed-month-fields :is(.date-trigger, input, .choice-trigger) {
   min-width: 0;
   width: 100%;
   max-width: 100%;

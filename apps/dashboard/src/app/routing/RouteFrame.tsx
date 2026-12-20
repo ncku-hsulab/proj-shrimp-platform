@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useApp } from "../context";
 import { routeInfo } from "./destinations";
 import { direction, finishMotion } from "./transition";
 import "./routing.css";
@@ -10,6 +11,7 @@ export function useRoutePath() {
 }
 export function RouteFrame({ children }: { children: ReactNode }) {
   const path = useRoutePath();
+  const { site } = useApp();
   const paper = useRouterState({
     select: (s) => {
       const search = s.matches.at(-1)?.search;
@@ -44,7 +46,7 @@ export function RouteFrame({ children }: { children: ReactNode }) {
   }, [path, paper]);
   return (
     <main ref={ref} className="page" id="content" data-area={routeInfo(path).area} tabIndex={-1}>
-      {children}
+      <Fragment key={site}>{children}</Fragment>
     </main>
   );
 }

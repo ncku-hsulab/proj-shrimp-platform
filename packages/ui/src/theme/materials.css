@@ -1,0 +1,70 @@
+/* A single reflected edge belongs to the outer material. Content, nested
+   buttons and text fields keep opaque fills, with no stacked blur. */
+.floating-tool {
+  position: relative;
+  border: 0;
+  background: var(--material-shine), var(--material);
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px) saturate(1.32));
+  backdrop-filter: var(--glass-filter, blur(18px) saturate(1.32));
+  box-shadow: var(--material-shadow);
+  --segment-active: var(--material-selection);
+}
+@supports (mask-composite: exclude) {
+  :is(.dialog, .lookup-sheet, .floating-tool)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--material-edge);
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --veil-filter: none;
+    --glass-filter: none;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  /* Forced colours remove inset shadows. Keep a boundary around each whole
+     field and put focus on the row, including its label and unit. */
+  :is(
+    input,
+    button:where(.choice-trigger, .date-trigger),
+    textarea,
+    .btn:where(:not(.ghost)),
+    .dialog,
+    .lookup-sheet,
+    .segments,
+    .field-list,
+    .lookup-line label
+  ) {
+    outline: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    outline-offset: -1px;
+  }
+  :is(button, a, input, button:where(.choice-trigger, .date-trigger), textarea):focus-visible,
+  .field-list .field:focus-within,
+  .lookup-line label:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .field-list .field input,
+  .lookup-line label input {
+    outline: none;
+  }
+  .field-list .field + .field::before {
+    border-top: 1px solid var(--muted);
+  }
+  :is([aria-pressed="true"], [aria-current="page"], [role="option"][aria-selected="true"]):not(
+    :focus-visible
+  ) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}

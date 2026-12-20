@@ -1,0 +1,250 @@
+@media (hover: hover) {
+  .exchange-line:not([aria-expanded="true"]):hover,
+  .exchange-detail-head button:hover {
+    background: var(--hover);
+  }
+  .exchange-links button:hover,
+  .exchange-more:hover,
+  .exchange-detail-head button:hover {
+    color: var(--ink);
+  }
+  .exchange-comparison button:hover,
+  .exchange-destinations button:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@container exchange (max-width:950px) {
+  .exchange-detail-head {
+    display: none;
+  }
+  .exchange-links .exchange-fold {
+    display: flex;
+  }
+  .exchange-list {
+    display: block;
+  }
+  .exchange .shipment {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 12px 15px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .exchange .shipment[inert] {
+    visibility: hidden;
+  }
+  .exchange-line[aria-expanded="true"] .exchange-chevron {
+    transform: rotate(180deg);
+  }
+  .exchange-chevron {
+    transform: none;
+  }
+  .exchange-comparison b {
+    font-size: 24px;
+  }
+  .exchange-comparison {
+    padding-block: 14px;
+  }
+  .exchange-more {
+    width: 100%;
+  }
+}
+@container exchange (max-width:780px) {
+  .exchange .page-head {
+    margin-bottom: 14px;
+  }
+  .exchange-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .exchange-filter .search {
+    flex: 1;
+    min-width: 0;
+  }
+  .exchange-tools .segments button {
+    flex: auto;
+  }
+  .exchange-filter .search input[type="search"]:not([type="checkbox"]),
+  .exchange-filter .choice-trigger {
+    min-height: 42px;
+  }
+}
+@container exchange (max-width:590px) {
+  .exchange-tools {
+    position: sticky;
+    top: var(--topbar);
+    z-index: 4;
+    padding-block: 6px;
+    background: var(--paper);
+    flex-direction: column;
+  }
+  .exchange-filter {
+    order: -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .exchange-filter .search {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+  }
+  .exchange-options {
+    display: inline-flex;
+    gap: 6px;
+    justify-content: center;
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 42px;
+    padding-inline: 11px;
+    font-size: 13px;
+    background: var(--control);
+    border-radius: 12px;
+  }
+  .exchange-options:is([aria-expanded="true"], [data-filtered="true"]) {
+    color: var(--accent);
+    background: var(--accent-wash);
+  }
+  .exchange-applied {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 3px;
+  }
+  .exchange-filter > .picker-slot {
+    grid-column: 1/-1;
+  }
+  .exchange-tools :is(.segments, .exchange-filter > .picker-slot) {
+    display: none;
+  }
+  .exchange-line {
+    scroll-margin-block-start: calc(var(--topbar) + 88px);
+  }
+  .exchange-tools .segments {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .exchange-tools .segments[data-indicator] > button {
+    padding-inline: 3px;
+    gap: 2px;
+  }
+  .exchange-columns {
+    display: none;
+  }
+  .exchange-line {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-areas: "batch status more" "route count more";
+    gap: 6px 8px;
+    padding: 15px 11px;
+  }
+  .exchange-id {
+    grid-area: batch;
+  }
+  .exchange-line time {
+    font-size: 11.5px;
+  }
+  .exchange-state {
+    grid-area: status;
+    align-self: start;
+  }
+  .exchange-amount {
+    grid-area: count;
+    align-self: end;
+  }
+  .exchange-journey {
+    grid-area: route;
+    gap: 4px;
+    font-size: 12px;
+    align-self: end;
+  }
+  .exchange-chevron {
+    grid-area: more;
+  }
+  .exchange-amount > span small {
+    display: inline;
+    font-weight: 450;
+    font-size: 12px;
+  }
+  .exchange-amount[data-received="false"] > small,
+  .exchange-amount[data-received="true"] > span {
+    display: none;
+  }
+  .exchange-amount[data-received="true"] small b {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .exchange .shipment {
+    padding: 8px 10px 12px;
+  }
+  .exchange-links button,
+  .exchange-destinations button,
+  .exchange .shipment .exchange-primary {
+    min-height: 44px;
+  }
+  .exchange-comparison > div > div button {
+    min-height: 28px;
+  }
+  .exchange-comparison > div > div {
+    min-height: 28px;
+  }
+  .exchange-filter .search input[type="search"]:not([type="checkbox"]) {
+    font-size: 16px;
+    text-overflow: ellipsis;
+    padding-left: 32px;
+    padding-right: 7px;
+  }
+  .exchange-filter .search input::placeholder {
+    font-size: 13px;
+  }
+  .exchange-filter .choice-trigger {
+    padding-inline: 8px 22px;
+  }
+}
+@container exchange (max-width:355px) {
+  .exchange-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "batch status" "route count";
+  }
+  .exchange-chevron {
+    display: none;
+  }
+  .exchange-primary {
+    font-size: 12px;
+  }
+  .exchange-comparison {
+    font-size: 12px;
+    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  }
+  .exchange-comparison b {
+    font-size: 21px;
+  }
+  .exchange-filter .choice-trigger {
+    font-size: 12px;
+  }
+  .exchange-facts > div {
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .exchange-links button {
+    font-size: 12px;
+  }
+  .exchange-line time {
+    font-size: 11px;
+  }
+}
+@container exchange (max-width:320px) {
+  .exchange-tools .segments button span[aria-hidden="true"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exchange-line,
+  .exchange-chevron,
+  .exchange-tools .segments button {
+    transition: none;
+  }
+}

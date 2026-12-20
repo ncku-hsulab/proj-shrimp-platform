@@ -1,27 +1,21 @@
 import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
-import {
-  LayoutGrid,
-  List,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Box,
-  SlidersHorizontal,
-} from "lucide-react";
+import { LayoutGrid, List, Box, SlidersHorizontal } from "lucide-react";
 import { changeView } from "@/app/routing/changeView";
-import { HandheldTitle } from "@/app/HandheldTitle";
+import { HeaderActions } from "@/app/HeaderActions";
 import { FindTrigger, Lookup } from "./Lookup";
 import { useCompact } from "@/hooks/useCompact";
 import { Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { matchesPond, sites, statusNames } from "@/lib/farm";
-import { shortDate, formatTime } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { PondPeek } from "./PondPeek";
 import { Ruler } from "./Ruler";
 import { MapFrame } from "./MapFrame";
 import { PondList } from "./PondList";
-import { PondPanel, PondSheet } from "./PondPanel";
+import { FieldInspector, useFieldInspector } from "./FieldInspector";
+import { PondSheet } from "./PondPanel";
 import type { Pond } from "@/api/types";
 
 import "./overview.css";
@@ -57,7 +51,7 @@ const views = [
 
 export function Overview() {
   const { board, site, selected, select } = useApp();
-  const [pinned, pin] = useWorkspaceState("pinPond", true);
+  const { pinned, pin, closeButton, openButton } = useFieldInspector();
   const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
   const [status, setStatus] = useWorkspaceState<Pond["status"] | "attention" | "">(
@@ -101,18 +95,11 @@ export function Overview() {
   const pick = useCallback(
     (code: string) => {
       if (matchingCodes && !matchingCodes.has(code)) setStatus("");
-      if (!compact && !pinned) {
-        changeView("pond-resize", () => {
-          select(site, code);
-          pin(true);
-        });
-        return;
-      }
       select(site, code);
       pin(true);
       if (compact && (view === "list" || code === selected.code)) setPhoneDetail(true);
     },
-    [select, site, compact, view, selected.code, pin, pinned, matchingCodes, setStatus],
+    [select, site, compact, view, selected.code, pin, matchingCodes, setStatus],
   );
   const search = useDeferredValue(filter);
   const list = useMemo(
@@ -186,46 +173,31 @@ export function Overview() {
   );
   const viewSwitch = (
     <Segments
-      floating={view !== "list"}
-      group="plan-modes"
+      indicator="capsule"
+      group={compact ? "plan-modes" : undefined}
       name="場域檢視"
       value={view}
       items={views}
       choose={(next) => {
-        if (next !== view) changeView("map-change", () => setView(next));
+        if (next === view) return;
+        if (next === "list" || view === "list") changeView("map-change", () => setView(next));
+        else setView(next);
       }}
     />
   );
   return (
     <>
       <div className="field-workspace" data-inspector={pinned || undefined}>
-        {compact && (
-          <HandheldTitle>
-            {view !== "list" && (
-              <>
-                {filterButton}
-                {lookup}
-              </>
-            )}
-          </HandheldTitle>
+        {compact && view !== "list" && (
+          <HeaderActions>
+            {filterButton}
+            {lookup}
+          </HeaderActions>
         )}
-        {!compact && pinned && (
-          <div className="field-detail" data-scroll-restoration-id="current-pond">
-            <div className="find-pond">
-              <span>池況</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="icon-btn"
-                onClick={() => changeView("pond-resize", () => pin(false))}
-                title="收合池況"
-                aria-label="收合池況"
-              >
-                <PanelLeftClose size={16} />
-              </Button>
-            </div>
-            <PondPanel layout="inspector" />
-          </div>
+        {!compact && (
+          <FieldInspector count={ponds.length} pinned={pinned}>
+            {closeButton}
+          </FieldInspector>
         )}
         <section
           className={"field-canvas" + (view === "list" ? " list-mode" : "")}
@@ -233,26 +205,10 @@ export function Overview() {
         >
           {!compact ? (
             <div className="field-head">
-              {!pinned && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="icon-btn show-inspector"
-                  onClick={() => changeView("pond-resize", () => pin(true))}
-                  title="展開池況"
-                  aria-label="展開池況"
-                >
-                  <PanelLeftOpen size={17} />
-                </Button>
-              )}
-              <div className="field-title">
-                <h1>場域總覽</h1>
-                <span className="sync-time">
-                  {ponds.length} 個池位 <i /> {shortDate(board.now)}{" "}
-                  {formatTime(board.now).slice(-5)} 更新
-                </span>
-              </div>
-              {view === "list" ? legend : filterButton}
+              {openButton}
+              <h1 className="sr-only">場域總覽</h1>
+              {viewSwitch}
+              {filterButton}
             </div>
           ) : (
             view === "list" && (
@@ -266,12 +222,12 @@ export function Overview() {
             <MapFrame
               matchingCodes={matchingCodes}
               request={request}
-              key={site + view}
+              key={site}
               relief={view === "map"}
               ponds={ponds}
               pick={pick}
             >
-              {viewSwitch}
+              {compact && viewSwitch}
             </MapFrame>
           ) : (
             <div className="atlas-list">
@@ -286,7 +242,6 @@ export function Overview() {
                         if (first && filter === search) pick(first);
                       }}
                     />
-                    {!compact && <span className="fine">{list.length} 池</span>}
                     {(status || filter) && (
                       <Button
                         size="sm"
@@ -299,7 +254,7 @@ export function Overview() {
                         清除篩選
                       </Button>
                     )}
-                    {!compact && viewSwitch}
+                    {!compact && legend}
                   </div>
                 )}
               </PondList>

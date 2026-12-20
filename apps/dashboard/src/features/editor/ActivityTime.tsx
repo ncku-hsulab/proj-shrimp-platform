@@ -21,6 +21,7 @@ export function ActivityTime({
   return (
     <div className="span">
       <TimeField
+        inline
         title="實際發生時間"
         value={value}
         min={earliest}

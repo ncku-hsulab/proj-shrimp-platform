@@ -23,15 +23,42 @@ async function alignment(page: Page, selectors: string[]) {
       bottom: number;
       geometry: number;
     }> = [];
+    const painted = (node: Element) =>
+      node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     for (const selector of selectors) {
       const controls = Array.from(document.querySelectorAll<HTMLElement>(selector));
       for (const control of controls) {
         const b = control.getBoundingClientRect();
-        if (!b.width || !b.height || b.top < 0 || b.bottom > innerHeight) continue;
+        if (!painted(control) || !b.width || !b.height || b.top < 0 || b.bottom > innerHeight)
+          continue;
         const label = control.innerText.trim().replace(/\s+/g, " ");
-        const y = b.y + b.height / 2;
+        // Only the active item in a collapsed rail stacks a caption below its
+        // symbol. Check the pair against the control, then each ink run inside
+        // its own line, so the two cannot accidentally mask one another.
+        const caption = control.querySelector(".nav-caption");
+        const stacked = caption && painted(caption) ? caption.getBoundingClientRect() : null;
+        const symbol = stacked
+          ? control.querySelector(".nav-symbol")!.getBoundingClientRect()
+          : null;
+        if (stacked && symbol) {
+          const middle = b.left + b.width / 2;
+          const drift = Math.max(
+            Math.abs(symbol.left + symbol.width / 2 - middle),
+            Math.abs(stacked.left + stacked.width / 2 - middle),
+            Math.abs((symbol.top + stacked.bottom) / 2 - (b.top + b.height / 2)),
+          );
+          if (
+            drift > 1 ||
+            symbol.bottom > stacked.top ||
+            symbol.top < b.top ||
+            stacked.bottom > b.bottom
+          )
+            throw new Error("側欄圖示與短標題未對齊 " + label);
+        }
         const record = (r: DOMRect, part: string) => {
           if (r.width < 2 || r.height < 2) return;
+          const line = (part === "圖示" ? symbol : stacked) ?? b;
+          const y = line.top + line.height / 2;
           result.push({
             selector,
             label,
@@ -39,8 +66,8 @@ async function alignment(page: Page, selectors: string[]) {
             y,
             x0: r.left,
             x1: r.right,
-            top: b.top,
-            bottom: b.bottom,
+            top: line.top,
+            bottom: line.bottom,
             geometry: r.top + r.height / 2 - y,
           });
         };
@@ -49,7 +76,7 @@ async function alignment(page: Page, selectors: string[]) {
           if (
             !/[\u3400-\u9fff]/u.test(n.textContent ?? "") ||
             n.parentElement?.closest("select,.sr-only") ||
-            (n.parentElement && getComputedStyle(n.parentElement).visibility === "hidden")
+            (n.parentElement && !painted(n.parentElement))
           )
             continue;
           const r = document.createRange();
@@ -57,7 +84,7 @@ async function alignment(page: Page, selectors: string[]) {
           record(r.getBoundingClientRect(), "文字");
         }
         for (const icon of control.querySelectorAll("svg.lucide"))
-          record(icon.getBoundingClientRect(), "圖示");
+          if (painted(icon)) record(icon.getBoundingClientRect(), "圖示");
       }
     }
     return result;
@@ -65,8 +92,10 @@ async function alignment(page: Page, selectors: string[]) {
   const shot = async (style?: string) =>
     (await page.screenshot({ scale: "device", animations: "disabled", style })).toString("base64");
   const ink = await shot();
+  // Keep the corner chevron painted in both images. Its intentional offset
+  // overlaps the last pixel of the monogram, outside its own text baseline.
   const bare = await shot(
-    "*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg.lucide{visibility:hidden!important}",
+    "*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg.lucide:not(.site-switch > svg){visibility:hidden!important}",
   );
   return page.evaluate(
     async ({ ink, bare, zones }) => {
@@ -118,15 +147,22 @@ for (const width of [390, 1440]) {
     await expect(page.locator(".zone-locator")).toBeVisible();
     const list = [
       ".account",
-      ".site-caption",
+      width === 390 ? ".site-caption" : ".site-badge",
       ".pond-switcher",
-      ".plan-controls .segments button",
+      width === 390 ? ".plan-controls .segments button" : ".field-head .segments button",
       ".zone-locator",
       ...(width === 390
         ? [".home-link", ".brief-scope"]
-        : [".bar-tabs > .nav-link", ".tool-dock .home-link"]),
+        : [".bar-tabs > .nav-link", ".header-tools .home-link", ".rail-toggle"]),
     ];
+    if (width === 1440)
+      await expect(page.locator(".bar-tabs > .active .nav-caption")).toHaveCSS("opacity", "1");
     const map = await alignment(page, list);
+    if (width === 1440) {
+      const symbols = map.filter((m) => m.selector === ".bar-tabs > .nav-link");
+      expect(symbols.filter((m) => m.part === "圖示")).toHaveLength(5);
+      expect(symbols.filter((m) => m.part === "文字")).toHaveLength(1);
+    }
     await page.locator(".account").click();
     await expect(page.locator(".dialog")).toHaveCSS("opacity", "1");
     const appearance = await alignment(page, [".appearance .segments button"]);
@@ -137,14 +173,24 @@ for (const width of [390, 1440]) {
     }
     await page.goto("/records");
     await expect(page.locator(".log-row").first()).toBeVisible();
+    if (width === 1440) {
+      await page.getByRole("button", { name: "展開側欄" }).click();
+      await page.mouse.move(600, 120);
+      await expect(page.locator(".masthead[data-expanded]")).toHaveCount(1);
+      await expect(page.locator(".bar-tabs > .active .nav-text")).toHaveCSS("opacity", "1");
+    }
     const ledger = await alignment(page, [
       width === 390 ? ".work-menu" : ".bar-tabs > .nav-link",
+      ...(width === 1440 ? [".site-caption", ".header-tools .home-link", ".rail-toggle"] : []),
       ".account",
       ".ledger-heading .btn",
       ".filter-toggle",
     ]);
 
     if (width === 1440) {
+      const rows = ledger.filter((m) => m.selector === ".bar-tabs > .nav-link");
+      expect(rows.filter((m) => m.part === "文字")).toHaveLength(4);
+      expect(rows.filter((m) => m.part === "圖示")).toHaveLength(4);
       await page.getByRole("button", { name: "基本資料" }).click();
       await expect(page.locator(".bar-links")).toBeVisible();
       await expect(page.locator(".bar-links")).toHaveCSS("opacity", "1");
@@ -187,7 +233,7 @@ test("小螢幕及橫拿手機不會因搜尋框或日期元件而縮小字級",
     await expect(page.getByRole("searchbox").first(), route).toBeVisible();
     const small = await page
       .locator(
-        'input:visible:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),select:visible,textarea:visible',
+        'input:visible:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),.choice-trigger:visible,.date-trigger:visible,textarea:visible',
       )
       .evaluateAll((nodes) =>
         nodes.flatMap((el) => {

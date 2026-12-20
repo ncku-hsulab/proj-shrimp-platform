@@ -1,351 +1,244 @@
-.month-toolbar .search {
-  margin-left: auto;
-  flex: 0 1 300px;
+/* Report metrics and filters share the page scroller. */
+@import "./month-table.css";
+@import "./month-narrow.css";
+.month-content {
+  container: month / inline-size;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
-.month-toolbar .field:has(select) {
-  flex-shrink: 0;
+.month-to-notes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 5px;
+  padding-inline: 9px;
+  color: var(--muted);
+  border-radius: 22px;
+  font-weight: 510;
+  font-size: 13px;
 }
-.month-asof {
-  display: none;
+.month-to-notes:hover {
+  color: var(--ink);
+  background: var(--hover);
 }
 .month-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 20px 0;
-  font-variant-numeric: tabular-nums;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: 0.92fr 1fr 1.1fr minmax(170px, 1.16fr);
+  gap: clamp(12px, 3vw, 44px);
+  padding-block: clamp(12px, 2.2dvh, 24px) clamp(11px, 1.7dvh, 20px);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 .month-stats > div {
-  padding: 0 clamp(14px, 1.8vw, 27px);
   min-width: 0;
-}
-.month-stats > div:first-child {
-  padding-left: 0;
-}
-.month-stats > div + div {
-  border-left: 1px solid var(--line);
-}
-.month-stats dt,
-.month-stats dd {
-  color: var(--muted);
-  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .month-stats dt {
-  font-weight: 550;
+  font-weight: 500;
 }
 .month-stats dd {
-  margin-top: 3px;
-  overflow-wrap: anywhere;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
 }
 .month-stats strong {
-  font-size: clamp(20px, 1.8vw, 28px);
   color: var(--ink);
-  letter-spacing: -0.025em;
-  font-weight: 670;
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(23px, 2.12vw, 32px);
+  font-weight: 570;
+  letter-spacing: -0.035em;
 }
-.month-stats div:first-child strong {
-  color: var(--brand-dark);
+.month-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 13px 8px;
 }
-.month-scroll {
-  border-radius: 0;
-  max-height: clamp(350px, 60dvh, 860px);
-  scrollbar-gutter: stable;
-  container-type: inline-size;
-  scroll-padding: 45px 0 0 120px;
+.month-meter dd {
+  display: contents;
+  color: var(--ink);
+  font-weight: 560;
 }
-.month-table {
-  font-size: 14px;
-  text-align: right;
+.month-meter dd > span,
+.month-feeding > i {
+  display: block;
+  grid-column: 1/-1;
+  height: 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 15%, var(--paper));
 }
-.month-table th,
-.month-table td {
-  padding: 11px 13px;
+.month-meter dd > span > i,
+.month-feeding > i > span {
+  display: block;
+  border-radius: inherit;
+  height: 100%;
+  transform-origin: left;
+  background: var(--teal);
 }
-.month-table thead th {
+.month-results {
+  position: relative;
+  min-width: 0;
+}
+.month-results[data-filtered] {
+  min-height: calc(100dvh - var(--topbar) - var(--tabs) - var(--report-header-height));
+}
+.month-dock {
   position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--tint);
-  color: var(--muted);
-  padding-block: 3px;
-}
-.month-table thead button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: end;
-  gap: 5px;
-  min-height: 37px;
-  font-weight: 550;
-  line-height: 1.3;
-}
-.month-table thead button:hover,
-.month-table thead th:not([aria-sort="none"]) > button {
-  color: var(--brand);
-}
-.month-table thead th[aria-sort="none"] svg {
-  color: var(--muted);
-}
-.month-table tr > :first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  text-align: left;
-  box-shadow: inset -1px 0 var(--line);
-  padding-left: 20px;
-}
-.month-table thead tr > :first-child {
-  z-index: 3;
-}
-.month-table tbody th {
+  top: calc(var(--topbar) + var(--report-header-height));
+  z-index: 9;
   background: var(--paper);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
 }
-.month-table tbody th > div {
+.month-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
-  justify-content: space-between;
+  gap: 14px;
 }
-.month-table tbody th .chip {
-  font-size: 11px;
-  padding: 3px 6px;
-}
-.month-table tbody tr:focus-within,
-.month-table tbody tr:focus-within th,
-.month-table tbody tr:hover,
-.month-table tbody tr:hover th {
-  background: linear-gradient(var(--brand-wash) 0 0), var(--paper);
-}
-.month-table tbody small {
-  display: block;
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.month-table .month-gap {
-  color: var(--amber);
-}
-.month-table tr > :last-child {
-  padding-right: 20px;
-}
-.month-table tr:last-child th[scope="row"] {
+.month-controls .report-scope {
+  position: static;
   border-bottom: 0;
+  flex: 1;
 }
-.month-growth td:nth-child(2) {
-  white-space: normal;
-  min-width: 120px;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+.month-controls .month-toolbar {
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0 9px;
 }
-.month-fcr,
-.month-lots {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 155px;
-  max-width: 260px;
-  margin-left: auto;
+.month-toolbar > .date-trigger {
+  width: 153px;
+  flex: none;
 }
-.month-sample {
-  margin-left: auto;
-  max-width: 185px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.month-toolbar > .choice-trigger {
+  width: auto;
+  min-width: 118px;
+  flex: none;
 }
-.month-check {
-  min-height: 34px;
-  padding-inline: 8px 0;
+.month-query {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 368px;
+}
+.month-query .search {
+  flex: 1;
+  min-width: 0;
+}
+.month-query input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+.month-query .btn {
+  padding-inline: 9px;
+}
+.month-count {
+  color: var(--muted);
   font-size: 13px;
 }
-.month-check[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-.month-table .month-detail > td:first-child {
-  position: static;
-  padding: 0;
-  box-shadow: none;
-  white-space: normal;
-  background: var(--tint);
-}
-/* Keep the expanded calculation visible even when the user scrolls to
-   the rightmost column in a narrow table. */
-.month-detail-inner {
-  position: sticky;
-  left: 0;
-  width: 100cqi;
-  padding: 14px clamp(10px, 2cqi, 20px);
-}
-.month-stock td:last-child {
-  font-weight: 750;
-  background: var(--canvas);
-  color: var(--positive);
-}
-.month-coverage tr > :nth-child(2),
-.month-coverage tr > :nth-child(3) {
-  text-align: left;
-}
-.month-lots {
-  margin-left: 0;
-}
 .month-foot {
-  padding: 13px 20px;
-  border-top: 1px solid var(--line);
+  padding-block: 16px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
 }
-.month-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-.month-content .section-head {
-  gap: 9px;
-}
-.month-tabs {
-  max-width: 100%;
-  overflow: auto;
-}
 @media (max-width: 960px) {
-  .month-asof {
+  .month-stats {
+    padding-block: 12px 10px;
+  }
+  .month-controls {
     display: block;
   }
-  .month-toolbar .search {
-    margin-left: 0;
-    flex-grow: 1;
+  .month-span {
+    display: none;
   }
+  .month-controls .scope-preview {
+    padding-block: 7px;
+  }
+  .month-controls .month-toolbar {
+    padding-block: 5px 8px;
+  }
+  .month-query {
+    flex: 1;
+  }
+}
+@container month (max-width:900px) {
   .month-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 16px;
+    gap: 12px;
+    font-size: 12px;
   }
-  .month-stats > div:nth-child(4) {
-    border-left: none;
+  .month-stats strong {
+    font-size: 22px;
+  }
+}
+@container month (max-width:790px) {
+  .month-stats {
+    grid-template-columns: 1fr 1fr 1fr;
+    row-gap: 12px;
+  }
+  .month-stats dd {
+    gap: 4px;
+  }
+  .month-stats strong {
+    font-size: clamp(16px, 5cqi, 22px);
+  }
+  .month-meter {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .month-meter dd > span {
+    flex: 1;
+    order: 1;
+    height: 5px;
+  }
+  .month-meter dd {
+    order: 2;
   }
 }
 @media (max-width: 650px) {
-  .report-scope .month-toolbar {
-    grid-template-columns: minmax(153px, 1.35fr) minmax(113px, 1fr);
+  .month-controls .month-toolbar {
+    grid-template-columns: minmax(146px, 1.2fr) minmax(0, 1fr);
   }
-  .month-toolbar .search,
-  .month-toolbar > .btn {
+  .month-toolbar > .date-trigger,
+  .month-toolbar > .choice-trigger {
+    width: 100%;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .month-query {
     grid-column: 1/-1;
   }
-  .report-scope .month-toolbar .field :is(input[type="month"], select) {
-    font-size: 14px;
+  .month-to-notes {
     padding-inline: 5px;
   }
-  .month-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 12px;
-    padding-block: 15px 12px;
-  }
-  .month-stats dd {
-    margin-top: 1px;
-  }
-  .month-stats > div:nth-child(even) {
-    padding-right: 0;
-  }
-  .month-stats > div:nth-child(4) {
-    border-left: 1px solid var(--line);
-  }
-  .month-stats > div:nth-child(odd) {
-    padding-left: 0;
-    border-left: none;
-  }
-  .month-stats > div:last-child {
-    grid-column: 1/-1;
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .month-stats > div:last-child dd {
-    margin: 0;
-  }
-  .month-stats > div:last-child strong {
-    font-size: 16px;
-  }
-  .month-table tbody tr > :first-child {
-    padding: 9px 10px;
-  }
-  .month-table thead tr > :first-child {
-    padding-left: 10px;
-  }
-  .month-table tr > :last-child {
-    padding-right: 10px;
-  }
-  .month-table tbody th > div {
-    gap: 5px;
-  }
-  .month-table tbody th small {
-    font-size: 11px;
-  }
-  .month-table tbody th .chip {
-    font-size: 10px;
-  }
-  .month-table tbody th svg {
+}
+@media (max-width: 375px) {
+  .month-to-notes svg {
     display: none;
   }
-  .month-fcr {
-    min-width: 135px;
-  }
-  .month-check {
-    min-height: 40px;
-  }
-  .month-table th,
-  .month-table td {
-    padding-inline: 10px;
-  }
-  .month-scroll {
-    max-height: min(65dvh, calc(100dvh - var(--topbar) - var(--tabs) - 110px));
-    min-height: min(200px, 40dvh);
-    scrollbar-gutter: auto;
-  }
-  .month-foot {
-    padding-inline: 0;
-  }
-  .month-tabs,
-  .month-tabs fieldset {
-    width: 100%;
-  }
-  .month-tabs .segments button {
-    padding: 6px;
-    flex: auto;
-    font-size: 12px;
+  .month-stats {
+    gap: 9px 5px;
   }
 }
-@media (max-width: 385px) {
-  .month-table :is(th, td),
-  .month-table tbody tr > :first-child,
-  .month-table thead tr > :first-child {
-    padding-inline: 5px;
+@media screen and (prefers-reduced-motion: no-preference) {
+  .month-stats,
+  .month-table tbody {
+    animation: month-arrive 240ms var(--route-ease);
   }
-  .month-table thead button,
-  .month-table tbody th > div {
-    gap: 2px;
+  .month-meter dd > span {
+    animation: month-fill 440ms var(--route-ease);
+    transform-origin: left;
   }
-  .month-table tbody th .chip {
-    padding-inline: 3px;
-  }
-  .month-growth td:nth-child(2) {
-    width: clamp(76px, 100cqi - 208px, 120px);
-    min-width: 76px;
+  .month-feeding > i > span {
+    transition: transform 0.32s var(--route-ease);
   }
 }
-
-.month-to-notes {
-  display: inline-flex;
-  width: fit-content;
-  margin-left: auto;
-  align-items: center;
-  gap: 5px;
-  font-size: 14px;
-  color: var(--muted);
-  min-height: 40px;
+@keyframes month-arrive {
+  from {
+    opacity: 0.3;
+    translate: 0 4px;
+  }
 }
-.month-to-notes:hover {
-  color: var(--ink);
+@keyframes month-fill {
+  from {
+    scale: 0.7 1;
+  }
 }

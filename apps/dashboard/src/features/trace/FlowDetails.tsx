@@ -45,11 +45,11 @@ function RecordLink({
       if (original) inspect(original);
       else {
         await client.invalidateQueries({ queryKey: ["trace", batch] });
-        if (live.current && !session.aborted) notice("已核對批次，這筆原單目前無效。");
+        if (live.current && !session.aborted) notice("已核對批次，這筆原單目前無效。", "info");
       }
     } catch (error) {
       if (live.current && !session.aborted)
-        notice(error instanceof Error ? error.message : "原單讀取失敗");
+        notice(error instanceof Error ? error.message : "原單讀取失敗", "error");
     } finally {
       if (live.current) setPending(false);
     }

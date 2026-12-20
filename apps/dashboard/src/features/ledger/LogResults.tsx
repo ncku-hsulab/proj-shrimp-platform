@@ -1,20 +1,17 @@
-import { origin } from "./ledger";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Pin, PinOff } from "lucide-react";
-import { Button } from "@ui";
+import { PanelRightOpen, ListChecks } from "lucide-react";
+import { Button, SpringCheck, ScrollEdge, ScrollStart } from "@ui";
 import type { EventFilter } from "@/api/client";
 import type { Batch, Event } from "@/api/types";
-import { useCompact } from "@/hooks/useCompact";
+import { localInput } from "@/lib/time";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
-import { kinds, sites } from "@/lib/farm";
-import { formatTime } from "@/lib/time";
-import { EntryIcon, Hit } from "./EntryText";
+import { LogEntry } from "./LogEntry";
 import { EntryPreview } from "./EntryPreview";
 import { SelectionBar } from "./SelectionBar";
-import { changeSelection, matchContext, selectedEvents } from "./ledger";
+import { changeSelection, selectedEvents } from "./ledger";
 
 type ResultProps = {
   rows: Event[];
@@ -22,7 +19,7 @@ type ResultProps = {
   filter: EventFilter;
   query: Pick<
     UseInfiniteQueryResult,
-    "hasNextPage" | "isFetchingNextPage" | "fetchNextPage" | "isFetchNextPageError"
+    "hasNextPage" | "isFetching" | "isFetchingNextPage" | "fetchNextPage" | "isFetchNextPageError"
   >;
   previewOpen: boolean;
   setPreviewOpen: (open: boolean) => void;
@@ -46,13 +43,20 @@ export function LogResults({
   download,
 }: ResultProps) {
   const { inspect, site } = useApp();
-  const [offset, setOffset] = useWorkspaceState("logScroll/" + site, 0);
+  // A deferred query may still dispatch a scroll event after a filter change.
+  // Only its own virtual list can restore that position, never the next query.
+  const [position, remember] = useWorkspaceState<{ filter: EventFilter; top: number }>(
+    "logScroll/" + site,
+    { filter, top: 0 },
+  );
+  const offset = position.filter === filter ? position.top : 0;
+  const viewportId = useId();
+  const selectAllId = useId();
   const [state, setState] = useWorkspaceState<LedgerState>("logSelection/" + site, {
     filter,
     ids: empty,
   });
   const [focused, setFocused] = useState<string>();
-  const compact = useCompact();
   const [editing, edit] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const events = useMemo(() => new Map(rows.map((e) => [e.id, e])), [rows]);
@@ -60,7 +64,7 @@ export function LogResults({
   // same query restores its selection, while a new search always starts clean.
   const current = state.filter === filter && !changing ? state : undefined;
   const ids = current?.ids ?? empty;
-  const selecting = compact && (editing || ids.size > 0);
+  const selecting = editing || ids.size > 0;
   const selected = useMemo(() => selectedEvents(rows, ids), [rows, ids]);
   const pinned = current?.pinned && previewOpen ? events.get(current.pinned) : undefined;
   const choose = useCallback(
@@ -95,7 +99,7 @@ export function LogResults({
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => 62,
+    estimateSize: () => 68,
     overscan: 8,
     initialOffset: offset,
     getItemKey: (i) => rows[i].id,
@@ -123,6 +127,7 @@ export function LogResults({
   ]);
 
   const firstVisible = positions.find((r) => r.end > offset)?.index ?? 0;
+  const day = localInput(new Date(rows[firstVisible].at)).slice(0, 10).replaceAll("-", "/");
   const preview = pinned ?? (focused ? events.get(focused) : undefined) ?? rows[firstVisible];
   const search = filter.search?.trim() ?? "";
   const all = selected.length > 0 && selected.length === events.size;
@@ -133,10 +138,15 @@ export function LogResults({
         data-selected={selected.length > 0}
         data-selecting={selecting || undefined}
       >
-        <div className="log-header">
-          <label className="log-check" title={"選取已載入的 " + rows.length + " 筆"}>
-            <input
-              type="checkbox"
+        <div className="log-header log-meta">
+          <label
+            className="log-check"
+            inert={!selecting}
+            htmlFor={selectAllId}
+            title={"選取已載入的 " + rows.length + " 筆"}
+          >
+            <SpringCheck
+              id={selectAllId}
               aria-label={"選取已載入的 " + rows.length + " 筆"}
               disabled={changing}
               ref={(element) => {
@@ -146,14 +156,20 @@ export function LogResults({
               onChange={(e) => selectLoaded(e.target.checked)}
             />
           </label>
-          <div className="log-cols" aria-hidden="true">
-            <span>類別</span>
-            <span>場別與池號</span>
-            <span>作業內容</span>
-            <span className="log-actor">登記人</span>
-            <span>發生時間 ↓</span>
-          </div>
-          {compact && (
+          <output>
+            {selecting ? "全選" : day} ·{" "}
+            {query.isFetching || changing ? "更新中…" : "已載入 " + rows.length + " 筆"}
+          </output>
+          <div className="row">
+            {!previewOpen && !selecting && (
+              <button
+                type="button"
+                className="log-show-preview"
+                onClick={() => setPreviewOpen(true)}
+              >
+                <PanelRightOpen size={15} /> 開啟預覽
+              </button>
+            )}
             <button
               className="log-select-toggle"
               type="button"
@@ -163,16 +179,21 @@ export function LogResults({
                 edit(!selecting);
               }}
             >
+              {!selecting && <ListChecks size={16} />}
               {selecting ? "取消" : "選取"}
             </button>
-          )}
+          </div>
         </div>
         <div
           className="log-window"
           ref={scroll}
-          onScroll={(e) => setOffset(e.currentTarget.scrollTop)}
-          data-scroll-restoration-id="log-window"
+          onScroll={(e) => {
+            if (!changing && e.currentTarget.scrollTop !== offset)
+              remember({ filter, top: e.currentTarget.scrollTop });
+          }}
+          data-scroll-restoration-id={viewportId}
         >
+          <ScrollStart />
           <div style={{ height: virtual.getTotalSize(), position: "relative" }}>
             {positions.map((position) => {
               const event = rows[position.index];
@@ -207,6 +228,7 @@ export function LogResults({
               {isFetchNextPageError ? "重試" : "載入更多紀錄"}
             </Button>
           )}
+          <ScrollEdge />
         </div>
         <SelectionBar
           count={selected.length}
@@ -232,112 +254,3 @@ export function LogResults({
     </div>
   );
 }
-
-type EntryProps = {
-  event: Event;
-  batch?: Batch;
-  start: number;
-  size: number;
-  search: string;
-  checked: boolean;
-  selecting: boolean;
-  disabled: boolean;
-  active: boolean;
-  pinned: boolean;
-  focus: (id: string) => void;
-  pin: (id: string) => void;
-  choose: (id: string, checked: boolean) => void;
-  inspect: (event: Event) => void;
-};
-
-const LogEntry = memo(function LogEntry({
-  event: e,
-  batch,
-  start,
-  size,
-  search,
-  checked,
-  selecting,
-  active,
-  pinned,
-  disabled,
-  choose,
-  focus,
-  pin,
-  inspect,
-}: EntryProps) {
-  const context = matchContext(e, batch, search);
-  const title =
-    (e.pond || "交接單") + " " + kinds[e.kind] + " " + e.at.slice(0, 19).replace("T", " ");
-  return (
-    <div
-      className="log-item"
-      data-event-id={e.id}
-      data-checked={checked}
-      data-active={active}
-      data-pinned={pinned}
-      style={{ height: size, transform: "translateY(" + start + "px)" }}
-      onPointerEnter={(ev) => {
-        if (ev.pointerType !== "touch") focus(e.id);
-      }}
-      onFocus={() => focus(e.id)}
-    >
-      <label className="log-check">
-        <input
-          type="checkbox"
-          checked={checked}
-          aria-label={"選取 " + title}
-          disabled={disabled}
-          onChange={(ev) => choose(e.id, ev.target.checked)}
-        />
-      </label>
-      <button
-        className={"log-cols log-row" + (e.replacedBy ? " corrected" : "")}
-        type="button"
-        disabled={disabled}
-        aria-pressed={selecting ? checked : undefined}
-        onClick={() => (selecting ? choose(e.id, !checked) : inspect(e))}
-      >
-        <span className="log-kind">
-          <EntryIcon kind={e.kind} />
-          {kinds[e.kind]}
-        </span>
-        <span className="log-pond">
-          <strong>
-            <Hit text={e.pond || "交接單"} search={search} />
-          </strong>
-          <small>{sites[e.site]}</small>
-        </span>
-        <span className="log-summary">
-          <span>
-            {e.replacedBy ? "已更正 · " : e.supersedes ? "修訂 · " : ""}
-            <Hit text={e.summary} search={search} />
-          </span>
-          {context && (
-            <small>
-              <Hit text={context} search={search} />
-            </small>
-          )}
-        </span>
-        <span className="log-actor">
-          <Hit text={e.actor} search={search} />
-          <small>{origin(e)}</small>
-        </span>
-        <time dateTime={e.at}>
-          {formatTime(e.at)}
-          <small>{e.at.slice(0, 4)}</small>
-        </time>
-      </button>
-      <button
-        type="button"
-        className="log-pin"
-        disabled={disabled}
-        aria-label={(pinned ? "取消釘選 " : "釘選 ") + title}
-        title={pinned ? "取消釘選" : "釘選這筆預覽"}
-        onClick={() => pin(e.id)}
-      >
-        {pinned ? <PinOff size={15} /> : <Pin size={15} />}
-      </button>
-    </div>
-  );
-});

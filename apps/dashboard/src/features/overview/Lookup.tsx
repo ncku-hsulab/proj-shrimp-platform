@@ -46,7 +46,9 @@ export function Lookup({
   open,
   close,
   choose,
+  purpose = "find",
 }: {
+  purpose?: "find" | "entry";
   open: boolean;
   close: () => void;
   choose: (p: Pond) => void;
@@ -62,6 +64,7 @@ export function Lookup({
   const query = needle.trim();
   const results = useMemo(() => {
     if (!open) return [];
+    if (!query && purpose === "entry") return board.ponds.filter((p) => p.site === site);
     if (!query) {
       const keys = new Set([
         ...recent,
@@ -69,13 +72,13 @@ export function Lookup({
         ...board.ponds.filter((p) => p.site === site && p.attention).map(keyOf),
       ]);
       return Array.from(keys, (k) => board.ponds.find((p) => keyOf(p) === k))
-        .filter((p): p is Pond => !!p)
+        .filter((p): p is Pond => p?.site === site)
         .slice(0, 6);
     }
     return board.ponds
       .filter((p) => p.site === site && matchesPond(p, query, board.batches))
       .sort((a, b) => rank(a, query, site) - rank(b, query, site));
-  }, [open, query, board, site, selected, recent]);
+  }, [open, query, board, site, selected, recent, purpose]);
   const active = Math.min(index, results.length - 1);
   const target = results[active];
   function pick(p: Pond) {
@@ -143,7 +146,9 @@ export function Lookup({
                     }}
                     transition={{ duration: reduce ? 0.1 : 0.26, ease: [0.22, 0.87, 0.27, 1] }}
                   >
-                    <Radix.Title className="sr-only">查找池缸</Radix.Title>
+                    <Radix.Title className="sr-only">
+                      {purpose === "entry" ? "選擇登記池位" : "查找池缸"}
+                    </Radix.Title>
                     <div className="lookup-line">
                       <label>
                         <Search size={19} />
@@ -164,11 +169,13 @@ export function Lookup({
                       <Radix.Close aria-label="取消搜尋">取消</Radix.Close>
                     </div>
                     <output className="lookup-scope">
-                      {query
-                        ? sites[site] + " · " + results.length + " 池"
-                        : recent.length
-                          ? "最近查找與待追蹤"
-                          : "目前池位與待追蹤"}
+                      {purpose === "entry"
+                        ? sites[site] + " · 選擇登記池位"
+                        : query
+                          ? sites[site] + " · " + results.length + " 池"
+                          : recent.length
+                            ? "最近查找與待追蹤"
+                            : "目前池位與待追蹤"}
                     </output>
                     <AutoHeight>
                       <ChoiceList

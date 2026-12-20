@@ -1,0 +1,132 @@
+.status-mark {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.btn[aria-busy="true"]:disabled {
+  opacity: 0.9;
+}
+.status-mark.spin {
+  animation: none;
+}
+.status-ring {
+  stroke-opacity: 0;
+  fill: currentColor;
+  fill-opacity: 0.15;
+  transition:
+    fill-opacity 160ms ease,
+    stroke-opacity 160ms ease;
+}
+.status-mark[data-status="running"] .status-ring {
+  stroke-opacity: 0.25;
+  fill-opacity: 0;
+}
+.status-arc {
+  stroke-dasharray: 34 66;
+  transform-origin: 50% 50%;
+  animation: status-turn 890ms linear infinite;
+}
+.status-result {
+  stroke-dasharray: 1;
+  animation: status-draw 270ms cubic-bezier(0.33, 0.73, 0.24, 1);
+}
+@keyframes status-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes status-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.toast {
+  --message-accent: var(--positive);
+  position: fixed;
+  z-index: 55;
+  bottom: calc(var(--tabs, 0px) + var(--notice-space, 0px) + clamp(16px, 2.4vh, 28px));
+  left: 50%;
+  translate: -50% 0;
+  max-width: min(
+    480px,
+    100vw - 32px - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)
+  );
+  width: max-content;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 5px 5px 6px 16px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow:
+    0 2px 6px #06070b0f,
+    0 10px 32px -6px #06070b29;
+  border-radius: 20px;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.toast[data-tone="error"] {
+  --message-accent: var(--brand);
+}
+.toast[data-tone="info"] {
+  --message-accent: var(--accent);
+}
+.toast[aria-hidden] {
+  pointer-events: none;
+}
+.toast .status-mark {
+  color: var(--message-accent);
+}
+.toast-text {
+  padding-block: 7px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 530;
+  line-height: 1.45;
+}
+.toast-track {
+  position: absolute;
+  inset: auto 19px 1px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.toast-track > span {
+  display: block;
+  height: 2px;
+  background: var(--message-accent);
+  opacity: 0.66;
+  transform-origin: left;
+}
+.toast button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: background-color var(--fast);
+}
+.toast button:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .toast button:hover {
+    background: var(--hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-mark .status-arc,
+  .status-mark .status-result {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .toast {
+    outline: 1px solid CanvasText;
+  }
+  .status-ring {
+    stroke-opacity: 1;
+  }
+}

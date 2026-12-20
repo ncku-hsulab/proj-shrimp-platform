@@ -1,0 +1,322 @@
+/* The location, routes, and tools occupy the same rail in all modes.
+   Documents dock it vertically. Width only changes by explicit choice. */
+@media screen and (min-width: 961px) {
+  :root:has(.masthead) {
+    --rail-gutter: 88px;
+    --rail-size: 58px;
+    --docked-rail: 66px;
+    --expanded-rail: 184px;
+    --sidebar: calc(var(--rail-gutter) + env(safe-area-inset-left));
+    --rail-ease: cubic-bezier(0.2, 0.78, 0.23, 1);
+  }
+  .workspace-body:not([data-area="home"]) {
+    padding-inline-start: var(--sidebar);
+  }
+  header.masthead {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: calc(var(--expanded-rail) + env(safe-area-inset-left));
+    background: transparent;
+    pointer-events: none;
+  }
+  .masthead .app-bar {
+    height: 100%;
+    padding: 0 0 0 env(safe-area-inset-left);
+    justify-content: flex-start;
+  }
+  .masthead .app-bar > * {
+    pointer-events: auto;
+  }
+  .rail {
+    --route-gap: clamp(3px, 0.9dvh, 7px);
+    --rail-button: clamp(23px, calc((100dvh - 50px - 5 * var(--route-gap)) / 11), 44px);
+    --rail-gap: 6px;
+    --rail-hover: #ffffff14;
+    border-radius: 99px;
+    background: var(--rail-tone);
+    color: var(--rail-text);
+    padding: var(--rail-gap);
+    width: var(--rail-size);
+    margin-left: calc((var(--rail-gutter) - var(--rail-size)) / 2);
+    flex: none;
+    height: var(--rail-height);
+    justify-content: space-between;
+    transition:
+      width 340ms var(--rail-ease),
+      height 380ms var(--rail-ease),
+      padding 340ms var(--rail-ease),
+      border-radius 370ms var(--rail-ease),
+      margin-left 340ms var(--rail-ease),
+      box-shadow 320ms;
+    --links: 6;
+    --tool-height: min(var(--rail-button), 38px);
+    --rail-height: calc(
+      2 * var(--rail-gap) + (var(--links) + 1) * var(--rail-button) + (var(--links) - 1) *
+        var(--route-gap) + 4 * var(--tool-height) + 29px
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow:
+      0 6px 20px #10102012,
+      0 1px 4px #10102009;
+  }
+  .masthead[data-overview] .rail {
+    --links: 5;
+  }
+  .rail-top {
+    flex: none;
+    position: relative;
+    height: calc(var(--rail-button) + var(--tool-height) + 1px);
+    transition: height 360ms var(--rail-ease);
+  }
+  .rail-top .app-location {
+    width: 100%;
+    transition: width 340ms var(--rail-ease);
+  }
+  .rail-toggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: calc(var(--rail-button) + 1px);
+    right: calc(50% - var(--tool-height) / 2);
+    width: var(--tool-height);
+    height: var(--tool-height);
+    border-radius: 50%;
+    color: #d2d2d6;
+    transition:
+      top 350ms var(--rail-ease),
+      right 350ms var(--rail-ease),
+      background 150ms;
+  }
+  .rail-toggle:hover {
+    background: var(--rail-hover);
+    color: var(--rail-text);
+  }
+  .rail-toggle:active > svg {
+    scale: 0.9;
+  }
+
+  .bar-tabs,
+  .rail .header-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .bar-dropdown {
+    position: relative;
+  }
+  .rail .header-tools {
+    position: relative;
+    width: 100%;
+    flex: none;
+    height: calc(3 * var(--tool-height) + 12px);
+    transition: height 370ms var(--rail-ease);
+  }
+  .rail .header-tools .header-tool:first-child {
+    --order: 0;
+  }
+  .rail .header-tools .header-tool:nth-child(2) {
+    --order: 1;
+  }
+  .rail .header-tools .header-tool:nth-child(3) {
+    --order: 2;
+  }
+  .rail .header-tools::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 22.5%;
+    width: 55%;
+    height: 1px;
+    background: #ffffff35;
+    margin: 0 0 5px;
+  }
+  .bar-tabs > .nav-link,
+  .bar-dropdown > button,
+  .rail .header-tools .header-tool {
+    flex: none;
+    width: 100%;
+    height: var(--rail-button);
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 40px;
+    background: transparent;
+    color: #dedee2;
+  }
+  .rail .header-tools .header-tool {
+    width: 42px;
+    height: var(--tool-height);
+    position: absolute;
+    left: calc(50% - 21px);
+    top: calc(8px + var(--order) * (var(--tool-height) + 2px));
+    transition:
+      top 360ms var(--rail-ease),
+      left 360ms var(--rail-ease),
+      background 140ms;
+  }
+  .rail .header-tools .header-tool:hover,
+  .bar-tabs > .nav-link:not(.active):hover,
+  .bar-dropdown > button:not(.active):is(:hover, [aria-expanded="true"]) {
+    color: var(--rail-text);
+    background: var(--rail-hover);
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-symbol svg {
+    height: 19px;
+    width: 19px;
+    stroke-width: 1.75;
+  }
+  .bar-tabs {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    gap: var(--route-gap);
+  }
+  .bar-tabs > .nav-current {
+    inset: 0 0 auto;
+    height: var(--rail-button);
+    border-radius: 42px;
+    background: var(--rail-text);
+    transform: translateY(calc(var(--position) * (100% + var(--route-gap))));
+    transition:
+      transform 385ms cubic-bezier(0.23, 0.83, 0.21, 1.04),
+      border-radius 340ms var(--rail-ease);
+    pointer-events: none;
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link {
+    --symbol-shift: 0px;
+    transition:
+      color 185ms,
+      background 150ms;
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-symbol {
+    position: absolute;
+    left: calc((var(--rail-size) - 2 * var(--rail-gap) - 19px) / 2);
+    top: calc(50% - 9.5px);
+    transform: translateY(var(--symbol-shift));
+    transition:
+      transform 305ms var(--rail-ease),
+      left 340ms var(--rail-ease);
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-text,
+  .rail .nav-caption {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 130ms,
+      transform 210ms var(--rail-ease);
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-text {
+    left: 43px;
+    transform: translateX(-7px);
+  }
+  .rail .nav-caption {
+    top: calc(50% + 3px);
+    font-size: 11px;
+    line-height: 1.25;
+    font-weight: 560;
+    transform: translateY(4px);
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link.active {
+    color: var(--rail-tone);
+    --symbol-shift: -8px;
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link.active .nav-caption {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 95ms;
+  }
+  .bar-dropdown > button .group-arrow {
+    position: absolute;
+    right: 2px;
+    width: 11px;
+    height: 11px;
+    opacity: 0.6;
+  }
+  .bar-dropdown > button.active .group-arrow {
+    display: none;
+  }
+  .rail .pending-dot {
+    right: 10px;
+    top: 7px;
+    background: #f7ae64;
+  }
+  .rail .bar-links {
+    position: absolute;
+    z-index: 3;
+    left: calc(100% + 14px);
+    bottom: 0;
+    min-width: 196px;
+    padding: 7px;
+    border-radius: 20px;
+    --hover: #ffffff15;
+    --control: #ffffff22;
+    --ink: var(--rail-text);
+    --muted: #e7e7ea;
+    background: var(--rail-tone);
+    color: var(--rail-text);
+    box-shadow:
+      var(--material-shadow),
+      0 10px 44px #00000017;
+    transform-origin: bottom left;
+  }
+  .rail .bar-links .nav-link {
+    font-size: 14px;
+    color: var(--rail-text);
+  }
+  .rail .bar-links .active .nav-symbol {
+    color: var(--rail-text);
+  }
+  .rail .bar-links .count {
+    color: #f7ae64;
+  }
+  .rail .header-tool[data-hint]::after,
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link[data-label]::after {
+    left: calc(100% + 14px);
+    right: auto;
+    top: auto;
+    background: #252528;
+    color: #f9f8f6;
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link[data-label]::after {
+    content: attr(data-label);
+  }
+  .rail .header-tool:focus-visible,
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link:focus-visible {
+    outline-color: #ace3ff;
+    outline-offset: 0;
+  }
+}
+@media screen and (min-width: 961px) and (max-height: 520px) {
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-caption {
+    display: none;
+  }
+  .rail :is(.bar-tabs, .bar-dropdown) > .nav-link.active {
+    --symbol-shift: 0px;
+  }
+  .rail .bar-links {
+    position: fixed;
+    left: calc(var(--sidebar) + 8px);
+    bottom: 24px;
+  }
+}
+@media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+  .workspace-body:not([data-area="home"]) {
+    transition: padding-inline-start 340ms var(--rail-ease);
+  }
+  :root:active-view-transition .workspace-body {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-body {
+    transition-property: none;
+  }
+}

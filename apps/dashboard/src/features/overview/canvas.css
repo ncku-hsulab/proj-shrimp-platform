@@ -1,22 +1,11 @@
-.page:has(.field-workspace) {
-  margin: 0 0 0 var(--tool-space);
-  padding: 0;
-  max-width: none;
-}
-.field-workspace {
-  --edge: clamp(20px, 2.4vw, 46px);
-  --inspector-width: clamp(313px, 24.7vw, 394px);
-  display: flex;
-  height: calc(100dvh - var(--topbar) - var(--tabs));
-  min-height: 418px;
-}
+@import "./map-view.css";
+@import "./ruler.css";
 .field-detail {
   width: var(--inspector-width);
   flex: none;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  border-right: 1px solid var(--line);
   background: var(--paper);
 }
 .field-canvas {
@@ -44,7 +33,7 @@
 }
 .field-head {
   gap: 12px;
-  padding: clamp(20px, 3.35vh, 42px) var(--edge) 8px;
+  padding: 9px var(--edge) 5px;
   flex-wrap: wrap;
 }
 .field-head > .pond-switcher {
@@ -62,7 +51,6 @@
   font-size: 12px;
   gap: 9px;
   color: var(--muted);
-  margin-block-start: 5px;
   font-variant-numeric: tabular-nums;
 }
 .sync-time i {
@@ -140,371 +128,14 @@
 .legend .attention {
   background: var(--amber);
 }
-.plan-wrap {
-  position: relative;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.field-canvas .plan-wrap {
-  flex: 1;
-}
-.plan-scroll {
-  overflow: auto;
-  touch-action: pan-x pan-y;
-  overflow-anchor: none;
-  position: relative;
-  container-type: size;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.field-canvas .plan-scroll {
-  flex: 1;
-}
-.plan-scroll[data-zoomed] {
-  cursor: grab;
-}
-.plan-scroll[data-zoomed]:active {
-  cursor: grabbing;
-}
-.plan-stage {
-  --fit: min(98cqw, calc(95cqh * var(--plan-ratio)));
-  width: max(100%, calc(var(--fit) * var(--plan-zoom)));
-  height: max(100%, calc(var(--fit) * var(--plan-zoom) / var(--plan-ratio)));
-  display: grid;
-  place-items: center;
-}
-.plan-size {
-  width: calc(var(--fit) * var(--plan-zoom));
-  position: relative;
-  aspect-ratio: var(--plan-ratio);
-}
-.map-beacon:not([hidden]) {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-  border-radius: 14px;
-  padding: 7px 12px;
-  white-space: nowrap;
-  transition:
-    left 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
-    top 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.map-beacon > span {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  animation: label-in 0.2s ease-out both;
-}
-.map-beacon b {
-  font-weight: 600;
-  font-size: 14px;
-}
-.map-beacon small {
-  font-weight: 430;
-  font-size: 12px;
-}
-.map-beacon::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: calc(50% + var(--delta));
-  height: var(--leader);
-  border-left: 1px dashed color-mix(in srgb, var(--ink) 74%, transparent);
-}
-.map-beacon.below {
-  transform: translate(-50%, 0);
-}
-.map-beacon.below::after {
-  top: auto;
-  bottom: 100%;
-}
-@keyframes label-in {
-  from {
-    opacity: 0.35;
-    translate: 0 3px;
-  }
-}
-.plan-controls,
-.map-tools,
-.zone-locator {
-  display: flex;
-  align-items: center;
-}
-.plan-controls {
-  gap: 10px;
-  justify-content: space-between;
-  padding-inline: var(--edge);
-  order: 2;
-}
-.plan-controls .segments {
-  border-radius: 16px;
-  padding: 4px;
-}
-.plan-controls .segments button {
-  min-height: 30px;
-  border-radius: 12px;
-  font-size: 12px;
-  padding-inline: 11px;
-}
-.zone-locator {
-  position: relative;
-  gap: 8px;
-  color: var(--ink);
-  font-size: 12px;
-  height: 38px;
-  padding: 0 13px;
-  border-radius: 16px;
-}
-.zone-locator:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.zone-locator select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  opacity: 0;
-}
-.map-tools {
-  margin: 0;
-  min-width: 0;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 16px;
-}
-.map-tools .zone-locator {
-  height: 32px;
-}
-.map-tools .zone-locator:hover {
-  background: var(--hover);
-  border-radius: 12px;
-}
-.map-tools .zone-locator span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.map-tools .zone-locator svg {
-  flex: none;
-}
-.map-tools .icon-btn.sm {
-  width: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: 11px;
-}
-.map-tools svg {
-  width: 16px;
-  height: 16px;
-}
-.map-tools .btn:not(:disabled) {
-  color: var(--ink);
-}
-.history-ruler {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  margin: clamp(16px, 2.8vh, 38px) var(--edge) clamp(22px, 3vh, 46px);
-  padding-top: clamp(12px, 2.3vh, 24px);
-}
-.time-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  white-space: nowrap;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.time-link small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-}
-.time-link svg:last-child {
-  align-self: flex-start;
-  color: var(--muted);
-}
-.time-link:hover svg:last-child {
-  color: var(--ink);
-  translate: 1px -1px;
-}
-.ruler-track {
-  position: relative;
-  flex: 1;
-  height: 45px;
-  margin-inline: 4px 2px;
-}
-.ruler-track input[type="range"] {
-  cursor: ew-resize;
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  border: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-}
-.ruler-track:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-.ruler-ticks {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  height: 19px;
-}
-.ruler-ticks i {
-  width: 1px;
-  height: 6px;
-  background: var(--border);
-  position: relative;
-}
-.ruler-ticks i[data-past] {
-  background: color-mix(in srgb, var(--ink) 36%, transparent);
-}
-.ruler-ticks i:nth-child(6n + 1) {
-  height: 11px;
-}
-.ruler-ticks i[data-day] {
-  height: 17px;
-  background: var(--muted);
-}
-.ruler-ticks span {
-  position: absolute;
-  top: 100%;
-  margin-top: 6px;
-  white-space: nowrap;
-  translate: -50% 0;
-  color: var(--muted);
-  font: 480 11px var(--font);
-  font-variant-numeric: tabular-nums;
-}
-.ruler-ticks i:first-child span {
-  translate: 0;
-}
-.ruler-ticks i:last-child span {
-  translate: -100%;
-}
-.tick-index {
-  position: absolute;
-  left: calc(var(--hour) * 100%);
-  height: 23px;
-  top: -3px;
-  width: 2px;
-  translate: -1px 0;
-  background: var(--ink);
-  pointer-events: none;
-}
-.tick-index::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  translate: -50% 0;
-  width: 7px;
-  height: 7px;
-  background: var(--ink);
-  border-radius: 50%;
-}
-.tick-tag {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: clamp(50px, calc(var(--cursor) * 100%), 100% - 50px);
-  translate: -50% 0;
-  padding: 5px 10px;
-  font-size: 12px;
-  white-space: nowrap;
-  background: var(--raised);
-  box-shadow: var(--shade);
-  border-radius: 10px;
-  pointer-events: none;
-}
-.time-reset {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--tint);
-}
-.atlas-list {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: 14px;
-  flex: 1;
-  margin: 18px var(--edge);
-}
-.table-search {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.table-search .segments {
-  margin-left: auto;
-}
-.table-search .search {
-  flex: 1;
-  max-width: 310px;
-}
-.pond-list {
-  flex: 1;
-  border-block: 1px solid var(--line);
-  font-size: 13px;
-  background: var(--paper);
-}
-.pond-list th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.pond-list tr.selected-row {
-  background: var(--accent-wash);
-}
-.pond-list td:first-child,
-.pond-list th:first-child {
-  position: sticky;
-  left: 0;
-  background: var(--surface);
-}
-.pond-list th:first-child {
-  z-index: 2;
-}
-.pond-list .selected-row td:first-child {
-  background: var(--tint);
-}
-.pond-list td:first-child button {
-  color: var(--ink);
-}
 .pond-peek {
   display: none;
-}
-@media (max-height: 760px) and (min-width: 961px) {
-  .field-head {
-    padding-top: 16px;
-  }
-
-  .history-ruler {
-    margin-block: 13px 8px;
-    padding-top: 12px;
-  }
 }
 @media (max-width: 1120px) {
   .legend {
     gap: 3px 14px;
   }
-  .history-ruler {
-    gap: 15px;
-  }
 }
-
 /* Only the changing parts of the workspace participate. The top and side
    controls stay in place, and the canvas keeps its aspect ratio. */
 @media (prefers-reduced-motion: no-preference) {
@@ -515,29 +146,18 @@
   :root:active-view-transition-type(workspace)::view-transition-new(root) {
     animation: none;
   }
-  :root:active-view-transition-type(pond-resize) .field-workspace > .field-detail {
-    view-transition-name: pond-inspector;
-  }
-  :root:active-view-transition-type(pond-resize) .field-canvas {
-    view-transition-name: pond-canvas;
-  }
-  ::view-transition-image-pair(pond-canvas) {
-    overflow: clip;
-  }
-  ::view-transition-old(pond-canvas),
-  ::view-transition-new(pond-canvas) {
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-  ::view-transition-old(pond-inspector) {
-    animation: slide-pond 210ms ease-in reverse both;
-  }
-  ::view-transition-new(pond-inspector) {
-    animation: slide-pond 280ms var(--route-ease) both;
-  }
   :root:active-view-transition-type(map-change) .field-canvas {
     view-transition-name: map-mode;
+  }
+  :root:active-view-transition-type(map-change) .field-head {
+    view-transition-name: map-actions;
+  }
+  ::view-transition-old(map-actions) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(map-actions) {
+    animation: none;
   }
   :root:active-view-transition-type(map-change) .pond-peek {
     view-transition-name: map-summary;
@@ -547,16 +167,6 @@
   }
   ::view-transition-old(map-mode) {
     animation: reveal-map 160ms ease-in reverse both;
-  }
-}
-@keyframes slide-pond {
-  from {
-    opacity: 0;
-    translate: -32px 0;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
   }
 }
 @keyframes reveal-map {

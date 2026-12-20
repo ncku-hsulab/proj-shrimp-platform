@@ -7,16 +7,19 @@ import { ApiError } from "@/api/client";
 import { describe, serial } from "./common";
 import { newDraft, type Page, type Draft } from "./review/reading";
 import type { PageScan } from "./schema";
+import type { Reading } from "./files/import";
+
+type Progress = Reading & { files: number; started: number; checking?: boolean };
 
 type Batch = {
   pages: Page[];
   active: string;
   failures: string[];
-  progress: string;
+  progress?: Progress;
   saving: string;
   problem?: string;
 };
-const empty: Batch = { pages: [], active: "", failures: [], progress: "", saving: "" };
+const empty: Batch = { pages: [], active: "", failures: [], saving: "" };
 function append(
   prev: Batch,
   form: PaperForm,
@@ -86,10 +89,18 @@ export function useIntake(scope?: PaperContext) {
     controllerRef.current = new AbortController();
     const login = api.signal();
     const signal = AbortSignal.any([login, controllerRef.current.signal]);
-    update((prev) => ({ ...prev, progress: "正在辨識 " + files[0].name, failures: [] }));
+    const batch = { files: files.length, started: performance.now() };
+    update((prev) => ({
+      ...prev,
+      progress: { ...batch, file: 1, name: files[0].name },
+      failures: [],
+    }));
+    const onRead = (current: Reading) => {
+      if (!signal.aborted) update((prev) => ({ ...prev, progress: { ...batch, ...current } }));
+    };
     try {
       const { importPages } = await import("./files/import");
-      for await (const item of importPages(files, signal)) {
+      for await (const item of importPages(files, signal, onRead)) {
         const source = item.name + (item.of > 1 ? " · " + item.page + " / " + item.of : "");
         if ("error" in item) {
           failure(source + "　" + item.error);
@@ -97,6 +108,9 @@ export function useIntake(scope?: PaperContext) {
         }
         try {
           const { scan } = item;
+          update((prev) =>
+            prev.progress ? { ...prev, progress: { ...prev.progress, checking: true } } : prev,
+          );
           const form = await api.paper(scan.id, signal);
           signal.throwIfAborted();
           if (form.site !== site)
@@ -109,12 +123,11 @@ export function useIntake(scope?: PaperContext) {
           signal.throwIfAborted();
           failure(source + "　" + describe(error));
         }
-        update((prev) => ({ ...prev, progress: "已處理 " + source }));
       }
     } catch (error) {
       if (!signal.aborted) failure(describe(error));
     } finally {
-      if (!login.aborted) update((prev) => ({ ...prev, progress: "" }));
+      if (!login.aborted) update((prev) => ({ ...prev, progress: undefined }));
       controllerRef.current = null;
     }
   }
@@ -164,7 +177,7 @@ export function useIntake(scope?: PaperContext) {
           };
         }),
       }));
-      notice("已重新讀取原單和池況，請再次核對。");
+      notice("已重新讀取原單和池況，請再次核對。", "info");
     } catch (error) {
       if (!login.aborted) update((prev) => ({ ...prev, problem: describe(error) }));
     } finally {

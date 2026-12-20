@@ -1,6 +1,7 @@
+import { DockTitle } from "@/app/routing/DockTitle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Plus, Pipette, Wheat, Shell, Shrimp, Droplets } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Button, Segments } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -13,7 +14,7 @@ import { MaterialEditor } from "./MaterialEditor";
 import { blankMaterial, categories, isAdditive } from "./catalog";
 import "./materials.css";
 
-const icons = { feed: Wheat, fresh: Shell, live: Shrimp, additive: Pipette, carbon: Droplets };
+import { MaterialMark } from "./MaterialMark";
 const sections = [
   { value: "feed", label: "餌料" },
   { value: "additive", label: "添加劑" },
@@ -53,9 +54,11 @@ export function Materials() {
           </Button>
         )}
       </div>
-      <div className="material-tools">
+      <div className="material-tools title-dock sticky-edge">
+        <DockTitle />
         <SearchBox placeholder="搜尋品號或品名" value={term} onChange={search} />
         <Segments
+          indicator="capsule"
           name="品項分類"
           items={sections}
           value={section}
@@ -84,11 +87,10 @@ export function Materials() {
       ) : (
         <ul className="material-list">
           {rows.map(({ item: m, at }) => {
-            const Icon = icons[m.category];
             return (
               <li key={m.id}>
                 <button type="button" onClick={() => open(m)}>
-                  <Icon size={22} aria-hidden />
+                  <MaterialMark item={m} size={38} />
                   <span className="material-name">
                     <strong>{m.code}</strong> <span>{m.name}</span>
                   </span>

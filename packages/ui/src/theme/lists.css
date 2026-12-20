@@ -1,0 +1,81 @@
+.choice-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 14px;
+}
+.choice-cursor {
+  background: var(--sheet-control);
+  border-radius: 15px;
+  pointer-events: none;
+}
+.choice-list [role="option"] {
+  position: relative;
+  cursor: pointer;
+}
+.dialog-body {
+  scroll-padding-block: 16px;
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  [data-slot="scroll-fade"] {
+    mask-image: none !important;
+  }
+}
+
+/* Related short readings share one surface, with a single focus row. */
+.field-list {
+  background: var(--field-fill);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.field-list .field {
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  gap: 12px;
+  padding-inline: 16px;
+  cursor: text;
+  transition: background-color var(--fast);
+}
+.field-list .field + .field:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 16px;
+  height: 1px;
+  background: var(--line);
+}
+.field-list .field > span:first-child {
+  font-size: 14px;
+  font-weight: 480;
+  flex-shrink: 0;
+}
+.field-list .field input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  padding: 0;
+  min-height: 47px;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: textfield;
+  box-shadow: none;
+}
+.field-list input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+.field-list .field:focus-within {
+  background-color: var(--field-active);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.field-list .field:focus-within::before,
+.field-list .field:focus-within + .field::before {
+  opacity: 0;
+}
+.field-list .field:focus-within > span:first-child {
+  color: var(--accent);
+}
+.field-list .field input:focus::placeholder {
+  color: transparent;
+}

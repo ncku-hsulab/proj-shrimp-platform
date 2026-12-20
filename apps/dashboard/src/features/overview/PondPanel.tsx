@@ -146,7 +146,7 @@ function DetailsRow({
   );
 }
 
-function PondCommands({ rounds }: { rounds?: () => void }) {
+export function PondCommands({ rounds }: { rounds?: () => void }) {
   const { selected: pond, edit } = useApp();
   const open = !!pond.cycleId;
   return (
@@ -202,11 +202,7 @@ export function PondSheet({
   );
 }
 
-type PanelProps =
-  | { layout: "sheet"; rounds?: never }
-  | { layout: "inspector"; rounds?: () => void };
-
-export function PondPanel({ layout, rounds }: PanelProps) {
+export function PondPanel({ layout }: { layout: "sheet" | "inspector" }) {
   const { selected: p, site, area, user, edit, queries } = useApp();
   const jump = useJump();
   const location = useLocationText();
@@ -367,11 +363,6 @@ export function PondPanel({ layout, rounds }: PanelProps) {
             全部作業紀錄 <ArrowUpRight size={14} />
           </button>
         </DetailsRow>
-      )}
-      {rounds && allowed && (
-        <div className="field-commands">
-          <PondCommands rounds={rounds} />
-        </div>
       )}
     </aside>
   );

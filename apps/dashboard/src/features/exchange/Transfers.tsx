@@ -1,7 +1,8 @@
+import { DockTitle } from "@/app/routing/DockTitle";
 import { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, ChevronDown, Clock3, MoveRight } from "lucide-react";
-import { Button, Field } from "@ui";
+import { Selector, Button, Field } from "@ui";
 import { FilterSheet } from "@/components/FilterSheet";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -152,9 +153,11 @@ export function Transfers() {
         <h1>跨場交接</h1>
         <StartOrder />
       </div>
-      <div className="exchange-tools">
+      <div className="exchange-tools title-dock sticky-edge">
+        <DockTitle />
         <Segments
           name="交接單狀態"
+          indicator="capsule"
           value={stage}
           choose={(v) => {
             setStage(v);
@@ -186,45 +189,44 @@ export function Transfers() {
             {(draft, change) => (
               <>
                 <Field label="狀態" className="span">
-                  <select
+                  <Selector
                     value={draft.stage}
-                    onChange={(e) => change({ stage: e.target.value as Stage })}
+                    onValueChange={(nextChoice) => change({ stage: nextChoice as Stage })}
                   >
                     {stages.map((key) => (
                       <option key={key} value={key}>
                         {labels[key]} · {counts[key]}
                       </option>
                     ))}
-                  </select>
+                  </Selector>
                 </Field>
                 <Field label="方向" className="span">
-                  <select
+                  <Selector
                     value={draft.direction}
-                    onChange={(e) => change({ direction: e.target.value as Direction })}
+                    onValueChange={(nextChoice) => change({ direction: nextChoice as Direction })}
                   >
                     <option value="both">全部方向</option>
                     <option value="annan">安南 → 花蓮</option>
                     <option value="hualien">花蓮 → 安南</option>
-                  </select>
+                  </Selector>
                 </Field>
               </>
             )}
           </FilterSheet>
-          <label>
-            <select
+          <div className="picker-slot">
+            <Selector
               aria-label="交接方向"
               value={direction}
-              onChange={(e) => {
-                setDirection(e.target.value as Direction);
+              onValueChange={(nextChoice) => {
+                setDirection(nextChoice as Direction);
                 resetPage();
               }}
             >
               <option value="both">全部方向</option>
               <option value="annan">安南 → 花蓮</option>
               <option value="hualien">花蓮 → 安南</option>
-            </select>
-            <ChevronDown size={14} aria-hidden="true" />
-          </label>
+            </Selector>
+          </div>
           <SearchBox
             value={search}
             onChange={(v) => {

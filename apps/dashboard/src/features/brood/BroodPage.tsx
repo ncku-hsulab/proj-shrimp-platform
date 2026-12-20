@@ -18,20 +18,12 @@ export function BroodPage() {
       <Loading />
     );
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>種蝦與繁殖</h1>
-          <p>安南試驗場 · 眼標、配對與子代紀錄</p>
-        </div>
-      </div>
-      <BroodPanel
-        board={board}
-        brood={data.data}
-        canWrite={area === "work" && writable(user, "annan")}
-        initialTag={tag}
-        save={(entry, data) => save(entry, { kind: "brood", data })}
-      />
-    </>
+    <BroodPanel
+      board={board}
+      brood={data.data}
+      canWrite={area === "work" && writable(user, "annan")}
+      initialTag={tag}
+      save={(entry, data) => save(entry, { kind: "brood", data })}
+    />
   );
 }

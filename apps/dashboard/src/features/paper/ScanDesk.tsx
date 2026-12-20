@@ -1,16 +1,7 @@
-import { useRef, useState } from "react";
-import {
-  Camera,
-  FileUp,
-  Files,
-  ScanLine,
-  X,
-  LoaderCircle,
-  Scan,
-  FileCheck2,
-  FileText,
-} from "lucide-react";
-import { Button, Dialog } from "@ui";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, useIsPresent } from "motion/react";
+import { Camera, FileUp, Files, ScanLine, X, Scan, FileText } from "lucide-react";
+import { Button, Dialog, StatusMark } from "@ui";
 import { completed, serial, titles } from "./common";
 import type { Intake } from "./useIntake";
 import { Review } from "./review/Review";
@@ -67,8 +58,67 @@ function PaperStack() {
     </svg>
   );
 }
+function Elapsed({ start }: { start: number }) {
+  const [now, show] = useState(() => performance.now());
+  useEffect(() => {
+    const clock = setInterval(() => show(performance.now()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+  return (
+    <span className="scan-elapsed" aria-hidden>
+      {now - start >= 1000 ? Math.floor((now - start) / 1000) + " 秒" : ""}
+    </span>
+  );
+}
+
+function useScanTransition() {
+  return { duration: useReducedMotion() ? 0 : 0.18, ease: [0.2, 0.78, 0.3, 1] as const };
+}
+
+function ReadingStrip({
+  progress,
+  stop,
+}: {
+  progress: NonNullable<Intake["state"]["progress"]>;
+  stop: () => void;
+}) {
+  const { name, file, files, pages, started, checking } = progress;
+  const present = useIsPresent();
+  const transition = useScanTransition();
+  const phase = checking ? "核對原單" : pages ? "辨識中" : "讀取中";
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={transition}
+      aria-hidden={!present || undefined}
+      style={{ overflow: "clip" }}
+    >
+      <div className="scan-progress">
+        <StatusMark status="running" />
+        <output aria-atomic="true">
+          <strong>
+            {phase}
+            {files > 1 && <span>{" · " + file + "/" + files + " 檔"}</span>}
+            {pages && pages.total > 1 && (
+              <span>{" · " + pages.current + "/" + pages.total + " 頁"}</span>
+            )}
+          </strong>
+          <span title={name}>{name}</span>
+        </output>
+        <Elapsed start={started} />
+        <Button size="sm" disabled={!present} onClick={stop}>
+          停止辨識
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function ScanDesk({ intake, archive }: { intake: Intake; archive: () => void }) {
   const { state, active } = intake;
+  const transition = useScanTransition();
   const pick = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -77,6 +127,11 @@ export default function ScanDesk({ intake, archive }: { intake: Intake; archive:
     setDrag(false);
     if (files?.length) void intake.read(Array.from(files));
   }
+  const status = (
+    <AnimatePresence initial={false}>
+      {state.progress && <ReadingStrip progress={state.progress} stop={intake.stop} />}
+    </AnimatePresence>
+  );
   const actions = (
     <div className="scan-actions">
       <Button
@@ -144,23 +199,18 @@ export default function ScanDesk({ intake, archive }: { intake: Intake; archive:
           e.target.value = "";
         }}
       />
-      {state.progress && (
-        <div className="scan-progress">
-          <LoaderCircle size={16} className="spin" />
-          <output>{state.progress}</output>
-          <Button size="sm" onClick={intake.stop}>
-            停止辨識
-          </Button>
-        </div>
-      )}
+      {active && status}
       {!!state.failures.length && (
         <div className="warning scan-failures" role="alert">
           <button type="button" aria-label="關閉辨識提醒" onClick={intake.dismiss}>
             <X size={16} />
           </button>
-          {state.failures.map((m, i) => (
-            <p key={i}>{m}</p>
-          ))}
+          <StatusMark status="error" size={18} />
+          <div>
+            {state.failures.map((m, i) => (
+              <p key={i}>{m}</p>
+            ))}
+          </div>
         </div>
       )}
       {active ? (
@@ -169,7 +219,7 @@ export default function ScanDesk({ intake, archive }: { intake: Intake; archive:
             <div className="scan-pages">
               {state.pages.map((p, i) => {
                 const done = completed(p.form) === p.form.rows.length;
-                const Icon = done ? FileCheck2 : p.scan ? ScanLine : FileText;
+                const Icon = p.scan ? ScanLine : FileText;
                 return (
                   <button
                     type="button"
@@ -180,7 +230,7 @@ export default function ScanDesk({ intake, archive }: { intake: Intake; archive:
                     disabled={!!state.saving}
                     onClick={() => intake.select(p.key)}
                   >
-                    <Icon size={15} />
+                    {done ? <StatusMark status="success" size={18} /> : <Icon size={15} />}
                     {i + 1} · {titles[p.form.kind]} {serial(p.form.id)}
                   </button>
                 );
@@ -226,12 +276,34 @@ export default function ScanDesk({ intake, archive }: { intake: Intake; archive:
           </Dialog>
         </div>
       ) : (
-        <div className="empty-scanner">
+        <div className="empty-scanner" data-reading={!!state.progress || undefined}>
           <PaperStack />
-          <h2>{drag ? "放開以開始辨識" : "把填好的紙單拖到這裡"}</h2>
-          <p>拍下完整四角與右上角辨識碼，或匯入整疊掃描檔。</p>
-          {actions}
-          <span>JPEG、PNG 或 PDF，每次最多 20 頁</span>
+          <div className="scanner-prompt">
+            {status}
+            <motion.div
+              initial={false}
+              animate={state.progress ? { height: 0, opacity: 0 } : { height: "auto", opacity: 1 }}
+              transition={transition}
+              inert={!!state.progress}
+              style={{ overflow: "clip" }}
+            >
+              <div className="scanner-choices">
+                <h2>
+                  {drag ? (
+                    "放開以開始辨識"
+                  ) : (
+                    <>
+                      <span className="scan-drop">把填好的紙單拖到這裡</span>
+                      <span className="scan-touch">拍攝或選取紙單</span>
+                    </>
+                  )}
+                </h2>
+                <p>拍下完整四角與右上角辨識碼，或匯入整疊掃描檔。</p>
+                {actions}
+                <span>JPEG、PNG 或 PDF，每次最多 20 頁</span>
+              </div>
+            </motion.div>
+          </div>
           <footer>
             <Scan size={16} />
             只讀取本系統開立的紙單。圖片留在此裝置，核對後才送出資料。

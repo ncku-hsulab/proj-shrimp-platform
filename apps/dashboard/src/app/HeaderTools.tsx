@@ -1,24 +1,18 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { House, Moon, Search, Sun } from "lucide-react";
+import { House, Search } from "lucide-react";
 import { useJump } from "@/hooks/useJump";
 import { Lookup } from "@/features/overview/Lookup";
-import { writable } from "@/lib/farm";
-import { useAppearance } from "./Appearance";
-import { EntryTray } from "./EntryTray";
+import { Account } from "./Account";
 import { useApp } from "./context";
 import { useWorkspaceState, useWorkspaceWriter } from "./state";
-import "@/styles/dock.css";
 
-export function ToolDock({ path }: { path: string }) {
-  const { site, area, user, select } = useApp();
+export function HeaderTools({ path, logout }: { path: string; logout: () => void }) {
+  const { site, area, select } = useApp();
   const [find, show] = useWorkspaceState("pondLookup", false);
-  const { theme, change } = useAppearance();
   const jump = useJump();
   const write = useWorkspaceWriter();
   const navigate = useNavigate();
-  const dark = theme === "dark";
-  const title = dark ? "切換亮色" : "切換純黑";
   useEffect(() => {
     function search(e: KeyboardEvent) {
       if (
@@ -38,10 +32,10 @@ export function ToolDock({ path }: { path: string }) {
   }, [show]);
   return (
     <>
-      <nav className="tool-dock" aria-label="快捷工具">
+      <nav className="header-tools" aria-label="快捷工具">
         <button
           type="button"
-          className="dock-action pond-switcher"
+          className="header-tool pond-switcher"
           aria-label="搜尋池號或批次"
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+K Meta+K /"
@@ -50,19 +44,10 @@ export function ToolDock({ path }: { path: string }) {
         >
           <Search size={19} />
         </button>
-        {area === "work" && writable(user, site) && <EntryTray dock />}
-        <button
-          type="button"
-          className="dock-action"
-          aria-label={title}
-          data-hint={title}
-          onClick={() => change(dark ? "light" : "dark")}
-        >
-          {dark ? <Sun size={19} /> : <Moon size={18} />}
-        </button>
-        <Link to="/" className="dock-action home-link" data-hint="回首頁" aria-label="回首頁">
+        <Link to="/" className="header-tool home-link" data-hint="回首頁" aria-label="回首頁">
           <House size={18} />
         </Link>
+        <Account logout={logout} />
       </nav>
       {path !== "/dashboard" && path !== "/ponds" && (
         <Lookup

@@ -24,7 +24,11 @@ export function SearchBox({
         aria-label={placeholder}
         value={value}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.nativeEvent.isComposing) onEnter?.();
+          if (!onEnter || e.key !== "Enter" || e.defaultPrevented) return;
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+          // Opening a dialog moves focus. Don't also activate its first button.
+          e.preventDefault();
+          onEnter();
         }}
         onChange={(e) => onChange(e.target.value)}
       />

@@ -1,0 +1,276 @@
+.atlas-list {
+  container: pond-directory / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin: 17px var(--edge) var(--edge);
+  --stream-height: 66px;
+  --stream-icon: 39px;
+  --stream-inset: 12px;
+}
+.atlas-list .table-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.atlas-list .table-search .search {
+  flex: 1;
+  min-width: 0;
+}
+.atlas-list .table-search:has(.legend) .search {
+  max-width: 428px;
+}
+.atlas-list .table-search .legend {
+  margin-left: auto;
+  padding-inline-start: 18px;
+  flex-wrap: nowrap;
+  gap: 14px;
+}
+.atlas-list .legend button {
+  gap: 6px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+.atlas-list .legend button[aria-pressed="true"] {
+  font-weight: 620;
+  text-decoration: none;
+}
+.pond-directory {
+  --directory-columns: minmax(142px, 1.55fr) minmax(0, 1.35fr) 1fr 0.83fr 0.93fr 1fr;
+  --edge-depth: 18px;
+  --edge-top-depth: 13px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pond-stream {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scroll-padding-block: 20px;
+}
+.pond-stream ul {
+  list-style: none;
+  padding: 0;
+}
+.stream-water {
+  display: contents;
+}
+.stream-head,
+.stream-pond {
+  display: grid;
+  grid-template-columns: var(--directory-columns);
+  align-items: center;
+  column-gap: clamp(9px, 1.6cqi, 24px);
+  min-width: 0;
+  padding-inline: var(--stream-inset) calc(var(--stream-inset) + 16px);
+}
+.stream-head {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.stream-head button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35em;
+  min-width: 0;
+  min-height: 38px;
+  font-size: inherit;
+  border-radius: 10px;
+  transition:
+    color var(--fast),
+    background-color var(--fast);
+}
+.stream-head button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.stream-order,
+.stream-head .stream-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stream-order {
+  gap: 0;
+  margin-left: -7px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.stream-order .choice-trigger {
+  width: max-content;
+  padding: 0 6px;
+  background: none;
+  border: none;
+  gap: 5px;
+  color: var(--ink);
+}
+.stream-order .choice-trigger:not([data-value=""]) > svg:first-child {
+  display: none;
+}
+.stream-order button.stream-direction {
+  flex: none;
+  width: 34px;
+  justify-content: center;
+  color: var(--ink);
+}
+.stream-direction svg {
+  transition: rotate 250ms cubic-bezier(0.18, 0.8, 0.24, 1);
+}
+.stream-direction[data-desc="false"] svg {
+  rotate: 180deg;
+}
+
+.stream-pond {
+  --tank: var(--muted);
+  position: relative;
+  width: 100%;
+  min-height: var(--stream-height);
+  padding-block: 8px;
+  border-radius: 15px;
+  text-align: right;
+  line-height: 1.4;
+  font-size: 15px;
+  font-weight: 500;
+  transition:
+    background-color 190ms ease,
+    transform 160ms;
+}
+.stream-pond[data-status="active"] {
+  --tank: var(--teal);
+}
+.stream-pond[data-status="holding"] {
+  --tank: var(--accent);
+}
+.stream-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 1.45cqi, 17px);
+  text-align: start;
+}
+.stream-tank {
+  flex: none;
+  width: var(--stream-icon);
+  height: var(--stream-icon);
+  color: var(--tank);
+}
+.tank-wall {
+  fill: currentColor;
+  fill-opacity: 0.14;
+  stroke-opacity: 0.82;
+}
+.tank-rim {
+  fill: var(--paper);
+  stroke-opacity: 0.9;
+}
+.tank-water {
+  fill: currentColor;
+  fill-opacity: 0.47;
+  stroke: none;
+}
+.tank-ripple {
+  stroke: var(--paper);
+  stroke-width: 1.25;
+}
+.stream-pond:is([data-status="empty"], [data-status="disabled"]) .stream-tank {
+  opacity: 0.74;
+}
+.stream-code,
+.stream-pond .stream-state,
+.stream-latestAt time {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.stream-code strong {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  font-weight: 620;
+}
+.stream-pond small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 440;
+}
+.stream-pond .stream-state {
+  font-size: 13px;
+  text-align: left;
+  color: var(--tank);
+}
+.stream-pond .stream-state em {
+  margin-left: 6px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--amber);
+}
+.stream-state small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stream-pond :is(.stream-count, .stream-temp, .stream-oxygen) {
+  overflow-wrap: anywhere;
+}
+.stream-pond :is(.stream-count, .stream-temp, .stream-oxygen) small {
+  font-size: 11px;
+  margin-inline-start: 4px;
+  font-weight: 460;
+}
+.stream-pond :is(.stream-temp, .stream-oxygen) small {
+  display: none;
+}
+.stream-latestAt {
+  font-size: 14px;
+}
+.stream-pond :is([data-missing], .stream-latestAt:not(:has(time))),
+.stream-pond:is([data-status="empty"], [data-status="disabled"]) .stream-count {
+  color: color-mix(in srgb, var(--muted) 52%, transparent);
+}
+.stream-pond[data-vacant] :is(.stream-water [data-missing], .stream-latestAt:not(:has(time))) {
+  visibility: hidden;
+}
+.stream-open {
+  position: absolute;
+  right: 5px;
+  opacity: 0;
+  color: var(--muted);
+  transition:
+    opacity var(--fast),
+    translate 180ms;
+  translate: -4px 0;
+}
+@media (hover: hover) {
+  .stream-pond:hover {
+    background-color: var(--hover);
+  }
+  .stream-head button:hover {
+    color: var(--ink);
+  }
+  .stream-order button:hover {
+    background-color: var(--hover);
+  }
+}
+.stream-pond[aria-current="true"] {
+  background-color: var(--tint);
+}
+.stream-pond:focus-visible {
+  outline-offset: -2px;
+}
+.stream-pond:is([aria-current], :hover, :focus-visible) .stream-open {
+  opacity: 1;
+  translate: 0;
+}
+.stream-pond:active {
+  transform: scale(0.993);
+}

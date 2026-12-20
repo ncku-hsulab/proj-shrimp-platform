@@ -1,38 +1,28 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Button, Field } from "@ui";
-import { PanelRightOpen, Download, Plus, RotateCcw } from "lucide-react";
+import { Button } from "@ui";
+import { Download } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { EventFilter } from "@/api/client";
 import { collectEvents } from "@/api/export";
 import type { Event } from "@/api/types";
-import { getBatch, kinds, sites, writable } from "@/lib/farm";
 import { today } from "@/lib/time";
 import { saveCsv } from "@/lib/download";
 import { Empty, Problem, Loading } from "@/components/States";
-import { SearchBox } from "@/components/FarmControls";
+import { RecordPeriod } from "./RecordPeriod";
 import { eventCsvRows } from "./ledger";
+import { NewRecord } from "./NewRecord";
 import { LogResults } from "./LogResults";
-import { FilterSheet } from "@/components/FilterSheet";
+import { RecordFilters } from "./RecordFilters";
 import "./ledger.css";
 
 export function Records() {
-  const { area, board, api, queries, selected, edit, user, site, notice } = useApp();
+  const { board, api, queries, user, site, notice } = useApp();
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
-  const filters = [filter.pond, filter.kind, filter.from, filter.to].filter(Boolean);
   const [exporting, setExporting] = useState(false);
   const activeExport = useRef<AbortController | null>(null);
   useEffect(() => () => activeExport.current?.abort(), []);
-  const target = filter.pond
-    ? board.ponds.find((p) => p.code === filter.pond && p.site === site)
-    : selected;
-  const canEnter =
-    area === "work" &&
-    target &&
-    writable(user, target.site) &&
-    (!filter.cycle || filter.cycle === target.cycleId);
-  const [, setOffset] = useWorkspaceState("logScroll/" + site, 0);
   const [previewOpen, setPreviewOpen] = useWorkspaceState("logPreview", true);
   const batches = useMemo(
     () => new Map(board.batches.flatMap((batch) => (batch.id ? [[batch.id, batch] as const] : []))),
@@ -49,7 +39,6 @@ export function Records() {
         Object.entries(next).filter(([, v]) => v !== "" && v !== undefined && v !== false),
       ),
     );
-    setOffset(0);
   }
   async function exportCsv(chosen?: Event[]) {
     if (activeExport.current || changing || chosen?.length === 0) return;
@@ -65,7 +54,7 @@ export function Records() {
       notice("已匯出 " + all.length + " 筆作業");
     } catch (e) {
       if (!session.aborted && !controller.signal.aborted)
-        notice(e instanceof Error ? e.message : "匯出失敗");
+        notice(e instanceof Error ? e.message : "匯出失敗", "error");
     } finally {
       activeExport.current = null;
       setExporting(false);
@@ -76,105 +65,32 @@ export function Records() {
       <div className="page-head compact-heading ledger-heading">
         <div>
           <h1>作業紀錄</h1>
-          <p>按發生時間排序，可查來源與更正紀錄。</p>
         </div>
+        <RecordPeriod filter={filter} update={update} />
         <div className="actions">
           <Button
             className="condense"
+            aria-label="匯出篩選結果"
+            variant="ghost"
             title="匯出篩選結果"
             onClick={() => void exportCsv()}
             disabled={!rows.length || changing}
             loading={exporting}
           >
             <Download size={16} />
-            <span>匯出篩選結果</span>
+            <span>匯出</span>
           </Button>
-          {canEnter && (
-            <Button variant="primary" onClick={() => edit({ pond: target })}>
-              <Plus size={17} />
-              新增紀錄
-            </Button>
-          )}
+          <NewRecord filter={filter} />
         </div>
       </div>
       <section className="panel log-panel">
-        <div className="toolbar inset">
-          <div className="grow">
-            <SearchBox
-              placeholder="池號、家系、批次或內容"
-              value={filter.search ?? ""}
-              onChange={(v) => update({ search: v })}
-            />
-          </div>
-          <FilterSheet<EventFilter>
-            title="篩選作業紀錄"
-            className="filter-toggle"
-            count={filters.length}
-            value={filter}
-            reset={{ site, search: filter.search, audit: filter.audit, batch: filter.batch }}
-            apply={(next) => update(next, true)}
-          >
-            {(values, change) => <RecordFields filter={values} update={change} />}
-          </FilterSheet>
-          <div className="filter-fields">
-            <RecordFields filter={filter} update={update} />
-          </div>
-        </div>
-        {filters.length > 0 && (
-          <p className="filter-selection fine">
-            {[
-              filter.site && sites[filter.site],
-              filter.pond,
-              filter.kind && kinds[filter.kind as keyof typeof kinds],
-              filter.from && filter.from + " 起",
-              filter.to && filter.to + " 止",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
-        <div className="log-meta split wrap">
-          <div className="row wrap">
-            <label className="choice">
-              <input
-                type="checkbox"
-                checked={filter.audit ?? false}
-                onChange={(e) => update({ audit: e.target.checked })}
-              />
-              含更正前版本
-            </label>
-            {filter.batch && (
-              <span className="chip">{getBatch(board, filter.batch)?.name} · 指定批次</span>
-            )}
-            {filter.cycle && <span className="chip">指定池期</span>}
-            {Object.keys(filter).some((k) => k !== "site") && (
-              <Button size="sm" variant="ghost" onClick={() => update({}, true)}>
-                <RotateCcw size={14} />
-                重設
-              </Button>
-            )}
-          </div>
-          <div className="row">
-            <output className="fine">
-              {query.isFetching || changing ? "更新中…" : "已載入 " + rows.length + " 筆"}
-            </output>
-            {!previewOpen && rows.length > 0 && (
-              <button
-                type="button"
-                className="log-show-preview"
-                onClick={() => setPreviewOpen(true)}
-              >
-                <PanelRightOpen size={15} /> 開啟預覽
-              </button>
-            )}
-          </div>
-        </div>
+        <RecordFilters filter={filter} update={update} />
         {query.isPending ? (
           <Loading />
         ) : !rows.length && query.error ? (
           <Problem error={query.error} retry={() => void query.refetch()} />
         ) : rows.length === 0 ? (
-          <Empty title="沒有相符的作業" detail="可調整日期、場別或清除篩選。" />
+          <Empty title="沒有相符的作業" detail="請試試其他日期或篩選條件。" />
         ) : null}
         {rows.length > 0 && (
           <LogResults
@@ -191,63 +107,6 @@ export function Records() {
           />
         )}
       </section>
-    </>
-  );
-}
-
-function RecordFields({
-  filter,
-  update,
-}: {
-  filter: EventFilter;
-  update: (v: EventFilter) => void;
-}) {
-  const { board } = useApp();
-  return (
-    <>
-      {" "}
-      <Field label="池缸">
-        <select
-          value={filter.pond ?? ""}
-          onChange={(e) => update({ pond: e.target.value, cycle: undefined })}
-        >
-          <option value="">全部池位</option>
-          {board.ponds
-            .filter((p) => p.site === filter.site)
-            .map((p) => (
-              <option key={p.code}>{p.code}</option>
-            ))}
-        </select>
-      </Field>
-      <Field label="類別">
-        <select value={filter.kind ?? ""} onChange={(e) => update({ kind: e.target.value })}>
-          <option value="">全部作業</option>
-          {Object.entries(kinds)
-            .filter(([k]) => filter.site !== "hualien" || (k !== "check" && k !== "brood"))
-            .map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-        </select>
-      </Field>
-      <Field label="起日">
-        <input
-          type="date"
-          max={filter.to || today()}
-          value={filter.from ?? ""}
-          onChange={(e) => update({ from: e.target.value })}
-        />
-      </Field>
-      <Field label="迄日">
-        <input
-          type="date"
-          min={filter.from}
-          max={today()}
-          value={filter.to ?? ""}
-          onChange={(e) => update({ to: e.target.value })}
-        />
-      </Field>
     </>
   );
 }

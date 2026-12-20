@@ -23,15 +23,19 @@
   pointer-events: none;
 }
 /* Fade the vector preview only on the first paint of a new scene. */
+.site-figure[data-orbit] :is(.site-model, .plan-structure, .plan-tank),
 .site-model[data-warm],
 .site-figure:has(.site-model[data-warm]) :is(.plan-structure, .plan-tank) {
   transition: none;
 }
 .site-figure[data-rendered] .site-model {
-  opacity: 1;
+  opacity: var(--model-ink, 1);
 }
-.site-figure[data-rendered] :is(.plan-structure, .plan-tank) {
-  opacity: 0;
+.site-figure[data-rendered] .plan-structure {
+  opacity: var(--floor-ink, 0);
+}
+.site-figure[data-rendered] .plan-tank {
+  opacity: var(--tank-ink, 0);
 }
 .plan-structure {
   fill: var(--slab);
@@ -82,8 +86,14 @@
 }
 .plan-hit {
   fill: transparent;
+  pointer-events: fill;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
+}
+.plan-tank,
+.plan-flag,
+.plan-slash {
+  pointer-events: none;
 }
 .plan-tank {
   fill: var(--face);
@@ -127,26 +137,24 @@
 .site-figure[data-tilt] .plan-pond[aria-pressed="true"] .plan-code {
   display: none;
 }
-.site-figure[data-rendered] .plan-code {
+.site-figure[data-rendered][data-tilt] .plan-code {
   fill: white;
   stroke: #10111496;
   stroke-width: 4px;
   paint-order: stroke;
 }
-.site-figure[data-rendered] .plan-pond:not([data-major]) .plan-code {
+.site-figure[data-rendered][data-tilt] .plan-pond:not([data-major]) .plan-code {
   opacity: 0;
 }
 .plan-scroll[data-zoomed] .site-figure[data-rendered] .plan-pond .plan-code {
-  opacity: 1;
+  opacity: var(--labels, 1);
 }
 .plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label .aux {
   display: none;
 }
-@media (hover: hover) {
-  .plan-pond:hover:not([aria-pressed="true"], :focus-visible) .plan-hit {
-    stroke: var(--ink);
-    stroke-width: 1.25;
-  }
+.plan-scroll[data-mouse] .plan-pond:hover:not([aria-pressed="true"], :focus-visible) .plan-hit {
+  stroke: var(--ink);
+  stroke-width: 1.25;
 }
 @media (max-width: 680px) {
   .plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label text {
@@ -164,7 +172,7 @@
 }
 .plan-scroll[data-zoomed] .site-figure[data-tilt] .plan-pond[aria-pressed="true"] .plan-code {
   display: block;
-  opacity: 1;
+  opacity: var(--labels, 1);
   font-weight: 660;
 }
 .plan-scroll[data-zoomed] .plan-selected,
@@ -175,14 +183,28 @@
 .plan-pond {
   transition: opacity 0.22s ease-out;
 }
-.plan-pond[data-match="false"]:not(:focus-visible, :hover) {
+.plan-pond[data-match="false"]:not(:focus-visible) {
   opacity: 0.24;
 }
-.site-figure[data-rendered] .plan-pond[data-match="true"] .plan-code {
+.plan-scroll[data-mouse] .plan-pond[data-match="false"]:hover {
   opacity: 1;
+}
+.plan-scroll[data-mouse] .site-figure[data-rendered] .plan-pond:hover .plan-code,
+.site-figure[data-rendered] .plan-pond:focus-visible .plan-code,
+.site-figure[data-rendered] .plan-pond[data-match="true"] .plan-code {
+  opacity: var(--labels, 1);
 }
 .plan-pond[data-match="true"] .plan-hit {
   stroke: var(--accent);
   stroke-width: 2px;
   vector-effect: non-scaling-stroke;
+}
+
+/* The pointer layer keeps tracking every tank. Only the type and pointer
+   marker soften as the surfaces blend from water to drawing. */
+.site-figure[data-orbit] :is(.plan-code, .plan-label, .plan-selected) {
+  opacity: var(--labels);
+}
+.plan-size:has(.site-figure[data-orbit]) .map-beacon {
+  opacity: 0;
 }

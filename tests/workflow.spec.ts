@@ -1,3 +1,5 @@
+import type { Board } from "../apps/dashboard/src/api/types";
+import { choose, pickDate } from "./controls";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { switchEast, enter, visit } from "./location";
@@ -64,6 +66,13 @@ test("花蓮逐池日總量區分已填、空白，紙單沿用選定日期與�
   await switchEast(page);
   await btn(page, "育成").tap();
   await tasks(page).getByRole("link", { name: "投料量登記" }).tap();
+  // In the first hours after midnight today's fixture meal may still belong
+  // to yesterday. Pick the actual sample day, including across month ends.
+  const board: Board = await (await page.request.get("/api/v1/board")).json();
+  const sampleDay = board.ponds
+    .find((p) => p.site === "hualien" && p.code === "12B-1")!
+    .sampleAt!.slice(0, 10);
+  if (sampleDay !== board.now.slice(0, 10)) await pickDate(page.getByLabel("作業日期"), sampleDay);
   const filled = ponds(page).getByRole("button", { name: /^12E-1 / });
   await expect(filled).toBeEnabled();
   await filled.tap();
@@ -76,18 +85,18 @@ test("花蓮逐池日總量區分已填、空白，紙單沿用選定日期與�
     .getByRole("button", { name: /^12B-1 / })
     .tap();
   const editor = page.getByRole("dialog");
-  await expect(editor.locator('select[name="code"] option:checked')).toHaveText(/育成/);
+  await expect(editor.locator('.material-key[aria-pressed="true"]')).toHaveText(/育成/);
   await expect(editor).toContainText("秤重料號");
   await editor.getByRole("button", { name: "取消" }).tap();
   await expect(editor).toHaveCount(0);
   const date = page.getByLabel("作業日期");
-  const prior = await date.evaluate((e: HTMLInputElement) =>
-    new Date(e.valueAsNumber - 86400000).toISOString().slice(0, 10),
+  const prior = await date.evaluate((e: HTMLElement) =>
+    new Date(Date.parse(e.dataset.value!) - 86400000).toISOString().slice(0, 10),
   );
-  await date.fill(prior);
+  await pickDate(date, prior);
   await page.getByRole("link", { name: /列印投料量登記/ }).tap();
   await expect(page.getByRole("heading", { name: "投餵紀錄紙單" })).toBeVisible();
-  await expect(page.getByLabel("作業日期")).toHaveValue(prior);
+  await expect(page.getByLabel("作業日期")).toHaveAttribute("data-value", prior);
   await expect(page.getByRole("radio")).toHaveCount(0);
   await btn(page, "掃描回填").tap();
   await expect(page).toHaveURL(/paper=scan/);
@@ -103,11 +112,14 @@ test("花蓮逐池日總量區分已填、空白，紙單沿用選定日期與�
 test("月記從時間軸寫入、整月彙整、顯示原單更正入口，跨場隔離", async ({ page }) => {
   await page.goto("/journal");
   await switchEast(page);
-  await page.getByLabel("記事池位").selectOption("12E-1");
+  await choose(page.getByLabel("記事池位"), "12E-1");
   await btn(page, "記事").tap();
   await btn(page, "撰寫池月記").tap();
   const editor = page.getByRole("dialog");
-  await expect(editor.locator("select[name=kind]")).toHaveValue("monthly");
+  await expect(editor.locator(".choice-trigger[data-name=kind]")).toHaveAttribute(
+    "data-value",
+    "monthly",
+  );
   await editor.locator("textarea[name=text]").fill("本月案例：東池完成複測");
   await editor.locator("input[name=response]").fill("已交接");
   await btn(page, "儲存紀錄").tap();
@@ -126,10 +138,10 @@ test("月記從時間軸寫入、整月彙整、顯示原單更正入口，跨�
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(1);
   await expect(page.getByText(/東池完成複測/)).toHaveCount(0);
   await visit(page, "/journal", "安南試驗場");
-  await expect(page.getByLabel("記事池位")).toHaveValue("");
+  await expect(page.getByLabel("記事池位")).toHaveAttribute("data-value", "");
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(0);
   await switchEast(page);
-  await expect(page.getByLabel("記事池位")).toHaveValue("12E-1");
+  await expect(page.getByLabel("記事池位")).toHaveAttribute("data-value", "12E-1");
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(1);
   await page.getByRole("link", { name: /查看月結/ }).tap();
   await expect(page).toHaveURL(/\/month$/);

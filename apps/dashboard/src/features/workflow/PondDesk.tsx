@@ -1,18 +1,39 @@
+import { Selector, ScrollEdge, ScrollStart } from "@ui";
 import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useCompact } from "@/hooks/useCompact";
-import { PondPanel, PondSheet } from "@/features/overview/PondPanel";
+import { PondPanel, PondCommands, PondSheet } from "@/features/overview/PondPanel";
 import { PondPeek } from "@/features/overview/PondPeek";
 import { FindTrigger, Lookup } from "@/features/overview/Lookup";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
-import { fmt, balance, statusNames } from "@/lib/farm";
+import { fmt, balance, statusNames, writable } from "@/lib/farm";
 import "@/features/overview/overview.css";
 import "./desk.css";
 
+// Measure once per trip from the top. Opening a batch can increase the
+// scroll range, but it must not enlarge the title midway through a scroll.
+function trackHeading(pane: HTMLDivElement | null) {
+  if (!pane) return;
+  let distance = 0;
+  let progress = 0;
+  const update = () => {
+    const top = Math.max(0, pane.scrollTop);
+    if (top === 0) distance = 0;
+    else if (!distance) distance = Math.min(36, pane.scrollHeight - pane.clientHeight);
+    const next = distance > 0 ? Math.min(1, top / distance) : 0;
+    if (progress === next) return;
+    progress = next;
+    pane.style.setProperty("--desk-scroll", String(next));
+  };
+  update();
+  pane.addEventListener("scroll", update, { passive: true });
+  return () => pane.removeEventListener("scroll", update);
+}
+
 export function PondDesk() {
-  const { site, board, selected, select } = useApp();
+  const { site, board, selected, select, user, area: workspace } = useApp();
   const compact = useCompact();
   const [rounds, setRounds] = useState(false);
   const [find, setFind] = useWorkspaceState("pondLookup", false);
@@ -33,14 +54,19 @@ export function PondDesk() {
           {compact && <FindTrigger compact onClick={() => setFind(true)} />}
         </header>
         {zones.length > 1 && (
-          <select aria-label="區域" value={area} onChange={(e) => filter(e.target.value)}>
+          <Selector
+            aria-label="區域"
+            value={area}
+            onValueChange={(nextChoice) => filter(nextChoice)}
+          >
             <option value="">全部區域</option>
             {zones.map((zone) => (
               <option key={zone}>{zone}</option>
             ))}
-          </select>
+          </Selector>
         )}
         <div data-scroll-restoration-id={"desk-" + site} className="desk-ponds">
+          <ScrollStart />
           {ponds
             .filter((p) => !area || area === p.zone)
             .map((p) => (
@@ -60,6 +86,7 @@ export function PondDesk() {
                 <ChevronRight size={16} />
               </button>
             ))}
+          <ScrollEdge />
         </div>
       </section>
       {compact ? (
@@ -68,9 +95,18 @@ export function PondDesk() {
           <PondSheet source={ref} open={detail} onOpenChange={setDetail} />
         </>
       ) : (
-        <div className="field-detail" key={selected.code}>
-          <PondPanel layout="inspector" rounds={() => setRounds(true)} />
-        </div>
+        <section className="desk-inspector">
+          <div className="field-detail" key={site + "/" + selected.code} ref={trackHeading}>
+            <ScrollStart />
+            <PondPanel layout="inspector" />
+            <ScrollEdge />
+          </div>
+          {workspace === "work" && writable(user, site) && (
+            <div className="field-commands">
+              <PondCommands rounds={() => setRounds(true)} />
+            </div>
+          )}
+        </section>
       )}
       <Lookup
         open={find}

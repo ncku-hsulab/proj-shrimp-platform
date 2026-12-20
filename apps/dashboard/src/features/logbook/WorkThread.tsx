@@ -1,7 +1,6 @@
-import { TimeField } from "@/components/TimeField";
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Dialog, Field } from "@ui";
+import { Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
@@ -17,6 +16,8 @@ import {
   quantities,
   states,
 } from "./records";
+import { ReplyFields } from "./ReplyFields";
+import "./work-controls.css";
 
 function draft(item: WorkItem): WorkUpdate {
   return {
@@ -26,6 +27,109 @@ function draft(item: WorkItem): WorkUpdate {
     detail: "",
     at: localInput(),
   };
+}
+
+function WorkDetails({ item, exit }: { item: WorkItem; exit: () => void }) {
+  const { board } = useApp();
+  const jump = useJump();
+  const w = item.start;
+  const pond = board.ponds.find((p) => p.site === w.site && p.code === w.pond);
+  return (
+    <dl className="definition">
+      {pond && (
+        <>
+          <dt>關聯池位</dt>
+          <dd>
+            <button
+              type="button"
+              className="inline-link"
+              onClick={() => {
+                exit();
+                if (w.cycleId) jump.report(pond, w.cycleId);
+                else jump.pond(w.site, pond.code);
+              }}
+            >
+              {w.pond} · {w.cycleId ? "池期報表" : "目前池況"}
+            </button>
+          </dd>
+        </>
+      )}
+      {w.due && (
+        <>
+          <dt>交辦期限</dt>
+          <dd>{w.due}</dd>
+        </>
+      )}
+      {w.equipment && (
+        <>
+          <dt>設備或器具</dt>
+          <dd>{w.equipment}</dd>
+        </>
+      )}
+      {w.lot && (
+        <>
+          <dt>成品批號</dt>
+          <dd>{w.lot}</dd>
+          <dt>可領庫存</dt>
+          <dd>
+            {fmt(item.stock)} {w.unit}
+          </dd>
+        </>
+      )}
+      {w.output && (
+        <>
+          <dt>本次數量</dt>
+          <dd>{quantities.map((k) => measurements[k] + " " + fmt(w.output?.[k])).join("　")}</dd>
+          <dt>平均密度</dt>
+          <dd>{w.output.density || "—"}</dd>
+          <dt>飽滿度</dt>
+          <dd>{w.output.grade || "—"}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+function WorkHistory({ item, search }: { item: WorkItem; search: string }) {
+  const w = item.start;
+  const match = matchingStep(item, search);
+  const [expanded, expand] = useState(!!match);
+  const earlier = item.steps.length - 3;
+  const history =
+    expanded || earlier <= 0 ? item.steps : [...item.steps.slice(0, 1), ...item.steps.slice(-2)];
+  return (
+    <div>
+      <h3>
+        交班歷程 <small>{item.steps.length} 筆</small>
+      </h3>
+      <ol className="work-history" aria-label="交班歷程，由新到舊">
+        {history.toReversed().map((v) => (
+          <li key={v.id} data-match={v.id === match?.id || undefined}>
+            {!expanded && earlier > 0 && v.action === "start" && (
+              <button className="inline-link" type="button" onClick={() => expand(true)}>
+                顯示中間 {earlier} 筆紀錄
+              </button>
+            )}
+            <div className="split wrap">
+              <b>
+                {actions[v.action]}　{v.actor}
+              </b>
+              <time className="fine" dateTime={v.at} title={"登錄於 " + v.recorded}>
+                {v.at.slice(0, 16).replace("T", " ")}
+              </time>
+            </div>
+            {v.quantity !== undefined && (
+              <div className="fine">
+                {v.pond && v.pond + " · "}
+                {fmt(v.quantity)} {w.unit}
+              </div>
+            )}
+            <p>{v.detail}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
 
 export function WorkThread({
@@ -39,27 +143,15 @@ export function WorkThread({
   missing: boolean;
   exit: () => void;
 }) {
-  const { board, user, api, client, notice } = useApp();
+  const { user, api, client, notice } = useApp();
   const w = item.start;
-  const pond = board.ponds.find((p) => p.site === w.site && p.code === w.pond);
   const choices = allowedActions(item);
   const [stored, remember] = useWorkspaceState<WorkUpdate | undefined>("reply-" + w.id, undefined);
   const [initial] = useState(() => draft(item));
   const reply = stored ?? initial;
   const [open, show] = useState(true);
   const form = useId();
-  const match = matchingStep(item, search);
-  const [expanded, expand] = useState(!!match);
   const [empty, setEmpty] = useState(false);
-  const earlier = item.steps.length - 3;
-  const history =
-    expanded || earlier <= 0 ? item.steps : [...item.steps.slice(0, 1), ...item.steps.slice(-2)];
-  const balance =
-    reply.quantity && Number.isInteger(reply.quantity) && reply.quantity > 0
-      ? item.stock + reply.quantity * (reply.action === "issue" ? -1 : 1)
-      : undefined;
-  const jump = useJump();
-  const stock = reply.action === "store" || reply.action === "issue";
   const canReply = !missing && writable(user, w.site) && choices.length > 0;
   const outdated = reply.version !== item.version;
   const refresh = () => client.invalidateQueries({ queryKey: ["logbook", w.site] });
@@ -73,7 +165,10 @@ export function WorkThread({
     },
     onError: refresh,
   });
-  const set = (v: Partial<WorkUpdate>) => remember({ ...reply, ...v });
+  function change(patch: Partial<WorkUpdate>) {
+    if (patch.detail !== undefined) setEmpty(false);
+    remember({ ...reply, ...patch });
+  }
   return (
     <Dialog
       drawer
@@ -108,91 +203,8 @@ export function WorkThread({
             工作單已移出此月份。以下是開啟時的紀錄，請切換至開單月份查看最新狀態。
           </p>
         )}
-        <dl className="definition">
-          {pond && (
-            <>
-              <dt>關聯池位</dt>
-              <dd>
-                <button
-                  type="button"
-                  className="inline-link"
-                  onClick={() => {
-                    exit();
-                    if (w.cycleId) jump.report(pond, w.cycleId);
-                    else jump.pond(w.site, pond.code);
-                  }}
-                >
-                  {w.pond} · {w.cycleId ? "池期報表" : "目前池況"}
-                </button>
-              </dd>
-            </>
-          )}
-          {w.due && (
-            <>
-              <dt>交辦期限</dt>
-              <dd>{w.due}</dd>
-            </>
-          )}
-          {w.equipment && (
-            <>
-              <dt>設備或器具</dt>
-              <dd>{w.equipment}</dd>
-            </>
-          )}
-          {w.lot && (
-            <>
-              <dt>成品批號</dt>
-              <dd>{w.lot}</dd>
-              <dt>可領庫存</dt>
-              <dd>
-                {fmt(item.stock)} {w.unit}
-              </dd>
-            </>
-          )}
-          {w.output && (
-            <>
-              <dt>本次數量</dt>
-              <dd>
-                {quantities.map((k) => measurements[k] + " " + fmt(w.output?.[k])).join("　")}
-              </dd>
-              <dt>平均密度</dt>
-              <dd>{w.output.density || "—"}</dd>
-              <dt>飽滿度</dt>
-              <dd>{w.output.grade || "—"}</dd>
-            </>
-          )}
-        </dl>
-        <div>
-          <h3>
-            交班歷程 <small>{item.steps.length} 筆</small>
-          </h3>
-          <ol className="work-history" aria-label="交班歷程，由新到舊">
-            {history.toReversed().map((v) => (
-              <li key={v.id} data-match={v.id === match?.id || undefined}>
-                {!expanded && earlier > 0 && v.action === "start" && (
-                  <button className="inline-link" type="button" onClick={() => expand(true)}>
-                    顯示中間 {earlier} 筆紀錄
-                  </button>
-                )}
-                <div className="split wrap">
-                  <b>
-                    {actions[v.action]}　{v.actor}
-                  </b>
-                  <time className="fine" dateTime={v.at} title={"登錄於 " + v.recorded}>
-                    {v.at.slice(0, 16).replace("T", " ")}
-                  </time>
-                </div>
-                {v.quantity !== undefined && (
-                  <div className="fine">
-                    {v.pond && v.pond + " · "}
-                    {fmt(v.quantity)} {w.unit}
-                  </div>
-                )}
-                <p>{v.detail}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <WorkDetails item={item} exit={exit} />
+        <WorkHistory item={item} search={search} />
         {canReply && (
           <form
             id={form}
@@ -208,98 +220,14 @@ export function WorkThread({
               post.mutate(step);
             }}
           >
-            <fieldset className="form-grid" disabled={post.isPending}>
-              <h3 className="span">處理與回覆</h3>
-              <Field className="work-kind-field" label="接續作業" required>
-                <select
-                  value={reply.action}
-                  onChange={(e) =>
-                    set({
-                      action: e.target.value as WorkUpdate["action"],
-                      quantity: undefined,
-                      pond: undefined,
-                    })
-                  }
-                >
-                  {choices.map((k) => (
-                    <option key={k} value={k}>
-                      {actions[k]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <TimeField
-                title="實際時間"
-                className="work-date"
-                min={item.updated.slice(0, 16)}
-                value={reply.at}
-                onChange={(at) => set({ at })}
+            <fieldset className="form-grid work-reply" disabled={post.isPending}>
+              <ReplyFields
+                item={item}
+                reply={reply}
+                choices={choices}
+                outdated={outdated}
+                change={change}
               />
-              {stock && (
-                <Field label={"數量（" + w.unit + "）"} required>
-                  <input
-                    value={reply.quantity ?? ""}
-                    required
-                    type="number"
-                    min={1}
-                    step={1}
-                    max={reply.action === "issue" ? item.stock : 1e9 - item.stock}
-                    onChange={(e) =>
-                      set({ quantity: e.target.value ? Number(e.target.value) : undefined })
-                    }
-                  />
-                </Field>
-              )}
-              {reply.action === "issue" && (
-                <Field label="領用去向">
-                  <select
-                    value={reply.pond ?? ""}
-                    onChange={(e) => set({ pond: e.target.value || undefined })}
-                  >
-                    <option value="">詳見內容</option>
-                    {board.ponds
-                      .filter((p) => p.site === w.site)
-                      .map((p) => (
-                        <option key={p.code}>{p.code}</option>
-                      ))}
-                  </select>
-                </Field>
-              )}
-              {stock && !outdated && balance !== undefined && (
-                <output
-                  className="span work-stock"
-                  data-error={balance < 0 || balance > 1e9 || undefined}
-                >
-                  {balance < 0
-                    ? "領用數量超過可領庫存。"
-                    : balance > 1e9
-                      ? "超過單批庫存上限。"
-                      : "登記後剩餘 " + fmt(balance) + " " + w.unit}
-                </output>
-              )}
-              {w.lot && (
-                <p className="fine span">
-                  領用只扣本批庫存，實際投餵另在池位登記。庫存結清後可結案。
-                </p>
-              )}
-              {reply.action === "void" && (
-                <div className="span warning">
-                  作廢後不能重新開啟，原單仍可查閱。
-                  {w.kind === "algae" && "本次觀測將從藻房月計中移除。"}
-                </div>
-              )}
-              <Field label="回覆或核對結果" className="span" required>
-                <textarea
-                  required
-                  rows={3}
-                  maxLength={4000}
-                  value={reply.detail}
-                  onChange={(e) => {
-                    setEmpty(false);
-                    set({ detail: e.target.value });
-                  }}
-                />
-              </Field>
             </fieldset>
             {empty && (
               <p role="alert" className="alert">

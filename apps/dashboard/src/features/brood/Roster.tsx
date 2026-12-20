@@ -1,7 +1,7 @@
+import { Selector } from "@ui";
 import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent } from "react";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useWorkspaceRef } from "@/app/state";
+import { RosterPager, useRosterPage } from "@/components/RosterPager";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { shortDate } from "@/lib/time";
 import { formatted, pendingLabel, type Profile } from "./records";
 
@@ -12,7 +12,7 @@ type Props = {
   filter: string;
 };
 
-const mobile = () => matchMedia("(max-width: 785px)");
+const mobile = () => matchMedia("(max-width: 960px)");
 function listen(onChange: () => void) {
   const media = mobile();
   media.addEventListener("change", onChange);
@@ -24,10 +24,12 @@ function Item({
   selected,
   pick,
   onKey,
-}: { profile: Profile; onKey: (event: KeyboardEvent<HTMLButtonElement>) => void } & Pick<
-  Props,
-  "selected" | "pick"
->) {
+  tabStop,
+}: {
+  profile: Profile;
+  tabStop: boolean;
+  onKey: (event: KeyboardEvent<HTMLButtonElement>) => void;
+} & Pick<Props, "selected" | "pick">) {
   const a = p.animal;
   const chosen = a.id === selected?.animal.id;
   const status = pendingLabel(p);
@@ -36,7 +38,7 @@ function Item({
       className="brood-person"
       type="button"
       aria-pressed={chosen}
-      tabIndex={chosen ? 0 : -1}
+      tabIndex={tabStop ? 0 : -1}
       onKeyDown={onKey}
       onClick={() => pick(a.id)}
     >
@@ -59,121 +61,61 @@ function Item({
   );
 }
 
-// Keep CSS height and the virtual scroll stride identical, including borders.
-const rowHeight = 62;
-
 function DesktopRoster({ rows, selected, pick, filter }: Props) {
-  "use no memo";
-  const scroll = useRef<HTMLDivElement>(null);
-  const position = useWorkspaceRef("brood:position", { filter: "", offset: 0, index: -1 });
-  const index = selected ? rows.indexOf(selected) : 0;
-  const large = rows.length > 50;
-  const previous = useRef<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const focus = useRef(false);
-  // Retain the selected button as a keyboard target after manual scrolling.
-  // oxlint-disable-next-line react/incompatible-library
-  const virtual = useVirtualizer({
-    enabled: large,
-    count: rows.length,
-    getScrollElement: () => scroll.current,
-    estimateSize: () => rowHeight,
-    getItemKey: (i) => rows[i].animal.id,
-    overscan: 6,
-    rangeExtractor: (range) => {
-      const items = defaultRangeExtractor(range);
-      return items.includes(index) ? items : [...items, index].sort((a, b) => a - b);
-    },
-  });
+  const index = selected ? rows.indexOf(selected) : 0;
+  const page = useRosterPage(rows.length, index, filter + ":" + selected?.animal.id);
+  const tabStop = page.start === page.current ? index : page.start;
 
   useLayoutEffect(() => {
-    const list = scroll.current;
-    if (!list) return;
-    const last = position.current;
-    const restore =
-      filter === last.filter && index === last.index
-        ? last.offset
-        : Math.max(0, index - 2) * rowHeight;
-    if (previous.current === null) list.scrollTop = restore;
-    else if (previous.current !== index) {
-      if (large) virtual.scrollToIndex(index, { align: "auto" });
-      else if (index * rowHeight < list.scrollTop) list.scrollTop = index * rowHeight;
-      else if ((index + 1) * rowHeight > list.scrollTop + list.clientHeight)
-        list.scrollTop = (index + 1) * rowHeight - list.clientHeight;
-    }
-    previous.current = index;
-    if (focus.current) {
-      list
-        .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-        ?.focus({ preventScroll: true });
-      focus.current = false;
-    }
-  }, [index, large, virtual, position, filter]);
+    if (!focus.current) return;
+    list.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    focus.current = false;
+  }, [tabStop]);
 
   function choose(id: string) {
-    if (scroll.current)
-      position.current = {
-        filter,
-        offset: scroll.current.scrollTop,
-        index: rows.findIndex((p) => p.animal.id === id),
-      };
+    page.turn();
     pick(id);
   }
-  function onKey(event: KeyboardEvent<HTMLButtonElement>) {
-    const page = Math.max(1, Math.floor((scroll.current?.clientHeight ?? 0) / rowHeight) - 1);
+  function onKey(event: KeyboardEvent<HTMLButtonElement>, at: number) {
     const next = (
       {
-        ArrowDown: index + 1,
-        ArrowUp: index - 1,
+        ArrowDown: at + 1,
+        ArrowUp: at - 1,
         Home: 0,
         End: rows.length - 1,
-        PageUp: index - page,
-        PageDown: index + page,
+        PageUp: at - page.size,
+        PageDown: at + page.size,
       } as Record<string, number>
     )[event.key];
     if (next === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     const i = Math.max(0, Math.min(rows.length - 1, next));
-    if (i === index) return;
+    if (i === at) return;
     focus.current = true;
     choose(rows[i].animal.id);
   }
 
   return (
     <>
+      <RosterPager page={page} label="眼標" />
       <div className="brood-columns" aria-hidden="true">
         <span>眼標 / 來源批次</span>
         <span>缸號</span>
         <span>最近體重</span>
       </div>
-      <div
-        className="brood-list"
-        ref={scroll}
-        onScroll={(event) => {
-          position.current = { filter, offset: event.currentTarget.scrollTop, index };
-        }}
-      >
-        {large ? (
-          <ul style={{ height: virtual.getTotalSize(), position: "relative" }}>
-            {virtual.getVirtualItems().map((row) => (
-              <li
-                key={row.key}
-                aria-setsize={rows.length}
-                aria-posinset={row.index + 1}
-                style={{
-                  position: "absolute",
-                  width: "100%",
-                  transform: "translateY(" + row.start + "px)",
-                }}
-              >
-                <Item profile={rows[row.index]} selected={selected} pick={choose} onKey={onKey} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          rows.map((p) => (
-            <Item key={p.animal.id} profile={p} selected={selected} pick={choose} onKey={onKey} />
-          ))
-        )}
+      <div className="brood-list roster-page" ref={list} key={page.start}>
+        {rows.slice(page.start, page.end).map((p, i) => (
+          <Item
+            key={p.animal.id}
+            profile={p}
+            selected={selected}
+            tabStop={page.start + i === tabStop}
+            pick={choose}
+            onKey={(event) => onKey(event, page.start + i)}
+          />
+        ))}
       </div>
     </>
   );
@@ -189,7 +131,7 @@ export function Roster(props: Props) {
   if (!phone) return <DesktopRoster key={props.filter} {...props} />;
   const index = selected ? rows.indexOf(selected) : 0;
   return (
-    <div className="brood-picker">
+    <div className="brood-picker sticky-edge">
       <button
         type="button"
         aria-label="上一尾"
@@ -198,11 +140,21 @@ export function Roster(props: Props) {
       >
         <ChevronLeft size={18} />
       </button>
-      <select
+      <Selector
         aria-label="選擇眼標"
         className="brood-mobile-select"
+        triggerContent={
+          selected && (
+            <>
+              <span>
+                {selected.animal.tag} · {selected.animal.pond}
+              </span>
+              <ChevronDown size={15} aria-hidden />
+            </>
+          )
+        }
         value={selected?.animal.id ?? ""}
-        onChange={(e) => pick(e.target.value)}
+        onValueChange={(nextChoice) => pick(nextChoice)}
       >
         {rows.map((p) => (
           <option key={p.animal.id} value={p.animal.id}>
@@ -217,7 +169,7 @@ export function Roster(props: Props) {
               .join(" · ")}
           </option>
         ))}
-      </select>
+      </Selector>
       <button
         type="button"
         aria-label="下一尾"

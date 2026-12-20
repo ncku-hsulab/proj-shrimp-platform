@@ -1,7 +1,7 @@
 import { origin } from "./ledger";
 import { Fragment } from "react";
 import { ArrowUpRight, Pin, PinOff, X } from "lucide-react";
-import { Button } from "@ui";
+import { Button, ScrollEdge, ScrollStart } from "@ui";
 import type { Batch, Event } from "@/api/types";
 import { kinds, sites } from "@/lib/farm";
 import { details } from "./details";
@@ -36,6 +36,7 @@ export function EntryPreview({ event, batch, search, pinned, toggle, close, open
         </button>
       </header>
       <div className="log-preview-content" key={event.id}>
+        <ScrollStart />
         <div className="log-preview-title">
           <EntryIcon kind={event.kind} size={20} />
           <h3>
@@ -86,6 +87,7 @@ export function EntryPreview({ event, batch, search, pinned, toggle, close, open
           <dt>登記時間</dt>
           <dd>{event.recorded.slice(0, 19).replace("T", " ")}</dd>
         </dl>
+        <ScrollEdge />
       </div>
       <footer>
         <Button onClick={open} size="sm">

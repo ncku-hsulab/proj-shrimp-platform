@@ -1,0 +1,190 @@
+.spring-choice {
+  --choice-fill: var(--accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.spring-choice[data-tone="amber"] {
+  --choice-fill: var(--amber);
+}
+label.spring-choice {
+  min-height: 44px;
+}
+.spring-choice[data-checked] > input:is([type="checkbox"], [type="radio"]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  opacity: 0;
+}
+.spring-choice > input:is([type="checkbox"], [type="radio"]),
+.spring-choice > input:is([type="checkbox"], [type="radio"])::before {
+  transition: none;
+}
+.spring-choice:has(.squish-track) > input {
+  touch-action: pan-y pinch-zoom;
+}
+.spring-choice > input:disabled {
+  cursor: not-allowed;
+}
+.spring-choice:has(> input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.spring-box,
+.squish-track {
+  position: relative;
+  pointer-events: none;
+  flex: none;
+  transition:
+    background-color var(--fast),
+    scale var(--fast);
+}
+.spring-choice
+  > input:is(:focus-visible, [data-arrow-focus]:focus)
+  + :is(.spring-box, .squish-track) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.spring-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: var(--field-fill);
+  box-shadow: inset 0 0 0 1.3px var(--choice-edge);
+  color: var(--paper);
+}
+.spring-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--choice-fill);
+  scale: 0;
+  transition: scale 180ms ease;
+}
+.spring-box svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: block;
+}
+.spring-box path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 120ms ease;
+}
+.spring-choice > input:checked + .spring-box::before,
+.spring-choice > input[type="checkbox"]:indeterminate + .spring-box::before {
+  scale: 1;
+  transition: scale 300ms cubic-bezier(0.23, 1.64, 0.42, 1);
+}
+.spring-choice > input:checked + .spring-box path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 170ms 55ms ease-out;
+}
+.spring-choice > input:active + .spring-box {
+  scale: 0.9;
+}
+/* Keep the native mixed state distinct from a completed check. */
+.spring-choice > input:indeterminate + .spring-box svg {
+  visibility: hidden;
+}
+.spring-choice > input[type="checkbox"]:indeterminate + .spring-box::after,
+.jelly-radio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 99px;
+  background: currentColor;
+}
+.spring-choice > input[type="checkbox"]:indeterminate + .spring-box::after {
+  width: 10px;
+  height: 2px;
+}
+.jelly-radio {
+  border-radius: 50%;
+}
+.jelly-radio::after {
+  width: 8px;
+  height: 8px;
+  scale: 0.35 0;
+}
+.spring-choice > input:checked + .jelly-radio::after {
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spring-choice > input:active + .jelly-radio {
+    scale: 1.06 0.87;
+  }
+  .spring-choice .jelly-radio {
+    transition: scale 250ms cubic-bezier(0.2, 1.5, 0.3, 1);
+  }
+  .jelly-radio::after {
+    transition: scale 125ms ease-in;
+  }
+  .spring-choice > input:checked + .jelly-radio::after {
+    transition: scale 255ms 38ms cubic-bezier(0.18, 1.8, 0.36, 1);
+  }
+}
+.squish-track {
+  width: 40px;
+  height: 24px;
+  border-radius: 24px;
+  padding: 3px;
+  background: var(--choice-edge);
+}
+.squish-track > span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: var(--action-text);
+  border-radius: 100%;
+  box-shadow: 0 1px 3px #12121733;
+  transition:
+    background-color var(--fast),
+    scale var(--fast);
+}
+.spring-choice > input:active + .squish-track > span {
+  scale: 1.08 0.95;
+}
+.spring-choice > input:checked + .squish-track {
+  background: var(--choice-fill);
+}
+:root:not([data-theme="light"]) .spring-choice > input:checked + .squish-track {
+  background: color-mix(in srgb, var(--choice-fill), var(--paper) 32%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .spring-choice > input:active + .spring-box,
+  .spring-choice > input:active + .squish-track > span {
+    scale: none;
+  }
+  .spring-choice :is(.squish-track, .spring-box, .squish-track > span, .spring-box path),
+  .spring-box::before {
+    transition: none !important;
+  }
+}
+@media (forced-colors: active), (prefers-contrast: more), print {
+  .spring-choice[data-checked] > input:is([type="checkbox"], [type="radio"]) {
+    position: static;
+    opacity: 1;
+    width: 20px;
+    height: 20px;
+    appearance: auto;
+  }
+  .spring-choice > input:is(:focus-visible, [data-arrow-focus]:focus) {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  .spring-choice > :is(.spring-box, .squish-track) {
+    display: none;
+  }
+}

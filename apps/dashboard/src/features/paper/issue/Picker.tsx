@@ -1,3 +1,4 @@
+import { Selector, SpringCheck } from "@ui";
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ListChecks, Search, X } from "lucide-react";
 import type { Site } from "@/api/client";
@@ -122,10 +123,10 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
         ) : (
           <>
             <div className="issue-filters">
-              <select
+              <Selector
                 aria-label="篩選場區"
                 value={current}
-                onChange={(e) => setZone(e.target.value)}
+                onValueChange={(nextChoice) => setZone(nextChoice)}
               >
                 <option value="">全部場區</option>
                 {zones.map((z) => (
@@ -133,7 +134,7 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
                     {z}
                   </option>
                 ))}
-              </select>
+              </Selector>
               <label className="issue-search">
                 <Search size={16} aria-hidden />
                 <input
@@ -147,8 +148,7 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
             </div>
             <div className="issue-line issue-controls">
               <label>
-                <input
-                  type="checkbox"
+                <SpringCheck
                   checked={!!count && count === visible.length}
                   ref={(el) => {
                     if (el) el.indeterminate = count > 0 && count < visible.length;
@@ -172,8 +172,7 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
                 {visible.map((row) => (
                   <li key={row.key}>
                     <label className="issue-choice">
-                      <input
-                        type="checkbox"
+                      <SpringCheck
                         aria-label={label(row)}
                         checked={order.has(row.key)}
                         onChange={(e) => select(toggleSelection(selected, [row], e.target.checked))}

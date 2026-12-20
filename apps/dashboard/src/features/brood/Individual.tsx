@@ -14,7 +14,7 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
-import { Button, Trend } from "@ui";
+import { Button, Segments, Trend } from "@ui";
 import type { BroodSpawn } from "@/api/types";
 import { formatTime } from "@/lib/time";
 import { useWorkspaceState } from "@/app/state";
@@ -189,16 +189,25 @@ function IndividualHistory({ profile }: { profile: Profile }) {
   );
   return (
     <div className="brood-history">
-      <fieldset className="brood-views" aria-label="個體資料">
-        {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
-          <button type="button" key={k} aria-pressed={view === k} onClick={() => switchTo(k)}>
-            {pages[k]}
-            {k === "family" && !!profile.spawns.length && (
-              <span aria-hidden="true">{profile.spawns.length}</span>
-            )}
-          </button>
-        ))}
-      </fieldset>
+      <div className="brood-views">
+        <Segments
+          name="個體資料"
+          indicator="capsule"
+          value={view}
+          choose={switchTo}
+          items={(Object.keys(pages) as (keyof typeof pages)[]).map((key) => ({
+            value: key,
+            label: (
+              <>
+                {pages[key]}
+                {key === "family" && !!profile.spawns.length && (
+                  <span aria-hidden="true">{profile.spawns.length}</span>
+                )}
+              </>
+            ),
+          }))}
+        />
+      </div>
       {view === "ledger" ? (
         <Ledger profile={profile} />
       ) : view === "family" ? (

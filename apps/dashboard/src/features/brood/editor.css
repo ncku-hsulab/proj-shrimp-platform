@@ -1,0 +1,74 @@
+.brood-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.brood-extra {
+  flex: 1 0 100%;
+  min-width: 0;
+  font-size: 14px;
+  border-block: 1px solid var(--line);
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.brood-extra summary {
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.brood-extra > .form-grid {
+  margin-top: 12px;
+}
+.brood-extra p {
+  margin-block: 7px 0;
+}
+.brood-allocation {
+  display: grid;
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  padding: 15px 0;
+}
+.brood-allocation .brood-sectionbar > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.brood-allocation .brood-sectionbar > .brood-balanced {
+  color: var(--teal);
+}
+.brood-allocation > .btn {
+  justify-self: start;
+}
+.brood-allocation-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.brood-footer {
+  width: 100%;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brood-footer > .btn.ghost,
+.brood-footer > span {
+  margin-right: auto;
+}
+@media (max-width: 590px) {
+  .brood-footer {
+    gap: 5px;
+  }
+  .brood-footer > .btn.sm {
+    padding-inline: 8px;
+  }
+  .brood-allocation-row {
+    gap: 7px;
+  }
+}
+@media (max-width: 510px) {
+  .brood-source {
+    grid-column: 1/-1;
+  }
+}

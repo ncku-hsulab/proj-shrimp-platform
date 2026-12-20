@@ -1,0 +1,56 @@
+.scroll-limit,
+.scroll-edge {
+  flex: none;
+}
+.scroll-limit {
+  display: block;
+  height: 1px;
+  margin-top: -1px;
+  pointer-events: none;
+}
+.scroll-edge {
+  --depth: var(--edge-depth, 32px);
+  display: block;
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  height: var(--depth);
+  margin-top: calc(-1 * var(--depth));
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--edge-color, var(--paper)));
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.scroll-limit[data-start] {
+  margin: 0 0 -1px;
+}
+.scroll-edge[data-start] {
+  --depth: var(--edge-top-depth, 26px);
+  --towards: top;
+  top: var(--edge-top, 0px);
+  bottom: auto;
+  margin: 0 0 calc(-1 * var(--depth));
+  background: linear-gradient(to top, transparent, var(--edge-color, var(--paper)));
+}
+.scroll-limit[data-more] + .scroll-edge {
+  opacity: 1;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .scroll-edge,
+  .scroll-edge[data-start] {
+    background: color-mix(in srgb, var(--edge-color, var(--paper)) 95%, transparent);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    mask-image: linear-gradient(to var(--towards, bottom), transparent, #0005 40%, black 96%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-edge {
+    transition: none;
+  }
+}
+@media (forced-colors: active), print {
+  .scroll-edge {
+    display: none;
+  }
+}

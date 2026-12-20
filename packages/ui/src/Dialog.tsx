@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useLayoutEffect, type ReactNode } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
@@ -52,6 +52,7 @@ function DialogLayer({
   origin,
   headerAction,
 }: DialogProps) {
+  const present = useIsPresent();
   const focus = useDialogFocus();
   const { panel, sheet, handle, scrim, style } = useDialogMotion(
     !!drawer,
@@ -59,6 +60,13 @@ function DialogLayer({
     busy,
     origin,
   );
+  // Browsers can keep dispatching Enter to an inert button until the next
+  // paint. Release it now and let Radix restore the opener after the exit.
+  useLayoutEffect(() => {
+    if (present) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && panel.current?.contains(active)) active.blur();
+  }, [present, panel]);
   return (
     <Radix.Overlay forceMount asChild>
       <div className="dialog-veil" {...focus.capture} data-drawer={drawer || undefined}>
@@ -77,11 +85,13 @@ function DialogLayer({
           }}
           onCloseAutoFocus={focus.restore}
           onEscapeKeyDown={(e) => {
-            if (busy) e.preventDefault();
+            // A held Escape has already dismissed the nested picker or sheet.
+            if (busy || e.repeat) e.preventDefault();
           }}
         >
           <motion.div
             ref={panel}
+            inert={!present}
             data-linked={origin ? true : undefined}
             style={style}
             className={wide ? "dialog wide" : "dialog"}

@@ -1,0 +1,216 @@
+.brood-tag h2 {
+  font-size: 22px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.brood-tag span,
+.brood-location,
+.brood-lineage,
+.brood-route,
+.brood-timeline p,
+.brood-quiet,
+.brood-next span,
+.brood-empty p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.brood-tag span,
+.brood-draft > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.brood-person .brood-status,
+.brood-tag .brood-status,
+.brood-next strong {
+  color: var(--accent);
+}
+.brood-location {
+  gap: 9px;
+}
+.brood-location strong,
+.brood-location .brood-link {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.brood-lineage {
+  margin-top: 7px;
+}
+.brood-lineage > span:first-child {
+  margin-right: 8px;
+}
+.brood-lineage > span:last-child {
+  margin-left: 16px;
+}
+.brood-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 16px;
+}
+.brood-metrics > div + div {
+  padding-left: clamp(15px, 2.2vw, 32px);
+  border-left: 1px solid var(--line);
+}
+.brood-metrics dt,
+.brood-metrics small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 480;
+}
+.brood-metrics dd {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.brood-route,
+.brood-summary > .brood-notice {
+  margin-bottom: 12px;
+}
+.brood-actions {
+  gap: 7px;
+}
+.brood-actions .btn.ghost {
+  margin-left: auto;
+}
+.brood-followup {
+  margin-top: 12px;
+}
+.brood-next {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+  gap: 10px;
+}
+.brood-next > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  align-items: baseline;
+}
+.brood-next strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.brood-next .brood-extra {
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.brood-more {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brood-summary[data-more="true"] .brood-actions .btn:not(:first-child) {
+    animation: brood-in 0.15s ease-out;
+  }
+  .brood-detail,
+  .brood-pairings,
+  .brood-ledger,
+  .brood-growth,
+  .brood-offspring {
+    animation: brood-in 0.17s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  @keyframes brood-in {
+    from {
+      opacity: 0.42;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@container brood (max-width:590px) {
+  .brood-next .brood-actions,
+  .brood-summary > .brood-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .brood-actions .btn.ghost {
+    margin-left: 0;
+  }
+  .brood-actions .btn.sm {
+    padding-inline: 4px;
+    min-height: 42px;
+  }
+  .brood-metrics > div + div {
+    padding-left: 12px;
+  }
+  .brood-metrics {
+    margin-block: 15px;
+  }
+  .brood-metrics dt,
+  .brood-metrics small {
+    font-size: 12px;
+  }
+  .brood-metrics dd {
+    font-size: 20px;
+  }
+  .brood-lineage > span:last-child {
+    display: block;
+    margin: 3px 0;
+  }
+}
+@media (max-width: 1120px) {
+  .brood-more {
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-flex;
+    gap: 6px;
+    justify-content: center;
+    min-height: 42px;
+    padding-inline: 11px;
+    color: var(--ink);
+    font-size: 13px;
+    background: var(--control);
+    border-radius: 12px;
+  }
+  .brood-summary[data-more="false"] .brood-actions .btn:not(:first-child) {
+    display: none;
+  }
+  .brood-summary[data-more="false"] .brood-next .brood-actions {
+    display: flex;
+    width: auto;
+  }
+  .brood-summary[data-more="false"] .brood-next .btn.sm {
+    padding-inline: 14px;
+  }
+  .brood-summary[data-more="true"] .brood-more svg {
+    transform: rotate(180deg);
+  }
+  .brood-summary > .brood-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .brood-tag {
+    gap: 6px 10px;
+  }
+  .brood-tag h2 {
+    font-size: 20px;
+  }
+  .brood-location {
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@container brood (max-width:320px) {
+  .brood-location > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .brood-tag {
+    gap: 6px;
+  }
+  .brood-tag span {
+    font-size: 12px;
+  }
+}

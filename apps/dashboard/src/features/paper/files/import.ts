@@ -6,6 +6,11 @@ export type ImportPage = { name: string; page: number; of: number } & (
   | { scan: PageScan }
   | { error: string }
 );
+export type Reading = {
+  name: string;
+  file: number;
+  pages?: { current: number; total: number };
+};
 export const maxPages = 20;
 const overLimit = "每次最多辨識 20 頁，請將剩餘頁面分批匯入";
 
@@ -40,16 +45,22 @@ async function recognize(source: PageSource, page: number, signal: AbortSignal) 
 
 /** Sequential, 1-based results. A failed document does not consume the
  * page budget. Aborting rejects with the caller's reason, never a bad page. */
-export async function* importPages(files: File[], signal: AbortSignal): AsyncGenerator<ImportPage> {
+export async function* importPages(
+  files: File[],
+  signal: AbortSignal,
+  onRead?: (item: Reading) => void,
+): AsyncGenerator<ImportPage> {
   signal.throwIfAborted();
   let attempted = 0;
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     signal.throwIfAborted();
     const name = file.name;
     if (attempted === maxPages) {
       yield { name, page: 1, of: 1, error: overLimit };
       return;
     }
+    const current = { name, file: index + 1 };
+    onRead?.(current);
     let source: PageSource;
     try {
       source = await openFile(file, signal);
@@ -71,6 +82,7 @@ export async function* importPages(files: File[], signal: AbortSignal): AsyncGen
           yield { ...info, error: overLimit };
           return;
         }
+        onRead?.({ ...current, pages: { current: page, total: source.of } });
         attempted++;
         let result: ImportPage;
         try {

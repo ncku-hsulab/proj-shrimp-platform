@@ -1,10 +1,10 @@
 import { useSheetStep } from "@/hooks/useSheetStep";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronRight, Download, Plus } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { Button, Dialog, Field, Segments } from "@ui";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Selector, DatePicker, Button, Dialog, Field, Segments } from "@ui";
 import type { Pond, WorkItem, Event } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
@@ -18,6 +18,7 @@ import { saveCsv } from "@/lib/download";
 import { allPonds } from "@/features/month/summary";
 import { timeline, lastDate, type Note } from "./timeline";
 import "@/features/logbook/logbook.css";
+import { JournalCalendar } from "./JournalCalendar";
 import "./journal.css";
 
 const views = [
@@ -74,7 +75,7 @@ function NewNote({
   return (
     <Dialog title="新增記事" description={month} {...sheet}>
       <Field label="池位">
-        <select value={code} onChange={(e) => pick(e.target.value)}>
+        <Selector value={code} onValueChange={(nextChoice) => pick(nextChoice)}>
           {!target && (
             <option value={code}>{code ? code + " · 無可登記的池期" : "沒有可登記的池期"}</option>
           )}
@@ -83,7 +84,7 @@ function NewNote({
               {p.code} · {p.zone}
             </option>
           ))}
-        </select>
+        </Selector>
       </Field>
       <div className="tray">
         <button type="button" disabled={!target} onClick={() => begin(false)}>
@@ -115,6 +116,7 @@ function MonthJournal() {
   const { board, site, user, queries, inspect } = useApp();
   const write = useWorkspaceWriter();
   const jump = useJump();
+  const reduce = useReducedMotion();
   const [month, setMonth] = useWorkspaceState("diaryMonth/" + site, currentMonth);
   const [pond, select] = useWorkspaceState("diaryPond/" + site, "");
   const [view, setView] = useWorkspaceState<View>("diaryView/" + site, "days");
@@ -127,7 +129,10 @@ function MonthJournal() {
   const diary = useQuery(queries.diary(site, valid ? month : "", pond));
   const report = useQuery(queries.month(site, valid ? month : ""));
   const ponds = board.ponds.filter((p) => p.site === site);
-  const days = diary.data && book.data ? timeline(diary.data, book.data.items) : [];
+  const days = useMemo(
+    () => (diary.data && book.data ? timeline(diary.data, book.data.items) : []),
+    [diary.data, book.data],
+  );
   const notes = days.flatMap((d) => d.notes);
   const entries = days.reduce((sum, d) => sum + d.count, 0);
   const current = thread && book.data?.items.find((i) => i.start.id === thread.start.id);
@@ -143,17 +148,16 @@ function MonthJournal() {
         type="button"
         onClick={() => (item.event ? inspect(item.event) : open(item.work))}
       >
-        <span>
-          <b>
-            {item.pond || "全場"} · {item.subject}
-          </b>
-          <time dateTime={item.at}>
-            {view === "month" && shortDate(item.at) + " "}
-            {item.at.slice(11, 16)}
-          </time>
-        </span>
+        <b>
+          <span>{item.pond || "全場"}</span> · {item.subject}
+        </b>
+        <time dateTime={item.at}>
+          {view === "month" && shortDate(item.at) + " "}
+          {item.at.slice(11, 16)}
+        </time>
         <span>{item.text}</span>
         <small>{item.actor}</small>
+        <ChevronRight aria-hidden size={15} />
       </button>
     );
   }
@@ -170,14 +174,34 @@ function MonthJournal() {
   }
   return (
     <div className="journal-page">
-      <div className="page-head compact-heading">
+      <div className="diary-controls">
         <h1>月記</h1>
+        <Segments indicator="capsule" name="月記檢視" items={views} value={view} choose={setView} />
+        <div className="diary-filters">
+          <DatePicker
+            clearable={false}
+            kind="month"
+            aria-label="記事月份"
+            value={month}
+            onValueChange={setMonth}
+            min="1900-01"
+            max={currentMonth()}
+          />
+          <Selector aria-label="記事池位" value={pond} onValueChange={select}>
+            <option value="">全場</option>
+            {ponds.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.code}
+              </option>
+            ))}
+          </Selector>
+        </div>
         <div className="actions">
           <Button
             variant="ghost"
-            size="sm"
             className="icon-btn"
             aria-label="匯出月記 CSV"
+            title="匯出月記 CSV"
             disabled={!notes.length}
             onClick={download}
           >
@@ -186,58 +210,46 @@ function MonthJournal() {
           {canWrite && (
             <Button
               variant="primary"
+              className="page-create"
+              aria-label="記事"
               size="sm"
               disabled={!valid || !diary.data || !!error}
               onClick={() => add(true)}
             >
               <Plus size={17} />
-              記事
+              <span>記事</span>
             </Button>
           )}
         </div>
       </div>
-      <div className="diary-controls">
-        <input
-          type="month"
-          aria-label="記事月份"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          min="1900-01"
-          max={currentMonth()}
-        />
-        <select aria-label="記事池位" value={pond} onChange={(e) => select(e.target.value)}>
-          <option value="">全場</option>
-          {ponds.map((p) => (
-            <option key={p.code} value={p.code}>
-              {p.code}
-            </option>
-          ))}
-        </select>
-        <Segments name="月記檢視" items={views} value={view} choose={setView} />
-      </div>
-      {!valid ? (
-        <Empty title="請選擇已開始的月份" />
-      ) : error ? (
-        <Problem
-          error={error}
-          retry={() => {
-            void diary.refetch();
-            void book.refetch();
-          }}
-        />
-      ) : !diary.data || !book.data ? (
-        <Loading />
-      ) : (
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={[month, pond, view].join("/")}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ duration: 0.16 }}
-          >
-            {view === "month" ? (
-              <>
+      <AnimatePresence
+        mode="wait"
+        initial={false}
+        onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
+      >
+        <motion.div
+          key={[month, pond, view].join("/")}
+          className="diary-body"
+          initial={{ opacity: 0, y: reduce ? 0 : 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: reduce ? 0 : -3 }}
+          transition={{ duration: reduce ? 0 : 0.15 }}
+        >
+          {!valid ? (
+            <Empty title="請選擇已開始的月份" />
+          ) : error ? (
+            <Problem
+              error={error}
+              retry={() => {
+                void diary.refetch();
+                void book.refetch();
+              }}
+            />
+          ) : !diary.data || !book.data ? (
+            <Loading />
+          ) : view === "month" ? (
+            <div className="diary-layout">
+              <div className="diary-aside">
                 {report.error ? (
                   <Problem error={report.error} retry={() => void report.refetch()} />
                 ) : report.data ? (
@@ -284,6 +296,8 @@ function MonthJournal() {
                 ) : (
                   <Loading />
                 )}
+              </div>
+              <div className="diary-notes">
                 <h2>池月記</h2>
                 {notes.some((n) => n.monthly) ? (
                   notes.filter((n) => n.monthly).map(note)
@@ -299,38 +313,53 @@ function MonthJournal() {
                 ) : (
                   <p className="muted">這個月沒有備註</p>
                 )}
-              </>
-            ) : days.length ? (
-              days.map((day) => (
-                <section key={day.date} className="journal-day">
-                  <header>
-                    <h2>{shortDate(day.date)}</h2>
-                    {!!day.count && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          jump.records({
-                            site,
-                            pond: pond || undefined,
-                            from: day.date,
-                            to: day.date,
-                          })
-                        }
-                      >
-                        {fmt(day.count)} 筆作業
-                        <ChevronRight size={15} />
-                      </button>
-                    )}
-                  </header>
-                  {day.notes.map(note)}
-                </section>
-              ))
-            ) : (
-              <Empty title="這個月還沒有紀錄" />
-            )}
-          </motion.div>
-        </AnimatePresence>
-      )}
+              </div>
+            </div>
+          ) : days.length ? (
+            <div className="diary-layout">
+              <JournalCalendar days={days} month={month} />
+              <div className="diary-days">
+                {days.map((day) => (
+                  <section
+                    key={day.date}
+                    id={"journal-" + day.date}
+                    className="journal-day"
+                    tabIndex={-1}
+                    aria-labelledby={"day-title-" + day.date}
+                    data-noted={!!day.notes.length || undefined}
+                  >
+                    <header>
+                      <h2 id={"day-title-" + day.date}>
+                        <time dateTime={day.date}>{shortDate(day.date)}</time>
+                        <span>週{"日一二三四五六"[new Date(day.date).getUTCDay()]}</span>
+                      </h2>
+                      {!!day.count && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            jump.records({
+                              site,
+                              pond: pond || undefined,
+                              from: day.date,
+                              to: day.date,
+                            })
+                          }
+                        >
+                          {fmt(day.count)} 筆作業
+                          <ChevronRight size={15} aria-hidden />
+                        </button>
+                      )}
+                    </header>
+                    {day.notes.map(note)}
+                  </section>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Empty title="這個月還沒有紀錄" />
+          )}
+        </motion.div>
+      </AnimatePresence>
       {adding && diary.data && (
         <NewNote
           ponds={ponds}

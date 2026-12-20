@@ -28,7 +28,7 @@
   color: var(--ink);
   background-color: var(--control);
 }
-#handheld-title .pond-switcher {
+#header-actions .pond-switcher {
   height: 44px;
   width: 44px;
   flex: none;
@@ -38,10 +38,10 @@
   color: var(--ink);
   background: transparent;
 }
-#handheld-title .pond-switcher:focus-visible {
+#header-actions .pond-switcher:focus-visible {
   outline-offset: -3px;
 }
-#handheld-title .pond-switcher:active {
+#header-actions .pond-switcher:active {
   background: var(--control);
 }
 .lookup-veil {

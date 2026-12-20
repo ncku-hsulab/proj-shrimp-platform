@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board, Event, Pond } from "@/api/types";
-import { newDraft, serialize } from "./draft";
+import { newDraft } from "./draft";
+import { serialize } from "./serialize";
 import { details } from "@/features/ledger/details";
 
 const pond: Pond = {
@@ -139,5 +140,68 @@ describe("從投料月曆補登", () => {
     expect(
       serialize("feed", draft, request, { ...board, ponds: [request.pond] }).command.data,
     ).toMatchObject({ mode: "daily", stopped: true });
+  });
+});
+
+describe("換水比例", () => {
+  it.each([
+    ["", undefined],
+    ["0", 0],
+    ["32.55", 32.55],
+    ["100", 100],
+  ] as const)("保留未填和實際比例 %s", (raw, n) => {
+    const req = { pond };
+    const draft = newDraft(req, "journal");
+    Object.assign(draft.values, { text: "測試換水", waterChangePercent: raw });
+    expect(serialize("journal", draft, req, board).command.data).toMatchObject({
+      waterChangePercent: n,
+    });
+  });
+  it("收合後的欄位仍檢查上下限", () => {
+    const req = { pond };
+    const draft = newDraft(req, "journal");
+    Object.assign(draft.values, { text: "測試換水", waterChangePercent: "100.5" });
+    expect(() => serialize("journal", draft, req, board)).toThrow(/換水比例/);
+    draft.values.waterChangePercent = "-2";
+    expect(() => serialize("journal", draft, req, board)).toThrow();
+  });
+});
+
+describe("水質原始讀值", () => {
+  const read = (values: Record<string, string>) => {
+    const d = newDraft({ pond }, "water");
+    Object.assign(d.values, values);
+    return serialize("water", d, { pond }, board).command.data;
+  };
+  it("切換只帶目前顯示的 pH，單值 0 與範圍兩端都可保留", () => {
+    const values = { temperature: "0", ph: "0", phMin: "7.33", phMax: "8.02" };
+    expect(read({ ...values, phMode: "range" })).toEqual({
+      kind: "routine",
+      temperature: 0,
+      phMin: 7.33,
+      phMax: 8.02,
+    });
+    expect(read({ ...values, phMode: "single" })).toEqual({
+      kind: "routine",
+      temperature: 0,
+      ph: 0,
+    });
+  });
+  it("原單區間和未填數值的水色可直接保留", () => {
+    expect(read({ phMin: "0", phMax: "14" })).toEqual({ kind: "routine", phMin: 0, phMax: 14 });
+    expect(read({ ph: "", color: "茶褐色" })).toEqual({ kind: "routine", color: "茶褐色" });
+  });
+  const invalid: Record<string, string>[] = [
+    { ph: "7.1", phMin: "7", phMax: "7.5" },
+    { phMode: "range", ph: "7.1", oxygen: "0" },
+    { phMode: "single", phMin: "7.1", phMax: "7.2", oxygen: "0" },
+    { phMin: "7" },
+    { phMax: "7" },
+    { phMin: "8", phMax: "7" },
+    { ph: "15" },
+    { temperature: "60.1" },
+  ];
+  it.each(invalid)("拒絕互斥、缺漏或超出限制的數值 %o", (input) => {
+    expect(() => read(input)).toThrow();
   });
 });

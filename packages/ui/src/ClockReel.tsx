@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type RefObject } from "react";
 import {
   animate,
   motion,
@@ -54,10 +54,11 @@ interface SegmentProps {
   unit: string;
   count: number;
   value: number;
+  pendingSeparatorRef: RefObject<boolean>;
   select: (n: number) => void;
 }
 
-function Segment({ label, unit, count, value, select }: SegmentProps) {
+function Segment({ label, unit, count, value, pendingSeparatorRef, select }: SegmentProps) {
   const position = useMotionValue(value);
   const reduced = useReducedMotion();
   const target = useRef(value);
@@ -65,6 +66,11 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
   const drag = useRef<{ id: number; start: number; origin: number; at: number } | null>(null);
   const digit = useRef<{ value: number; at: number } | null>(null);
   const wheel = useRef({ at: 0, pixels: 0 });
+
+  function resetDigits() {
+    digit.current = null;
+    pendingSeparatorRef.current = false;
+  }
 
   function settle(next: number) {
     target.current = next;
@@ -84,10 +90,11 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
     // A parent can explicitly reset the time (e.g. "現在").
     if (wrap(target.current, count) !== value) {
       drag.current = digit.current = null;
+      pendingSeparatorRef.current = false;
       target.current = value;
       position.jump(value);
     }
-  }, [position, count, value]);
+  }, [position, count, value, pendingSeparatorRef]);
 
   const scroll = useEffectEvent((e: WheelEvent) => {
     if (e.ctrlKey || !e.deltaY || drag.current) return;
@@ -99,7 +106,7 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
     if (Math.abs(prev.pixels) < row * 0.6) return;
     settle(target.current + Math.sign(prev.pixels));
     prev.pixels = 0;
-    digit.current = null;
+    resetDigits();
   });
   useEffect(() => {
     const el = node.current!;
@@ -107,8 +114,27 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
     return () => el.removeEventListener("wheel", scroll);
   }, []);
 
+  function focusNeighbour(direction: 1 | -1, afterPair = false) {
+    const next =
+      direction > 0 ? node.current?.nextElementSibling : node.current?.previousElementSibling;
+    if (next instanceof HTMLElement && next.getAttribute("role") === "spinbutton") {
+      next.focus({ preventScroll: true });
+      // Blur clears the previous column. Only the next column can absorb
+      // a separator after two digits already moved the focus there.
+      pendingSeparatorRef.current = afterPair;
+    }
+  }
+
   function keyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing || e.key === "Shift")
+      return;
+    const key = e.key.normalize("NFKC");
+    const skip = pendingSeparatorRef.current && key === ":";
+    pendingSeparatorRef.current = false;
+    if (skip) {
+      e.preventDefault();
+      return;
+    }
     const keys: Record<string, number> = {
       ArrowUp: 1,
       ArrowDown: -1,
@@ -118,8 +144,8 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
       End: count - value - 1,
     };
     const first = digit.current;
-    if (/^[0-9]$/.test(e.key)) {
-      const n = Number(e.key);
+    if (/^[0-9]$/.test(key)) {
+      const n = Number(key);
       const pair = first && e.timeStamp - first.at < 1100 ? first.value * 10 + n : count;
       const next = pair < count ? pair : n;
       digit.current = pair < count ? null : { value: n, at: e.timeStamp };
@@ -127,12 +153,14 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
       const diff = wrap(next - value + count / 2, count) - count / 2;
       if (Math.abs(diff) > 3) position.jump(target.current + diff - Math.sign(diff));
       settle(target.current + diff);
-    } else if (Object.hasOwn(keys, e.key)) {
+      if (pair < count) focusNeighbour(1, true);
+    } else if (key === "ArrowLeft" || key === "ArrowRight" || key === ":") {
       digit.current = null;
-      if (e.key === "Home" || e.key === "End") position.jump(value + keys[e.key]);
-      settle(
-        e.key === "Home" || e.key === "End" ? value + keys[e.key] : target.current + keys[e.key],
-      );
+      focusNeighbour(key === "ArrowLeft" ? -1 : 1);
+    } else if (Object.hasOwn(keys, key)) {
+      digit.current = null;
+      if (key === "Home" || key === "End") position.jump(value + keys[key]);
+      settle(key === "Home" || key === "End" ? value + keys[key] : target.current + keys[key]);
     } else return;
     e.preventDefault();
   }
@@ -150,12 +178,10 @@ function Segment({ label, unit, count, value, select }: SegmentProps) {
       aria-valuenow={value}
       aria-valuetext={pad(value) + unit}
       onKeyDown={keyDown}
-      onBlur={() => {
-        digit.current = null;
-      }}
+      onBlur={resetDigits}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
-        digit.current = null;
+        resetDigits();
         position.stop();
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = {
@@ -207,6 +233,7 @@ export function ClockReel({
   onChange: (time: string) => void;
 }) {
   const parts = value.split(":");
+  const pendingSeparatorRef = useRef(false);
   return (
     <fieldset className="clock-reel" aria-label="時間">
       {columns.slice(0, parts.length).map((col, i) => (
@@ -214,6 +241,7 @@ export function ClockReel({
           key={col.unit}
           {...col}
           value={Number(parts[i])}
+          pendingSeparatorRef={pendingSeparatorRef}
           select={(next) => onChange(parts.with(i, pad(next)).join(":"))}
         />
       ))}

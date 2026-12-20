@@ -1,10 +1,15 @@
+@import "./header-tools.css";
+@import "./sidebar.css";
+@import "./site-switch.css";
+@import "./rail-layout.css";
 :root {
-  --topbar: clamp(66px, 8.9dvh, 84px);
+  --page-gutter: clamp(22px, 2.45vw, 48px);
+  --page-width: 1800px;
+  --topbar: 0px;
+  --sidebar: 0px;
   --tabs: 0px;
 }
 .masthead {
-  position: sticky;
-  top: 0;
   z-index: 30;
   background: var(--paper);
 }
@@ -14,8 +19,10 @@
   align-items: center;
   justify-content: space-between;
   height: var(--topbar);
-  padding-inline: max(2.2vw, env(safe-area-inset-left)) max(2.2vw, env(safe-area-inset-right));
-  max-width: 2020px;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+  max-width: var(--page-width);
   margin: auto;
 }
 .home-controls {
@@ -58,45 +65,13 @@
   padding: 0;
   border-radius: 50%;
 }
-.app-location {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.site-caption {
-  font-size: 17px;
-  letter-spacing: -0.025em;
-  font-weight: 580;
-}
-.account {
-  color: var(--ink);
-}
-.account-name {
-  min-width: 0;
-  max-width: 105px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.nav-symbol,
-.avatar {
+.nav-symbol {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.avatar {
-  height: 30px;
-  width: 30px;
-  border-radius: 50%;
-  background: var(--tint);
-  flex: none;
-}
 .appearance {
   flex-wrap: wrap;
-}
-.home-controls .account {
-  margin-left: auto;
 }
 .nav-link {
   isolation: isolate;
@@ -126,48 +101,6 @@
   font-size: 13px;
   color: var(--brand);
 }
-.bar-tabs {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  background: var(--raised);
-  border-radius: 100px;
-  box-shadow: 0 2px 16px #100d1706;
-  isolation: isolate;
-  --cursor: #ecebed;
-  left: 50%;
-  translate: -50% 0;
-}
-:root:not([data-theme="light"]) .bar-tabs {
-  background: #1b1b1e;
-  --cursor: white;
-}
-.bar-tabs > .nav-link,
-.bar-dropdown > button {
-  isolation: auto;
-  min-height: 40px;
-  font-size: 14px;
-  border-radius: 100px;
-  justify-content: center;
-  padding-inline: clamp(10px, 1vw, 18px);
-  gap: 6px;
-}
-.bar-tabs > .nav-link .nav-symbol {
-  display: none;
-}
-.bar-tabs > .nav-link .nav-current,
-.bar-dropdown > button .nav-current {
-  inset: 0;
-  border-radius: 100px;
-  /* Invert whatever is directly under the moving thumb. Labels stay legible
-     even when the selected destination is several positions away. */
-  background: var(--cursor);
-  z-index: 1;
-  mix-blend-mode: difference;
-  pointer-events: none;
-}
 @media (forced-colors: active) {
   .nav-current {
     display: none;
@@ -177,40 +110,11 @@
     outline-offset: -3px;
   }
 }
-.bar-tabs > .nav-link:not(.active):hover,
-.bar-dropdown > button:not(.active):is(:hover, [aria-expanded="true"]) {
-  background: var(--hover);
-}
-.bar-dropdown {
-  position: relative;
-}
-.bar-dropdown > button svg,
 .mobile-catalog svg {
   transition: rotate 0.24s ease;
 }
-.bar-dropdown > button[aria-expanded="true"] svg,
 .mobile-catalog[aria-expanded="true"] svg {
   rotate: 180deg;
-}
-.bar-links {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  min-width: 196px;
-  padding: 8px;
-  border-radius: 19px;
-  background: var(--sheet);
-  box-shadow:
-    var(--material-shadow),
-    0 10px 44px #00000017;
-  transform-origin: top right;
-}
-.bar-links .nav-link {
-  font-size: 14px;
-}
-.bar-links .nav-link.active .nav-symbol,
-.mobile-links .active .nav-symbol {
-  color: var(--brand);
 }
 .pending-dot {
   position: absolute;
@@ -230,15 +134,13 @@
   }
 }
 @media (min-width: 961px) and (max-width: 1100px) {
-  .account-name {
-    max-width: 75px;
-  }
-  .app-bar {
-    padding-inline: 12px;
+  :root {
+    --page-gutter: 24px;
   }
 }
 @media (max-width: 960px) {
   :root {
+    --page-gutter: clamp(18px, 4.8vw, 38px);
     --topbar: calc(54px + env(safe-area-inset-top));
     --tabs: env(safe-area-inset-bottom, 0px);
   }
@@ -247,6 +149,10 @@
   }
   :root:has(:where(.masthead[data-field])) {
     --topbar: calc(56px + env(safe-area-inset-top));
+  }
+  .masthead {
+    position: sticky;
+    top: 0;
   }
   .app-bar,
   .home-controls {
@@ -260,19 +166,7 @@
     gap: 4px;
     padding-inline: 5px;
   }
-  .app-bar .account {
-    padding: 0;
-  }
-  .app-bar .account-name {
-    display: none;
-  }
-  .site-caption {
-    font-size: 16px;
-  }
-  .masthead[data-replay] .site-caption {
-    display: none;
-  }
-  #handheld-title {
+  #header-actions {
     min-width: 0;
     flex: 1;
     display: flex;
@@ -312,6 +206,23 @@
     height: var(--tabs);
     background: var(--chrome);
   }
+  /* Scrollable reports continue under the tab bar. The full-screen map
+     and its directory own their own safe edges. */
+  .masthead:not([data-field]) ~ .tab-bar::before {
+    position: absolute;
+    inset: auto 0 100%;
+    content: "";
+    height: 18px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--chrome));
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .masthead:not([data-field]) ~ .tab-bar::before {
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      mask-image: linear-gradient(to bottom, transparent, black);
+    }
+  }
   .tab-bar .nav-link {
     min-height: 53px;
     gap: 5px;
@@ -327,7 +238,7 @@
 }
 @media (max-width: 374px) {
   .app-bar {
-    padding-inline: 6px;
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
   }
 }
 @media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {

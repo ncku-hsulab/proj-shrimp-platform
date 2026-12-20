@@ -1,0 +1,282 @@
+.month-table,
+.month-columns {
+  min-width: var(--table-width);
+}
+.month-columns > button,
+.month-table thead th {
+  width: var(--basis);
+}
+.month-table .zero {
+  color: var(--muted);
+  font-weight: 400;
+}
+.month-position {
+  display: none;
+}
+/* One vertical scroll owner. The header mirrors the detail's horizontal
+   offset. A frozen row heading uses the very same paint as the rest of its row. */
+.month-sort,
+.month-scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scroll-padding-inline-start: 135px;
+}
+.month-scroll {
+  container-type: inline-size;
+}
+.month-sort {
+  color: var(--muted);
+  scrollbar-width: none;
+  background: var(--paper);
+}
+.month-columns {
+  display: flex;
+  align-items: stretch;
+}
+.month-columns button {
+  display: inline-flex;
+  flex: none;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-start;
+  padding-inline: 11px;
+  gap: 4px;
+  min-height: 40px;
+  font-weight: 520;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  outline-offset: -2px;
+  transition: color var(--fast);
+}
+.month-columns button:first-child,
+.month-results[data-view="coverage"] .month-columns button:is(:nth-child(2), :nth-child(3)) {
+  flex-direction: row;
+}
+.month-columns button:first-child,
+.month-table tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--row, var(--paper));
+  z-index: 1;
+}
+.month-columns button[data-sort="none"] svg {
+  opacity: 0.46;
+  transition: opacity var(--fast);
+}
+.month-columns button:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.month-columns button:hover,
+.month-columns button:not([data-sort="none"]) {
+  color: var(--ink);
+}
+.month-columns button:not([data-sort="none"]) svg {
+  color: var(--teal);
+}
+.month-table {
+  table-layout: fixed;
+  font-size: 14px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--ink);
+}
+.month-table thead th {
+  padding: 0;
+  border: none;
+}
+.month-table tbody tr {
+  background: transparent;
+}
+.month-table tbody :is(td, th) {
+  padding: 10px 11px;
+  background-color: var(--row, var(--paper));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  border: 0;
+  transition: background-color 145ms ease;
+}
+.month-table tbody :is(button, a) {
+  scroll-margin-block-start: calc(var(--topbar) + var(--report-header-height) + 118px);
+  scroll-margin-block-end: calc(var(--tabs) + 12px);
+}
+.month-scroll[data-shifted] th[scope="row"],
+.month-results:has([data-shifted]) .month-columns button:first-child {
+  box-shadow: 8px 0 12px -10px #10101842;
+}
+.month-table tbody [data-openable] {
+  cursor: pointer;
+}
+.month-table tbody th {
+  text-align: left;
+  border-radius: 13px 0 0 13px;
+}
+.month-scroll[data-shifted] tbody th {
+  border-radius: 0;
+}
+.month-table tbody td:last-child {
+  border-radius: 0 13px 13px 0;
+}
+.month-table tbody tr:focus-within,
+.month-table tbody tr[data-checked],
+.month-detail {
+  --row: var(--surface);
+}
+@media (hover: hover) {
+  .month-table tbody tr[data-openable]:hover {
+    --row: color-mix(in srgb, var(--ink) 5.5%, var(--paper));
+  }
+}
+.month-table .month-pond {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  width: 100%;
+  gap: 2px 5px;
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.015em;
+  font-weight: 620;
+  border-radius: 5px;
+}
+.month-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.month-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.month-state[data-status="active"]::before {
+  background: var(--teal);
+}
+.month-state[data-status="holding"]::before {
+  background: var(--accent);
+}
+.month-table small {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.45;
+  font-weight: 440;
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.month-pond small {
+  grid-column: 1/-1;
+  margin-top: 0;
+}
+.month-feeding {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: end;
+  gap: 6px 8px;
+  margin-left: auto;
+  width: fit-content;
+  min-width: 86px;
+}
+.month-feeding > i {
+  height: 4px;
+}
+.month-table .month-gap {
+  color: var(--amber);
+}
+.month-feeding .month-gap {
+  margin: 0;
+}
+.month-check {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 6px;
+  padding: 3px 7px;
+  margin-right: -3px;
+  font-weight: 580;
+  border-radius: 10px;
+  transition: background var(--fast);
+}
+.month-check span,
+.month-check svg {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 460;
+}
+.month-check svg {
+  transition: rotate 220ms var(--route-ease);
+}
+.month-check:hover,
+.month-check[aria-expanded="true"] {
+  background: var(--hover);
+}
+.month-check[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.month-table .month-detail > td {
+  padding: 0;
+  border-radius: 12px;
+}
+.month-detail-inner {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  overflow: clip;
+}
+.month-detail-inner > .fcr-values {
+  padding: 14px clamp(10px, 2cqi, 21px);
+}
+.month-stock td:last-child {
+  font-weight: 680;
+}
+.month-coverage tr > :is(:nth-child(2), :nth-child(3)) {
+  text-align: left;
+}
+@container month (max-width:1070px) {
+  .month-columns button,
+  .month-table tbody :is(th, td) {
+    padding-inline: 7px;
+  }
+  .month-columns button {
+    font-size: 12px;
+  }
+  .month-table .month-pond {
+    font-size: 14px;
+  }
+  .month-state,
+  .month-table .month-pond small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 960px) {
+  .month-check {
+    min-height: 40px;
+  }
+  .month-table tbody :is(th, td) {
+    padding-block: 8px;
+  }
+  .month-columns button {
+    min-height: 42px;
+  }
+}
+
+.month-fcr small span,
+.month-pond small span {
+  white-space: nowrap;
+}
+.month-fcr small {
+  text-wrap: balance;
+}

@@ -10,7 +10,7 @@ import {
   Box,
   LayoutGrid,
 } from "lucide-react";
-import { Button, Dialog, Field, Segments } from "@ui";
+import { Selector, Button, Dialog, Segments, ScrollEdge } from "@ui";
 import { TimeSheet } from "@/components/TimeField";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -18,7 +18,7 @@ import { useCompact } from "@/hooks/useCompact";
 import { dayCount, localSecond, defaultSnapshot, timestamp, today } from "@/lib/time";
 import { latestReadings } from "@/lib/water";
 import { statusNames } from "@/lib/farm";
-import { HandheldTitle } from "@/app/HandheldTitle";
+import { HeaderActions } from "@/app/HeaderActions";
 import { Problem } from "@/components/States";
 import { AtTime } from "./AtTime";
 import { MapFrame } from "./MapFrame";
@@ -57,7 +57,7 @@ export function History() {
   const relief = view !== "flat";
   const summary = useRef<HTMLDivElement>(null);
   const [detail, show] = useState(false);
-  const [precise, edit] = useState<"native" | "reel" | null>(null);
+  const [precise, edit] = useState(false);
   const [end, setEnd] = useState(() =>
     Math.max(Math.floor(Date.now() / 1000) * 1000, Date.parse(timestamp(time))),
   );
@@ -121,10 +121,11 @@ export function History() {
             <h1>場域回看</h1>
           </header>
           {info ?? missing}
+          <ScrollEdge />
         </div>
       )}
       <section className="field-canvas" aria-label="歷史場域" aria-busy={query.isFetching}>
-        {compact ? <HandheldTitle>{toolbar}</HandheldTitle> : toolbar}
+        {compact ? <HeaderActions>{toolbar}</HeaderActions> : toolbar}
         <div className="plan-head">
           <div className="time-selector">
             <Button
@@ -141,7 +142,7 @@ export function History() {
                 className="moment-button"
                 type="button"
                 aria-haspopup="dialog"
-                onClick={() => edit(compact ? "reel" : "native")}
+                onClick={() => edit(true)}
               >
                 <CalendarClock size={18} />
                 <time dateTime={snapshot?.at ?? timestamp(time)}>
@@ -178,15 +179,10 @@ export function History() {
         {!snapshot && query.error ? (
           <Problem error={query.error} retry={() => void query.refetch()} />
         ) : (
-          <MapFrame
-            history
-            relief={relief}
-            key={site + relief}
-            ponds={snapshot?.ponds ?? []}
-            pick={choose}
-          >
+          <MapFrame history relief={relief} key={site} ponds={snapshot?.ponds ?? []} pick={choose}>
             <Segments
-              floating
+              indicator="capsule"
+              group="history-modes"
               name="回看檢視"
               value={relief ? "map" : "flat"}
               choose={setView}
@@ -195,24 +191,22 @@ export function History() {
           </MapFrame>
         )}
         <div className="history-ruler">
-          <label className="range-window">
-            {range} 天<ChevronDown size={14} />
-            <select
-              value={range}
-              aria-label="時間軸範圍"
-              onChange={(e) => {
-                const n = Number(e.target.value) as WindowDays;
-                setRange(n);
-                windowFor(at, n);
-              }}
-            >
-              {[7, 30, 180].map((n) => (
-                <option key={n} value={n}>
-                  {n} 天
-                </option>
-              ))}
-            </select>
-          </label>
+          <Selector
+            className="range-window"
+            value={range}
+            aria-label="時間軸範圍"
+            onValueChange={(nextChoice) => {
+              const n = Number(nextChoice) as WindowDays;
+              setRange(n);
+              windowFor(at, n);
+            }}
+          >
+            {[7, 30, 180].map((n) => (
+              <option key={n} value={n}>
+                {n} 天
+              </option>
+            ))}
+          </Selector>
           <TimeTrack at={at} end={until} range={range} onJump={focus} present={until === end} />
         </div>
       </section>
@@ -244,8 +238,8 @@ export function History() {
         {info}
       </Dialog>
       <TimeSheet
-        open={precise === "reel"}
-        onOpenChange={() => edit(null)}
+        open={precise}
+        onOpenChange={edit}
         title="回看時間"
         action="前往"
         value={time}
@@ -253,39 +247,6 @@ export function History() {
         min="1900-01-01T00:00"
         onChange={(next) => focus(new Date(timestamp(next)))}
       />
-      <Dialog
-        open={precise === "native"}
-        onOpenChange={() => edit(null)}
-        title="回看時間"
-        footer={
-          <Button type="submit" form="precise-time" variant="primary">
-            前往這個時間
-          </Button>
-        }
-      >
-        <form
-          id="precise-time"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const value = new FormData(e.currentTarget).get("at");
-            if (typeof value !== "string") return;
-            focus(new Date(timestamp(value)));
-            edit(null);
-          }}
-        >
-          <Field label="回看時間（台北）">
-            <input
-              type="datetime-local"
-              name="at"
-              step={1}
-              defaultValue={time}
-              required
-              max={localSecond()}
-              min="1900-01-01T00:00"
-            />
-          </Field>
-        </form>
-      </Dialog>
     </div>
   );
 }

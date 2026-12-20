@@ -5,6 +5,7 @@ import { Button, Trend } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
+import { RosterPager, useRosterPage } from "@/components/RosterPager";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { Empty, Loading, Problem } from "@/components/States";
 import type { Batch, Trace } from "@/api/types";
@@ -41,6 +42,15 @@ export function Batches() {
       .includes(needle.trim().toLowerCase());
   });
   const chosen = filtered.find((x) => x.id === focus) ?? filtered[0];
+  const page = useRosterPage(
+    filtered.length,
+    chosen ? filtered.indexOf(chosen) : 0,
+    [site, stage, chosen?.id, needle].join(":"),
+  );
+  function selectBatch(id: string) {
+    page.turn();
+    setFocus(id);
+  }
   const trace = useQuery(queries.trace(chosen?.id ?? ""));
   const jump = useJump();
   if (!ranked.length)
@@ -56,11 +66,8 @@ export function Batches() {
     );
   return (
     <>
-      <div className="page-head compact-heading">
-        <div>
-          <h1>批次追溯</h1>
-          <p>查詢親本、育苗與跨場分養紀錄。</p>
-        </div>
+      <div className="page-head compact-heading trace-page-head">
+        <h1>批次追溯</h1>
         {chosen && (
           <div className="actions">
             <Button onClick={() => jump.records({ batch: chosen.id })}>
@@ -87,37 +94,49 @@ export function Batches() {
         )}
       </div>
       <div className="trace-grid">
-        <aside className="panel batch-list">
-          <div className="stack inset">
-            <h2 className="split">
-              批次名冊 <span className="fine">{filtered.length} 批</span>
-            </h2>
+        <aside className="batch-list" aria-label="批次名冊">
+          <div className="batch-filters">
             <SearchBox
               value={needle}
-              onChange={setNeedle}
+              onChange={(value) => {
+                page.turn();
+                setNeedle(value);
+              }}
               placeholder="批次、家系或眼標"
               onEnter={() => {
-                if (filtered[0]?.id) setFocus(filtered[0].id);
+                if (filtered[0]?.id) selectBatch(filtered[0].id);
               }}
             />
             <Segments
               value={stage}
+              indicator="capsule"
               name="批次類型"
-              choose={setStage}
+              choose={(stage) => {
+                page.turn();
+                setStage(stage);
+              }}
               items={[
                 { value: "all", label: "全部批次" },
                 { value: "cross", label: "跨場移交" },
               ]}
             />
           </div>
-          <div className="batch-menu" data-scroll-restoration-id="cohorts">
-            {filtered.map((b) => (
+          <div className="batch-page">
+            <span className="fine">批次名冊</span>
+            {filtered.length > page.size ? (
+              <RosterPager page={page} label="批次" />
+            ) : (
+              <span className="fine">{filtered.length} 批</span>
+            )}
+          </div>
+          <div className="batch-menu roster-page" key={page.start}>
+            {filtered.slice(page.start, page.end).map((b) => (
               <button
                 key={b.id}
                 type="button"
                 aria-pressed={chosen?.id === b.id}
                 onFocus={() => void client.prefetchQuery(queries.trace(b.id ?? ""))}
-                onClick={() => setFocus(b.id ?? "")}
+                onClick={() => selectBatch(b.id ?? "")}
               >
                 <span>
                   <strong>{b.name}</strong>
@@ -128,7 +147,6 @@ export function Batches() {
                 <ChevronRight size={15} />
               </button>
             ))}
-            {!filtered.length && <Empty title="找不到批次" />}
           </div>
         </aside>
         {chosen ? (
@@ -231,11 +249,9 @@ function TracePanel({ trace: t, batch }: { trace: Trace; batch: Batch }) {
               }
             />
           )}
-          <p className="fine">
-            {scope === "batch"
-              ? "按實測日期與樣本總重計算，同池不同批次分開呈現。"
-              : "整池平均可能包含其他批次，僅作環境背景參考。"}
-          </p>
+          {chart.length > 0 && scope === "pond" && (
+            <p className="fine">整池平均可能包含其他批次，僅供參考。</p>
+          )}
         </div>
       </section>
       <section className="panel">

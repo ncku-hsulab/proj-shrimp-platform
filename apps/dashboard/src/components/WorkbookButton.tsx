@@ -23,7 +23,7 @@ export function useFileExport(scope: string) {
     try {
       await download(signal);
     } catch (error) {
-      if (!signal.aborted) notice(error instanceof Error ? error.message : "無法匯出檔案");
+      if (!signal.aborted) notice(error instanceof Error ? error.message : "無法匯出檔案", "error");
     } finally {
       request.abort();
       pending.current = null;

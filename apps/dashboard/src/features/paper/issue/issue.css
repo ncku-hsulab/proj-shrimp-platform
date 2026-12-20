@@ -53,9 +53,12 @@
   font-size: 12px;
   color: var(--muted);
 }
-.paper-issue input:is([type="radio"], [type="checkbox"]) {
-  accent-color: var(--ink);
-  cursor: pointer;
+.issue-type:has(input:checked) > svg,
+.issue-choice:has(input:checked) .issue-position {
+  color: var(--accent);
+}
+.paper-issue label:has(input:disabled) {
+  cursor: not-allowed;
 }
 .issue-fields {
   display: grid;
@@ -157,6 +160,15 @@
 }
 .issue-list li + li {
   border-block-start: 1px solid var(--line);
+}
+/* Only animate a row being edited. Selecting a whole page can change
+   dozens of marks in one frame. */
+.issue-list .issue-choice:not(:focus-within) .spring-box::before,
+.issue-list .issue-choice:not(:focus-within) .spring-box path {
+  transition: none;
+}
+.issue-choice:has(input:focus-visible) {
+  background: var(--hover);
 }
 .issue-choice,
 .issue-arrange {
@@ -290,7 +302,7 @@
     min-height: 40px;
   }
   .paper-issue input:not([type="radio"], [type="checkbox"]),
-  .paper-issue select {
+  .paper-issue .choice-trigger {
     font-size: 16px;
   }
 }

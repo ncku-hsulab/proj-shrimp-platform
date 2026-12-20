@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import { Button, Field } from "@ui";
+import { Selector, Button, Field, Branches, ScrubField, useDraftRows } from "@ui";
 import type { Board, BroodSpawn } from "@/api/types";
 import { holdingKey as groupKey, sexNames as groupLabels } from "@/lib/farm";
 import {
@@ -38,24 +38,24 @@ function TagFields({ board, d, update }: Props) {
   return (
     <>
       <Field className="brood-source" label="來源缸" required>
-        <select required value={d.pond} onChange={(e) => selectSource(e.target.value)}>
+        <Selector required value={d.pond} onValueChange={(nextChoice) => selectSource(nextChoice)}>
           <option value="">選擇來源缸</option>
           {sources.map((p) => (
             <option key={p.code} value={p.code}>
               {p.code} · {p.zone}
             </option>
           ))}
-        </select>
+        </Selector>
       </Field>
       <Field className="brood-source" label="來源批次" required>
-        <select
+        <Selector
           required
           disabled={!pond}
           value={d.group}
-          onChange={(e) =>
+          onValueChange={(nextChoice) =>
             update({
-              group: e.target.value,
-              sex: groupSex(groups.find((g) => groupKey(g) === e.target.value)),
+              group: nextChoice,
+              sex: groupSex(groups.find((g) => groupKey(g) === nextChoice)),
             })
           }
         >
@@ -65,7 +65,7 @@ function TagFields({ board, d, update }: Props) {
               {names.get(g.batchId)} · {groupLabels[g.sex]} · {formatted(g.count)} 尾
             </option>
           ))}
-        </select>
+        </Selector>
       </Field>
       <Field label="眼標" required>
         <input
@@ -78,7 +78,11 @@ function TagFields({ board, d, update }: Props) {
         />
       </Field>
       <Field label="性別" required>
-        <select required value={d.sex} onChange={(e) => update({ sex: e.target.value })}>
+        <Selector
+          required
+          value={d.sex}
+          onValueChange={(nextChoice) => update({ sex: nextChoice })}
+        >
           <option value="">選擇性別</option>
           <option value="F" disabled={fixed === "M"}>
             母蝦
@@ -86,7 +90,7 @@ function TagFields({ board, d, update }: Props) {
           <option value="M" disabled={fixed === "F"}>
             公蝦
           </option>
-        </select>
+        </Selector>
       </Field>
       {selected && (
         <p className="span brood-notice">
@@ -103,13 +107,13 @@ function ReadingFields({ d, update }: Props) {
   return (
     <>
       <Field label="個體體重（g）" className={showStage ? "" : "span"}>
-        <input
-          type="number"
-          step="any"
-          min="0"
-          inputMode="decimal"
+        <ScrubField
+          compact
+          min={0}
+          step={0.1}
+          unit="g"
           value={d.weightG}
-          onChange={(e) => update({ weightG: e.target.value })}
+          onValueChange={(next) => update({ weightG: next })}
         />
       </Field>
       {showStage && (
@@ -152,10 +156,10 @@ function ShellFields({ d, update }: Pick<Props, "d" | "update">) {
           label="殼標狀況"
           hint={"眼標 " + d.tag + " 維持不變。若無法確認個體，請改在原缸池誌留待核說明。"}
         >
-          <select
+          <Selector
             value={d.shellStatus ?? ""}
-            onChange={(e) => {
-              const value = e.target.value;
+            onValueChange={(nextChoice) => {
+              const value = nextChoice;
               update({
                 shellStatus:
                   value === "changed" || value === "pending" || value === "unmarked"
@@ -170,7 +174,7 @@ function ShellFields({ d, update }: Pick<Props, "d" | "update">) {
                 {label}
               </option>
             ))}
-          </select>
+          </Selector>
         </Field>
         <Field label="原殼標">
           <input
@@ -203,15 +207,15 @@ function HatchFields({ d, update }: Props) {
   return (
     <>
       <Field required className="span" label="N2 估計尾數">
-        <input
+        <ScrubField
+          compact
           required
-          type="number"
-          inputMode="numeric"
-          min="1"
-          max="1000000000"
-          step="1"
+          min={1}
+          max={1e9}
+          integer
+          unit="尾"
           value={d.n2}
-          onChange={(e) => update({ n2: e.target.value })}
+          onValueChange={(next) => update({ n2: next })}
         />
       </Field>
       <Field className="span" label="N2 暫置位置">
@@ -244,36 +248,39 @@ function SpawnFields({ d, update }: Props) {
   return (
     <>
       <Field label="卵數（顆）">
-        <input
-          type="number"
-          min="0"
-          step="1"
-          max="1000000000"
-          inputMode="numeric"
+        <ScrubField
+          compact
+          min={0}
+          max={1e9}
+          integer
+          unit="顆"
           value={d.eggs}
-          onChange={(e) => update({ eggs: e.target.value })}
+          onValueChange={(next) => update({ eggs: next })}
         />
       </Field>
       <Field label="受精率（%）">
-        <input
-          type="number"
-          min="0"
-          step="any"
-          max="100"
-          inputMode="decimal"
+        <ScrubField
+          compact
+          min={0}
+          max={100}
+          step={0.1}
+          unit="%"
           value={d.fertilityPct}
-          onChange={(e) => update({ fertilityPct: e.target.value })}
+          onValueChange={(next) => update({ fertilityPct: next })}
         />
       </Field>
       {d.action === "spawn" && (
         <>
           <Field label="交配方式">
-            <select value={d.method} onChange={(e) => update({ method: e.target.value })}>
+            <Selector
+              value={d.method}
+              onValueChange={(nextChoice) => update({ method: nextChoice })}
+            >
               <option value="">未記錄</option>
               <option>自然交配</option>
               <option>人工授精</option>
               <option>其他</option>
-            </select>
+            </Selector>
           </Field>
           <Field label="父系或公蝦眼標">
             <input
@@ -290,6 +297,7 @@ function SpawnFields({ d, update }: Props) {
 
 function DistributionFields({ board, d, update, spawn }: Props & { spawn?: BroodSpawn }) {
   const ponds = destinations(board, "distribute", d.pond);
+  const removed = useDraftRows(d.allocations, (allocations) => update({ allocations }));
   const total = d.allocations.reduce((v, a) => v + Number(a.count), 0);
   const gap = Number(d.n5) - total;
   function edit(id: string, patch: Partial<AllocationInput>) {
@@ -322,15 +330,15 @@ function DistributionFields({ board, d, update, spawn }: Props & { spawn?: Brood
         />
       </Field>
       <Field required label="N5 總尾數">
-        <input
+        <ScrubField
+          compact
           required
-          type="number"
-          inputMode="numeric"
-          min="1"
-          step="1"
-          max="1000000000"
+          min={1}
+          max={1e9}
+          integer
+          unit="尾"
           value={d.n5}
-          onChange={(e) => update({ n5: e.target.value })}
+          onValueChange={(next) => update({ n5: next })}
         />
       </Field>
       <div className="span brood-allocation">
@@ -346,52 +354,55 @@ function DistributionFields({ board, d, update, spawn }: Props & { spawn?: Brood
               : "已分配 " + formatted(total) + " 尾"}
           </span>
         </div>
-        {d.allocations.map((line, i) => (
-          <div key={line.id} className="brood-allocation-row">
-            <Field label={"育苗缸 " + (i + 1)} required>
-              <select
-                required
-                value={line.pond}
-                onChange={(e) => edit(line.id, { pond: e.target.value })}
-              >
-                <option value="">選擇 LR 缸</option>
-                {ponds.map((p) => (
-                  <option
-                    key={p.code}
-                    value={p.code}
-                    disabled={d.allocations.some((a) => a.id !== line.id && a.pond === p.code)}
-                  >
-                    {p.code} · {p.holdings.length || p.tagged ? "有在養" : "空缸"}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={"分配尾數 " + (i + 1)} required>
-              <input
-                required
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                max="1000000000"
-                value={line.count}
-                onChange={(e) => edit(line.id, { count: e.target.value })}
-              />
-            </Field>
-            {d.allocations.length > 1 && (
-              <Button
-                variant="ghost"
-                className="icon-btn"
-                aria-label={"移除第 " + (i + 1) + " 缸"}
-                onClick={() =>
-                  update({ allocations: d.allocations.filter((a) => a.id !== line.id) })
-                }
-              >
-                <Trash2 size={16} />
-              </Button>
-            )}
-          </div>
-        ))}
+        <Branches total={Number(d.n5)} counts={d.allocations.map((v) => Number(v.count))}>
+          {d.allocations.map((line, i) => (
+            <div key={line.id} className="brood-allocation-row">
+              <Field label={"育苗缸 " + (i + 1)} required>
+                <Selector
+                  required
+                  value={line.pond}
+                  onValueChange={(nextChoice) => edit(line.id, { pond: nextChoice })}
+                >
+                  <option value="">選擇 LR 缸</option>
+                  {ponds.map((p) => (
+                    <option
+                      key={p.code}
+                      value={p.code}
+                      disabled={d.allocations.some((a) => a.id !== line.id && a.pond === p.code)}
+                    >
+                      {p.code} · {p.holdings.length || p.tagged ? "有在養" : "空缸"}
+                    </option>
+                  ))}
+                </Selector>
+              </Field>
+              <Field label={"分配尾數 " + (i + 1)} required>
+                <ScrubField
+                  compact
+                  required
+                  min={1}
+                  max={1e9}
+                  integer
+                  unit="尾"
+                  value={line.count}
+                  onValueChange={(count) => edit(line.id, { count })}
+                />
+              </Field>
+              {d.allocations.length > 1 && (
+                <Button
+                  variant="ghost"
+                  className="icon-btn"
+                  aria-label={"移除第 " + (i + 1) + " 缸"}
+                  onClick={() =>
+                    removed.remove(i, line.pond ? " " + line.pond : "育苗缸 " + (i + 1))
+                  }
+                >
+                  <Trash2 size={16} />
+                </Button>
+              )}
+            </div>
+          ))}
+        </Branches>
+        {removed.restore}
         <Button
           size="sm"
           onClick={() => update({ allocations: [...d.allocations, allocationInput()] })}
@@ -418,14 +429,18 @@ export function Fields(props: Props & { spawn?: BroodSpawn }) {
           label={d.action === "visit" ? "產卵桶" : "目的缸"}
           hint={!targetOptions.length ? "目前沒有可用的目的缸" : undefined}
         >
-          <select required value={d.to} onChange={(e) => update({ to: e.target.value })}>
+          <Selector
+            required
+            value={d.to}
+            onValueChange={(nextChoice) => update({ to: nextChoice })}
+          >
             <option value="">選擇{d.action === "visit" ? "空的產卵桶" : "肥育或催熟缸"}</option>
             {targetOptions.map((p) => (
               <option value={p.code} key={p.code}>
                 {p.code} · {p.zone}
               </option>
             ))}
-          </select>
+          </Selector>
         </Field>
       )}
       {["tag", "observe", "move", "retire"].includes(d.action) && <ReadingFields {...props} />}

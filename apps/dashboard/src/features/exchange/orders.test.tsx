@@ -6,6 +6,7 @@ import type { Batch, Board, Pond, Session, Shipment } from "@/api/types";
 import { Transfers } from "./Transfers";
 import { orderIndex, filterOrders } from "./orders";
 
+vi.mock("@/app/routing/RouteFrame", () => ({ useRoutePath: () => "/transfers" }));
 vi.mock("@/hooks/useJump", () => ({ useJump: () => ({}) }));
 const lot: Batch = {
   id: "lot",

@@ -1,0 +1,173 @@
+.rounds-table {
+  table-layout: fixed;
+}
+.rounds-table th,
+.rounds-table td {
+  padding: 7px 4px;
+}
+.rounds-table thead th {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  background: var(--tint);
+  line-height: 1.4;
+}
+.rounds-table thead th:first-child {
+  width: 96px;
+  border-radius: 7px 0 0 7px;
+  padding-left: 8px;
+}
+.rounds-table thead th:last-child {
+  width: 36px;
+  border-radius: 0 7px 7px 0;
+}
+.rounds-table thead small {
+  font-size: 11px;
+  font-weight: 500;
+  display: block;
+}
+.rounds-table tbody th {
+  background: transparent;
+  font-size: 14px;
+  color: var(--ink);
+  padding-left: 8px;
+  font-weight: 750;
+}
+.rounds-table tbody th small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.rounds-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+.rounds-table tbody tr:focus-within {
+  background: var(--brand-wash);
+}
+.rounds-table tbody .rounds-filled th {
+  box-shadow: inset 3px 0 var(--teal);
+}
+.rounds-table tbody .rounds-locked th small {
+  color: var(--amber);
+}
+.rounds-table td > span {
+  display: none;
+}
+.rounds-table input[type="text"] {
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  scroll-margin-top: 55px;
+}
+.rounds-table input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+}
+.rounds-clear button {
+  width: 32px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.rounds-clear button:hover {
+  color: var(--brand);
+  background: var(--brand-wash);
+}
+.rounds-feed thead th:nth-last-child(2) {
+  width: 102px;
+}
+@media (max-width: 600px) {
+  .rounds-table,
+  .rounds-table tbody {
+    display: block;
+  }
+  .rounds-table thead {
+    display: none;
+  }
+  .rounds-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rounds-table tr + tr {
+    margin-top: 10px;
+  }
+  .rounds-table th,
+  .rounds-table td {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  .rounds-table tbody tr:focus-within,
+  .rounds-table tbody tr:hover {
+    background: transparent;
+  }
+  .rounds-table tbody th[scope="row"] {
+    grid-column: 1/-1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 44px 5px 10px;
+    border-radius: 5px;
+    background: var(--tint);
+    font-size: 15px;
+  }
+  .rounds-table tbody th small {
+    font-size: 12px;
+  }
+  .rounds-table .rounds-clear {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    z-index: 0;
+  }
+  .rounds-table td > span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .rounds-table input[type="text"] {
+    min-height: 42px;
+    scroll-margin: 60px 0;
+  }
+  .rounds-feed td:has(.rounds-stop) {
+    grid-column: 1/-1;
+  }
+  .rounds-feed td:has(.rounds-stop) > span {
+    display: none;
+  }
+}
+.rounds-table tr.rounds-expanded > td {
+  padding: 0 8px 8px;
+  white-space: normal;
+  grid-column: 1 / -1;
+}
+
+.round-code {
+  position: relative;
+  min-width: 0;
+}
+.round-code:has(.round-code-picker) input[type="text"] {
+  padding-inline-end: 38px;
+}
+.round-code .round-code-picker {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  min-height: 0;
+  border: 0;
+  border-radius: 8px;
+}

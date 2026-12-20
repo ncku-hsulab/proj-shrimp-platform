@@ -109,11 +109,11 @@ test.describe("直向操作", () => {
     const ph = form.locator('input[name="ph"]');
     await expect(ph).toBeVisible();
     await expect(form).toHaveCSS("opacity", "1");
-    await noFrames(form.locator("input,select,.btn"));
+    await noFrames(form.locator("input:not([hidden]),.choice-trigger,.date-trigger,.btn"));
     await ph.fill("0");
     await expect(ph).toHaveValue("0");
     await expect(form.locator('[name="temperature"]')).toHaveValue("");
-    await expect(form.locator(".field-list").first().locator("label:focus-within")).toHaveCount(1);
+    await expect(form.locator(".field-list").first().locator(".field:focus-within")).toHaveCount(1);
     await checkAccessibility(page);
     await button(form, "取消").tap();
     await expect(form).toHaveCount(0);
@@ -128,12 +128,36 @@ test("桌機不預留品牌列，搜尋選取隨鍵盤捲動且返回焦點可�
   const open = button(page, "搜尋池號或批次");
   await expect(open).toBeVisible();
   await expect(page.getByRole("navigation", { name: "分析導覽" })).toBeVisible();
-  expect(await page.locator(".masthead").evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(84);
+  await expect(page.locator(".masthead")).toHaveAttribute("data-layout", "canvas");
+  await expect(page.locator(".rail")).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() =>
+      page.locator(".field-workspace").evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return Math.max(
+          Math.abs(b.left),
+          Math.abs(b.top),
+          Math.abs(b.bottom - innerHeight),
+          Math.abs(b.right - innerWidth),
+        );
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+  const view = page.locator(".field-head .segments");
+  await expect(view).toBeInViewport({ ratio: 1 });
   expect(
-    await page
-      .locator(".field-workspace")
-      .evaluate((el) => el.getBoundingClientRect().bottom - innerHeight),
-  ).toBeLessThanOrEqual(1);
+    await view.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const rail = document.querySelector(".rail")!.getBoundingClientRect();
+      const detail = document.querySelector(".field-detail")!.getBoundingClientRect();
+      const head = el.parentElement!.getBoundingClientRect();
+      return (
+        b.left > rail.right &&
+        b.right < detail.left &&
+        Math.abs(b.left + b.width / 2 - (head.left + head.width / 2)) < 1
+      );
+    }),
+  ).toBe(true);
   await open.focus();
   await open.press("Enter");
   const find = page.getByRole("searchbox");
@@ -186,7 +210,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
     await expect(page.locator(".dialog-scrim")).toHaveCSS("backdrop-filter", "none");
     await settled(page);
     const form = dial(page);
-    await noFrames(form.locator("input,select,.btn"));
+    await noFrames(form.locator("input:not([hidden]),.choice-trigger,.date-trigger,.btn"));
     const colors = await form.evaluate((el) =>
       [".field-list", ".dialog-head .icon-btn"].map(
         (sel) => getComputedStyle(el.querySelector(sel)!).backgroundColor,
@@ -286,24 +310,33 @@ test("橫向小螢幕首次打開能完整讀取趨勢，橫直切換保留池�
   }
 });
 
-test("系統強制色彩時，焦點隨整列移動，選擇器保留原生控制項", async ({ page }) => {
+test("系統強制色彩時，焦點隨整列移動，自訂選擇器保留清楚的選取與焦點", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/ponds");
   await page.locator(".desk-ponds").getByRole("button", { name: /^M1 / }).click();
   await button(dial(page), "測水質").click();
   const form = page.getByRole("dialog", { name: "水質量測" });
-  const picker = form.locator("select").first();
-  await expect(picker).not.toHaveCSS("appearance", "none");
+  const picker = form.locator(".choice-trigger").first();
+  await picker.click();
+  const chosen = page.getByRole("option", { selected: true });
+  await expect(chosen).toBeVisible();
+  await expect(chosen).toHaveCSS("forced-color-adjust", "none");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".picker-surface")).toHaveCount(0);
   await picker.focus();
   await expect(picker).toHaveCSS("outline-width", "3px");
   const temperature = form.locator('input[name="temperature"]');
   const ph = form.locator('input[name="ph"]');
   const row = (name: string) =>
-    form.locator(".field-list label").filter({ has: page.locator('input[name="' + name + '"]') });
+    form.locator(".field-list .field").filter({ has: page.locator('input[name="' + name + '"]') });
   await temperature.focus();
   await expect(row("temperature")).toHaveCSS("outline-width", "3px");
   await temperature.press("Tab");
+  const mode = form.getByLabel("pH 記錄方式");
+  await expect(mode).toBeFocused();
+  await expect(mode).toHaveCSS("outline-width", "3px");
+  await mode.press("Tab");
   await expect(ph).toBeFocused();
   await expect(ph).toHaveCSS("outline-style", "none");
   await expect(row("ph")).toHaveCSS("outline-style", "solid");

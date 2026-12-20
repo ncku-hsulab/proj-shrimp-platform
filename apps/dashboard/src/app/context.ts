@@ -1,3 +1,4 @@
+import type { Notify } from "@ui";
 import { createContext, useContext } from "react";
 import type { Board, Entry, Event, Pond, Saved, Session, Shipment } from "@/api/types";
 import type { Services } from "@/api/queries";
@@ -25,7 +26,7 @@ export type AppContext = Services & {
   edit: (request: EditRequest) => void;
   inspect: (event: Event) => void;
   save: (entry: Entry, command: Command) => Promise<Saved>;
-  notice: (message: string) => void;
+  notice: Notify;
 };
 export const Context = createContext<AppContext | null>(null);
 export function useApp() {

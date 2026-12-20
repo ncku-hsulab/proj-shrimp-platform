@@ -1,3 +1,4 @@
+import { choose, pickDate } from "./controls";
 import { switchEast, visit, enter } from "./location";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page, type Locator } from "@playwright/test";
@@ -120,7 +121,7 @@ test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) 
   await record.first().click();
   await dlg.getByRole("button", { name: /作業照片/ }).click();
   const bytes = await page.screenshot({ clip: { x: 15, y: 15, width: 100, height: 80 } });
-  await dlg.getByLabel("拍攝視角").selectOption("top");
+  await choose(dlg.getByLabel("拍攝視角"), "top");
   await dlg.getByLabel("照片註解").fill("合成測試影像");
   await dlg
     .locator('input[type="file"]')
@@ -137,7 +138,9 @@ test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) 
   await expect(dlg).toHaveCount(0);
   await expect(page.locator(".log-row").filter({ hasText: "核對溫度計 E2E" })).toHaveCount(1);
   await expect(record).toHaveCount(0);
+  await button(page, "篩選").click();
   await page.getByLabel("含更正前版本").check();
+  await button(page, "套用篩選").click();
   await expect(record).toHaveCount(1);
   await record.click();
   await expect(dlg.getByText(/已被更正/)).toBeVisible();
@@ -189,6 +192,7 @@ test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
     await check.check();
   }
   await button(dlg, "確認送出").click();
+  await button(dlg, "再按一次送出").click();
   await expect(dlg).toHaveCount(0);
   const data = await board(page);
   expect(data.ponds.find((p) => p.code === "NR2-1")?.water?.temperature).toBe(27.9);
@@ -205,15 +209,15 @@ test("跨場差額與分池核實，餘數不會被逕列死亡", async ({ page 
   await expect(dlg.getByText(/實收少 4 尾/)).toBeVisible();
   await dlg.locator('[name="explanation"]').fill("到場重新估算");
   const dest = dlg.locator(".target-row");
-  await expect(dest.first().locator("select")).toHaveValue("");
-  await dest.first().locator("select").selectOption("12A-2");
-  await dest.first().locator("input").fill("12000");
+  await expect(dest.first().locator(".choice-trigger")).toHaveAttribute("data-value", "");
+  await choose(dest.first().locator(".choice-trigger"), "12A-2");
+  await dest.first().locator("input:visible").fill("12000");
   await button(dlg, "確認簽收").click();
   await expect(dlg.getByRole("alert")).toContainText(/已分配/);
   await button(dlg, "再分一池").click();
-  await dest.nth(1).locator("select").selectOption("12F-2");
+  await choose(dest.nth(1).locator(".choice-trigger"), "12F-2");
   await button(dlg, "末池填入餘數").click();
-  await expect(dest.nth(1).locator("input")).toHaveValue("10796");
+  await expect(dest.nth(1).locator("input:visible")).toHaveValue("10796");
   await button(dlg, "確認簽收").click();
   await expect(dlg).toHaveCount(0);
   await expect(page.getByText(/到場重新估算/)).toBeVisible();
@@ -238,8 +242,12 @@ test("回看不提供寫入，查閱池期後可下載 CSV 與 JSON", async ({ p
   await expect(page.getByText("8 天前")).toBeVisible();
   await button(page, "查看當時池期的完整報表").click();
   await expect(heading(page, "養殖趨勢")).toBeVisible();
-  await page.getByLabel("報表月份").fill(new Date(Date.now() + 28800000).toISOString().slice(0, 7));
+  await pickDate(
+    page.getByLabel("報表月份"),
+    new Date(Date.now() + 28800000).toISOString().slice(0, 7),
+  );
   for (const name of ["下載 CSV", "JSON"]) {
+    await button(page, "匯出").click();
     const pending = page.waitForEvent("download");
     await button(page, name).click();
     const file = await pending;
@@ -344,15 +352,19 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await page.goto("/breeding");
   const dlg = dialog(page);
   const field = (label: string) =>
-    dlg.locator("label").filter({ hasText: label }).locator("input,select,textarea").first();
+    dlg
+      .locator("label")
+      .filter({ hasText: label })
+      .locator("input:not([hidden]),.choice-trigger,.date-trigger,textarea")
+      .first();
   const action = (name: string) => button(page, name).click();
   const submit = async (name = "確認登記") => {
     await button(dlg, name).click();
     await expect(dlg).toHaveCount(0);
   };
   await action("上眼標");
-  await field("來源缸").selectOption("MT1-2");
-  await field("性別").selectOption("F");
+  await choose(field("來源缸"), "MT1-2");
+  await choose(field("性別"), "F");
   await dlg.getByPlaceholder("輸入眼標編號").fill("demo-lab-01");
   await field("個體體重").fill("42.1");
   await close(page, "稍後繼續");
@@ -364,7 +376,7 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await submit();
   await page.getByPlaceholder("搜尋眼標、缸號或家系").fill("DEMO-LAB-01");
   await action("移缸");
-  await field("目的缸").selectOption("M2");
+  await choose(field("目的缸"), "M2");
   await submit();
   await action("登記觀測");
   await field("卵巢階段").fill("0");
@@ -372,7 +384,7 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await submit();
   for (const attempt of [1, 2]) {
     await action("移出待產");
-    await field("產卵桶").selectOption("SP5");
+    await choose(field("產卵桶"), "SP5");
     await submit();
     if (attempt === 1) {
       await action("未產回缸");
@@ -382,7 +394,7 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await action("登記產卵");
   await field("卵數").fill("560");
   await field("受精率").fill("92.4");
-  await field("交配方式").selectOption({ label: "自然交配" });
+  await choose(field("交配方式"), { label: "自然交配" });
   await submit();
   await action("回原缸");
   await submit();
@@ -394,10 +406,10 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await field("子代家系").fill("分缸測試");
   await field("子代代數").fill("F1");
   await field("N5 總尾數").fill("400");
-  await field("育苗缸 1").selectOption("LR1");
+  await choose(field("育苗缸 1"), "LR1");
   await field("分配尾數 1").fill("230");
   await button(dlg, "增加育苗缸").click();
-  await field("育苗缸 2").selectOption("LR2");
+  await choose(field("育苗缸 2"), "LR2");
   await field("分配尾數 2").fill("180");
   await button(dlg, "確認登記").click();
   await expect(dlg.getByRole("alert")).toContainText("分配尾數合計");
@@ -449,7 +461,7 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
   async function prepareClosure() {
     await button(page, "新增紀錄").click();
     await dlg.getByRole("button", { name: /池況與清池/ }).click();
-    await dlg.locator('[name="action"]').selectOption("close");
+    await choose(dlg.locator('.choice-trigger[data-name="action"]'), "close");
     await set("explain", "測試封存");
     await dlg.getByRole("checkbox").check();
   }
@@ -464,24 +476,24 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
   await prepareClosure();
   // The previous closure form was filled while twenty had been removed.
   // A fresh review is required after entering the remaining harvest.
-  const time = dlg.locator('input[type="datetime-local"]');
-  const before = await time.inputValue();
+  const time = dlg.locator(".time-trigger");
+  const before = (await time.getAttribute("data-value"))!;
   await button(dlg, "已核對，使用最新版本").click();
-  await expect(time).toHaveValue(before);
-  await expect(time).toHaveAttribute("aria-invalid", "true");
+  await expect(time).toHaveAttribute("data-value", before);
+  await expect(time).toHaveAttribute("data-invalid", "true");
   await expect(dlg.getByRole("status")).toContainText("本池最近作業");
   await button(dlg, "儲存紀錄").click();
   await expect(dlg).toBeVisible();
   await button(dlg, "使用現在時間").click();
-  await expect(time).not.toHaveValue(before);
+  await expect(time).not.toHaveAttribute("data-value", before);
   await expect(dlg.getByRole("checkbox")).not.toBeChecked();
   await dlg.getByRole("checkbox").check();
   await save();
   await stock("測試同日開養乙");
   await button(page, "池期報表").click();
-  await expect(
-    page.getByLabel("養殖期").locator("option").filter({ hasText: "已封存" }),
-  ).toHaveCount(1);
+  await page.getByLabel("養殖期").click();
+  await expect(page.getByRole("option").filter({ hasText: "已封存" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
   const date = new Date(began + 28800000).toISOString().slice(0, 7);
   const report = await page.request.get("/api/v1/month/annan?month=" + date);
   expect(report.ok()).toBeTruthy();
@@ -503,9 +515,11 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
 test("從作業紀錄篩選後，新增會沿用指定的場別與池位", async ({ page }) => {
   await page.goto("/records");
   await switchEast(page);
-  await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12A-1");
+  await button(page, "篩選").click();
+  await choose(page.getByRole("combobox", { name: "池缸", exact: true }), "12A-1");
+  await button(page, "套用篩選").click();
   await button(page, "新增紀錄").click();
-  await expect(dialog(page).getByLabel("登記池缸")).toHaveValue("12A-1");
+  await expect(dialog(page).getByLabel("登記池缸")).toHaveAttribute("data-value", "12A-1");
   await expect(dialog(page)).toContainText("花蓮場");
 });
 
@@ -524,9 +538,11 @@ async function checkExcel(page: Page, sheets: string[]) {
 test("池期與全場月結提供可讀的分頁 Excel，保留示範註記", async ({ page }) => {
   await page.goto("/reports");
   await expect(heading(page, "養殖趨勢")).toBeVisible();
+  await button(page, "匯出").click();
   await checkExcel(page, ["池期摘要", "抽樣秤重", "每日投料", "水質紀錄"]);
   await button(page, "全場月結").click();
   await expect(heading(page, "全場月結")).toBeVisible();
+  await button(page, "匯出").click();
   await checkExcel(page, ["全場月結"]);
 });
 
@@ -539,7 +555,7 @@ test("跨班接續備餌、登記入庫與領用，不能超領或自動算進�
   const dlg = dialog(page);
   const title = "夜間交班 E2E";
   const row = page.locator("button.work-row").filter({ hasText: title });
-  await dlg.getByRole("combobox", { name: "類別" }).selectOption("preparation");
+  await choose(dlg.getByRole("combobox", { name: "類別" }), "preparation");
   await dlg.getByLabel("主旨").fill(title);
   await dlg.getByLabel("備餌批號").fill("L-E2E-" + Date.now());
   await dlg.getByLabel("工作內容").fill("次班核對數量");
@@ -554,16 +570,16 @@ test("跨班接續備餌、登記入庫與領用，不能超領或自動算進�
   const qty = dlg.getByRole("spinbutton", { name: /數量/ });
   const detail = dlg.getByLabel("回覆或核對結果");
   await row.click();
-  await action.selectOption("store");
+  await choose(action, "store");
   await qty.fill("12");
   await detail.fill("次日核對在庫");
   await checkA11y(page);
   await close(page, "儲存回覆");
   await expect(row).toContainText("餘 12 份");
   await row.click();
-  await action.selectOption("issue");
+  await choose(action, "issue");
   await qty.fill("13");
-  await dlg.getByLabel("領用去向").selectOption({ label: "LR1" });
+  await choose(dlg.getByLabel("領用去向"), { label: "LR1" });
   await detail.fill("向 LR1 交付成品");
   await button(dlg, "儲存回覆").click();
   await expect(qty).toBeVisible();
@@ -572,12 +588,12 @@ test("跨班接續備餌、登記入庫與領用，不能超領或自動算進�
   await close(page, "儲存回覆");
   await expect(row).toContainText("餘 0 份");
   await row.click();
-  await action.selectOption("close");
+  await choose(action, "close");
   await detail.fill("餘數已盤點");
   await close(page, "儲存回覆");
   await expect(row).toContainText("已結案");
   await row.click();
-  await expect(action).toHaveValue("reopen");
+  await expect(action).toHaveAttribute("data-value", "reopen");
   await detail.fill("補資料");
   await close(page, "儲存回覆");
   await expect(row).toContainText("待處理");
@@ -605,7 +621,7 @@ test.describe("手機場務", () => {
     await expect(summary.locator("dd").last()).toHaveText(String(Number(previous.at(-1)) + 1.25));
     await row.tap();
     await expect(dlg).toContainText("Tube 0");
-    await dlg.getByRole("combobox", { name: "接續作業" }).selectOption("void");
+    await choose(dlg.getByRole("combobox", { name: "接續作業" }), "void");
     await dlg.getByLabel("回覆或核對結果").fill("重複登記");
     await close(page, "儲存回覆");
     await expect(row).toContainText("已作廢");

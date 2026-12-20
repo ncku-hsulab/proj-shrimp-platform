@@ -1,0 +1,59 @@
+.roster-pager {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.roster-pager button {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  transition:
+    color var(--fast),
+    background var(--fast);
+}
+.roster-pager button:disabled {
+  opacity: 0.34;
+}
+.roster-pager button:enabled:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.roster-range {
+  min-width: 10ch;
+  text-align: center;
+  color: var(--muted);
+}
+.roster-range button {
+  width: 100%;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 960px) {
+  .roster-pager button {
+    min-height: 42px;
+    min-width: 40px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roster-page {
+    animation: roster-page-in 0.16s ease-out;
+  }
+  @keyframes roster-page-in {
+    from {
+      transform: translateY(3px);
+      opacity: 0.55;
+    }
+  }
+}

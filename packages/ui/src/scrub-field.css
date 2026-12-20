@@ -1,0 +1,134 @@
+.scrub-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  flex: 1;
+  container-type: inline-size;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  touch-action: pan-y pinch-zoom;
+}
+.scrub-field > input[type="number"]:not([hidden]) {
+  min-inline-size: 0;
+  min-height: 44px;
+  appearance: textfield;
+  cursor: ew-resize;
+  text-align: center;
+  touch-action: pan-y pinch-zoom;
+  padding-block: 2px 11px;
+  padding-inline: 4px;
+  -webkit-touch-callout: none;
+}
+.scrub-field > input[type="number"]:is(:read-only, :disabled) {
+  cursor: default;
+}
+.scrub-field[data-dragging] input::selection {
+  color: inherit;
+  background: transparent;
+}
+.scrub-field input::-webkit-inner-spin-button,
+.scrub-field input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.scrub-scale {
+  position: absolute;
+  pointer-events: none;
+  bottom: 3px;
+  left: 50%;
+  width: min(100%, 96px);
+  height: 12px;
+  transform: translateX(-50%);
+  color: var(--muted);
+  overflow: hidden;
+  opacity: 0.62;
+  mask-image: linear-gradient(to right, transparent, black 20% 80%, transparent);
+  transition:
+    opacity var(--fast),
+    color var(--fast);
+}
+.scrub-field:is([data-dragging], :focus-within) .scrub-scale {
+  color: var(--accent);
+  opacity: 1;
+}
+.scrub-field[data-limit] .scrub-scale {
+  --accent: var(--amber);
+}
+.scrub-field[data-compact] > input[type="number"]:not([hidden]) {
+  text-align: start;
+  padding: 8px 39px 8px 11px;
+}
+.scrub-field[data-compact] .scrub-scale {
+  right: 9px;
+  left: auto;
+  bottom: 50%;
+  transform: translateY(50%);
+  width: 27px;
+  height: 13px;
+}
+.scrub-preview {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  z-index: 2;
+  padding: 5px 13px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 17px;
+  font-weight: 620;
+  border-radius: 14px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.scrub-field .scrub-preview small {
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+}
+/* In a narrow allocation column keep space for the whole count. */
+@container (max-width: 120px) {
+  .scrub-field[data-compact] > input[type="number"]:not([hidden]) {
+    padding: 2px 4px 11px;
+    text-align: center;
+  }
+  .scrub-field[data-compact] .scrub-scale {
+    inset-inline: 0;
+    margin-inline: auto;
+    width: min(100%, 78px);
+    height: 12px;
+    bottom: 3px;
+    transform: none;
+  }
+}
+@container (min-width: 132px) {
+  .scrub-field[data-compact] .scrub-preview[data-inline] {
+    left: auto;
+    right: 5px;
+    bottom: 50%;
+    translate: 0 50%;
+    background: var(--ink);
+    font-size: 14px;
+    padding: 3px 7px;
+    border-radius: 9px;
+  }
+}
+@media (hover: hover) {
+  .scrub-field > input[type="number"]:not(:disabled):hover ~ .scrub-scale {
+    color: var(--accent);
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .scrub-preview {
+    outline: 1px solid CanvasText;
+  }
+  .scrub-scale {
+    --accent: Highlight;
+  }
+}

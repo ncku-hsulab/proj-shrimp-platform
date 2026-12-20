@@ -1,0 +1,59 @@
+/* Place this on a sticky row, never on its scrolling container. */
+@media screen {
+  .sticky-edge::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 100% 0 auto;
+    height: 14px;
+    background: linear-gradient(var(--paper), transparent);
+  }
+}
+@media screen and (prefers-reduced-transparency: no-preference) {
+  @supports (backdrop-filter: blur(3px)) {
+    .sticky-edge::after {
+      backdrop-filter: blur(3px);
+      mask-image: linear-gradient(black, transparent);
+    }
+  }
+}
+.dock-title {
+  display: none;
+}
+@media screen and (min-width: 961px) {
+  .dock-title {
+    display: block;
+    position: absolute;
+    inset: auto auto auto 0;
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-6px) scale(1.12);
+    transform-origin: left center;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    font-weight: 630;
+    font-size: 16px;
+    white-space: nowrap;
+    transition:
+      opacity 105ms ease,
+      transform 220ms var(--route-ease, ease);
+  }
+  .dock-title[data-visible] {
+    opacity: 1;
+    transform: none;
+    transition-delay: 60ms;
+  }
+  :where(.page) .title-dock {
+    transition: padding-inline-start 260ms var(--route-ease, ease);
+  }
+  .page .title-dock:has(> .dock-title[data-visible]) {
+    padding-inline-start: var(--title-space, 82px);
+  }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .sticky-edge::after {
+    display: none;
+  }
+}

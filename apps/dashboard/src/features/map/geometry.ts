@@ -1,3 +1,5 @@
+import { plan } from "./projection";
+
 export type PlanSite = "annan" | "hualien";
 
 /** Schematic coordinates are centres. Physical areas must come from the farm register. */
@@ -11,7 +13,7 @@ export interface PondSlot {
   radius: number;
 }
 
-export const planViewBox = "0 80 1800 1268";
+export const planViewBox = plan.viewBox;
 
 const round = (code: string, zone: string, x: number, y: number, radius = 32): PondSlot => ({
   code,

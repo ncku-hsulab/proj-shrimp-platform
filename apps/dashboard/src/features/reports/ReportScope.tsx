@@ -6,7 +6,7 @@ import "./scope.css";
 
 type Props = {
   label: string;
-  site: string;
+  site: ReactNode;
   pond?: string;
   period: string;
   detail: ReactNode;
@@ -39,7 +39,7 @@ export function ReportScope({ label, site, pond, period, detail, retry, children
   }, [compact, open]);
 
   return (
-    <div className="report-scope no-print" ref={controls}>
+    <div className={"report-scope no-print" + (pond ? " sticky-edge" : "")} ref={controls}>
       <div className="scope-preview">
         <span className="scope-summary" id={id + "-summary"}>
           <span>

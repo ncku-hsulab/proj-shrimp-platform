@@ -1,0 +1,143 @@
+.work-at {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.work-at > .choice-trigger {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  font-weight: 530;
+}
+.work-at > .choice-trigger > span:not(.sr-only) {
+  white-space: normal;
+  text-wrap: balance;
+}
+.work-at > .choice-trigger > svg {
+  flex: none;
+}
+.work-at > .time-inline {
+  flex: none;
+}
+.work-at .time-trigger {
+  min-height: 44px;
+}
+
+.work-editor textarea,
+.work-reply textarea {
+  min-height: 72px;
+  field-sizing: content;
+  max-height: clamp(128px, 24dvh, 280px);
+}
+@media (pointer: coarse) {
+  .work-editor textarea,
+  .work-reply textarea {
+    resize: none;
+  }
+}
+.work-adjust {
+  min-width: 0;
+  container: work-fields / inline-size;
+  overflow-clip-margin: 8px;
+}
+.work-specific {
+  padding-block-start: 16px;
+  row-gap: 12px;
+}
+@container work-fields (min-width: 430px) {
+  .work-measures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+  .work-measures .work-reading {
+    grid-column: span 2;
+  }
+}
+.work-observation {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.work-observation strong {
+  font-weight: 580;
+  font-size: 14px;
+}
+.work-observation span {
+  color: var(--muted);
+}
+.work-editor .work-options-row .segments {
+  width: 100%;
+  padding: 3px;
+}
+.work-options-row .segments button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 2px;
+  font-size: 14px;
+}
+.work-editor .work-location {
+  border-block: 1px solid var(--line);
+}
+.work-editor .work-location > button {
+  min-height: 50px;
+}
+.work-editor .work-location > button > span:first-of-type {
+  color: var(--ink);
+}
+.work-location .disclosure-inner {
+  padding-block-end: 14px;
+}
+.work-closing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.work-closing .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.work-closing .date-trigger {
+  width: auto;
+  font-size: 14px;
+}
+.work-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.work-balance .inline-link {
+  color: var(--accent);
+  min-height: 44px;
+  padding-inline: 6px;
+}
+@media (max-width: 420px) {
+  .work-closing .field {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .work-at > .choice-trigger,
+  .work-at .time-trigger {
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .work-at {
+    gap: 6px;
+  }
+  .work-at > .choice-trigger,
+  .work-at .time-trigger {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 14px;
+  }
+}

@@ -3,7 +3,15 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 // Supply ordinary typed router links, ordered from the root to the direct parent.
 // The page's own h1 names the current step, so it isn't repeated in the trail.
-export function Trail({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+export function Trail({
+  children,
+  actions,
+  current,
+}: {
+  children: ReactNode;
+  actions?: ReactNode;
+  current?: ReactNode;
+}) {
   const links = Children.toArray(children);
   return (
     <div className="route-bar">
@@ -18,6 +26,12 @@ export function Trail({ children, actions }: { children: ReactNode; actions?: Re
           </span>
         ))}
       </nav>
+      {current && (
+        <h1 className="route-current">
+          <ChevronRight aria-hidden size={15} />
+          {current}
+        </h1>
+      )}
       {actions}
     </div>
   );

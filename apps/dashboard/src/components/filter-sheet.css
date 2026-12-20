@@ -34,7 +34,7 @@
 .refine-content > .field {
   min-width: 0;
 }
-.refine-content :is(select, input) {
+.refine-content :is(.choice-trigger, input) {
   width: 100%;
   min-width: 0;
   min-height: 46px;

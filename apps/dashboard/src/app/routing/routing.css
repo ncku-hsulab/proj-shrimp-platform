@@ -22,9 +22,6 @@
   .masthead {
     view-transition-name: app-bar;
   }
-  .tool-dock {
-    view-transition-name: tool-dock;
-  }
   .tab-bar {
     view-transition-name: tab-bar;
   }
@@ -41,7 +38,6 @@
     z-index: 3;
   }
   ::view-transition-group(app-bar),
-  ::view-transition-group(tool-dock),
   ::view-transition-group(tab-bar) {
     z-index: 4;
   }
@@ -77,13 +73,11 @@
   /* Show a single live selection during navigation. Fading the previous
      bar on top would draw a second thumb under the spring. */
   ::view-transition-old(app-bar),
-  ::view-transition-old(tool-dock),
   ::view-transition-old(tab-bar) {
     opacity: 0;
     animation: none;
   }
   ::view-transition-new(app-bar),
-  ::view-transition-new(tool-dock),
   ::view-transition-new(tab-bar) {
     animation: none;
   }
@@ -92,12 +86,6 @@
   }
   ::view-transition-new(app-bar):only-child {
     animation: show-top 0.34s var(--route-ease) both;
-  }
-  ::view-transition-old(tool-dock):only-child {
-    animation: show-tools 200ms ease-in reverse both;
-  }
-  ::view-transition-new(tool-dock):only-child {
-    animation: show-tools 0.4s var(--route-ease) both;
   }
   ::view-transition-old(tab-bar):only-child {
     animation: show-tabs 200ms ease-in reverse both;
@@ -194,12 +182,6 @@
     opacity: 0;
   }
 }
-@keyframes show-tools {
-  from {
-    translate: -16px 0;
-    opacity: 0;
-  }
-}
 @keyframes show-tabs {
   from {
     translate: 0 18px;
@@ -207,6 +189,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Even a 0.01ms transition can retain the outgoing page's padding
+     while the router restores the scroll position at the bottom. */
+  #content {
+    transition-property: none;
+  }
   ::view-transition-group(*),
   ::view-transition-new(*),
   ::view-transition-old(*) {
@@ -276,7 +263,31 @@
 .route-parent .route-back-arrow {
   display: none;
 }
-.route-parent:only-child a {
+.route-bar:has(.route-current) {
+  gap: 0;
+  justify-content: flex-start;
+}
+.route-current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  font-size: clamp(20px, 1.65vw, 26px);
+  line-height: 1.3;
+}
+.route-current > svg {
+  flex: none;
+  color: var(--muted);
+  opacity: 0.65;
+}
+.route-bar:has(.route-current) .route-parent a {
+  color: var(--muted);
+  font-weight: 480;
+}
+.route-bar:not(:has(.route-current)) .route-parent:only-child .route-back-arrow {
+  display: block;
+}
+.route-bar:not(:has(.route-current)) .route-parent:only-child a {
   padding-left: 30px;
 }
 .route-tools a {
@@ -305,5 +316,36 @@
   }
   .route-parent:last-child .route-back-arrow {
     display: block;
+  }
+}
+
+@media (max-width: 700px) {
+  .route-current {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .route-current > svg {
+    display: none;
+  }
+  .route-bar .route-parent:last-child a {
+    padding-inline: 25px 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .route-tools a > span {
+    display: none;
+  }
+  .route-tools {
+    gap: 0;
+  }
+}
+@media (max-width: 360px) {
+  .route-current {
+    font-size: 17px;
+  }
+  .route-bar .route-parent:last-child a {
+    padding-right: 7px;
+    font-size: 13px;
   }
 }

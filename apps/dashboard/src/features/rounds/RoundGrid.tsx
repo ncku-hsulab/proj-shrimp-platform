@@ -1,6 +1,8 @@
-import { memo, useState, type KeyboardEvent } from "react";
-import { Eraser } from "lucide-react";
-import type { Event, Pond } from "@/api/types";
+import { memo, useMemo, useState, type KeyboardEvent } from "react";
+import { Selector, SpringCheck } from "@ui";
+import { materialOptions } from "@/features/materials/MaterialShelf";
+import { ChevronDown, Eraser } from "lucide-react";
+import type { Event, Pond, Material } from "@/api/types";
 import { shortDate } from "@/lib/time";
 import { ExistingEntries } from "./ExistingEntries";
 import type { DayReference } from "./references";
@@ -13,6 +15,21 @@ import {
   type DraftRow,
   type Mode,
 } from "./draft";
+import "./round-grid.css";
+
+// Every pond uses the same catalogue. Editing one cell must not rebuild
+// the lookup and option elements for the whole table.
+function feedMenu(feeds: Material[]) {
+  return {
+    props: materialOptions(feeds, "code"),
+    options: feeds.map((m) => (
+      <option key={m.id} value={m.code}>
+        {m.code}
+        {m.name !== m.code ? " · " + m.name : ""}
+      </option>
+    )),
+  };
+}
 
 type GridActions = {
   columns: Cell[];
@@ -23,6 +40,15 @@ type GridActions = {
 };
 
 function nextCell(event: KeyboardEvent<HTMLInputElement>) {
+  if (!event.nativeEvent.isComposing && event.altKey && event.key === "ArrowDown") {
+    const picker =
+      event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(".round-code-picker");
+    if (picker) {
+      event.preventDefault();
+      picker.click();
+    }
+    return;
+  }
   if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
   if (!["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) return;
   event.preventDefault();
@@ -61,7 +87,7 @@ function SampleHint({
     <button
       type="button"
       className="rounds-adopt"
-      aria-label={pond.code + " 沿用 " + date + " 秤重料號 " + sample.code}
+      aria-label={pond.code + " 沿用 " + sample.code + " · " + date + " 秤重料號"}
       onClick={() => adopt(pond, sample)}
     >
       沿用 {sample.code} · {date} 秤重
@@ -72,6 +98,7 @@ function SampleHint({
 const GridRow = memo(function GridRow({
   pond,
   row,
+  menu,
   columns,
   edit,
   clear,
@@ -81,6 +108,7 @@ const GridRow = memo(function GridRow({
   inspect,
   adopt,
 }: GridActions & {
+  menu: ReturnType<typeof feedMenu> | null;
   pond: Pond;
   row?: DraftRow;
   disabled: boolean;
@@ -121,32 +149,46 @@ const GridRow = memo(function GridRow({
                 {label} {unit}
               </span>
               {key === "stopped" ? (
-                <label className="rounds-stop">
-                  <input
-                    type="checkbox"
-                    aria-label={name}
-                    checked={Boolean(values?.stopped)}
-                    disabled={disabled || !!values?.code || !!values?.offered}
-                    onChange={(e) => edit(pond, key, e.target.checked ? "yes" : "")}
-                  />
-                  停餌
-                </label>
-              ) : (
-                <input
-                  type="text"
-                  data-cell={key}
-                  list={key === "code" ? "rounds-feed-items" : undefined}
+                <SpringCheck
+                  className="rounds-stop"
+                  tone="amber"
                   aria-label={name}
-                  autoComplete="off"
-                  enterKeyHint="next"
-                  spellCheck={false}
-                  inputMode={isText ? "text" : "decimal"}
-                  disabled={disabled || !!values?.stopped}
-                  value={values?.[key] ?? ""}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onKeyDown={nextCell}
-                  onChange={(e) => edit(pond, key, e.target.value)}
-                />
+                  checked={Boolean(values?.stopped)}
+                  disabled={disabled || !!values?.code || !!values?.offered}
+                  onChange={(e) => edit(pond, key, e.target.checked ? "yes" : "")}
+                >
+                  停餌
+                </SpringCheck>
+              ) : (
+                <div className={key === "code" ? "round-code" : undefined}>
+                  <input
+                    type="text"
+                    data-cell={key}
+                    aria-label={name}
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    spellCheck={false}
+                    inputMode={isText ? "text" : "decimal"}
+                    disabled={disabled || !!values?.stopped}
+                    value={values?.[key] ?? ""}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onKeyDown={nextCell}
+                    onChange={(e) => edit(pond, key, e.target.value)}
+                  />
+                  {key === "code" && menu && !disabled && !values?.stopped && (
+                    <Selector
+                      className="round-code-picker"
+                      aria-label={pond.code + " 選擇料號"}
+                      value={values?.code ?? ""}
+                      triggerContent={<ChevronDown size={17} aria-hidden />}
+                      {...menu.props}
+                      onValueChange={(v) => edit(pond, key, v)}
+                    >
+                      {!!values?.code && <option value="">清除料號</option>}
+                      {menu.options}
+                    </Selector>
+                  )}
+                </div>
               )}
               {key === "code" && !disabled && !values?.stopped && (
                 <SampleHint pond={pond} row={row} existing={existing} adopt={adopt} />
@@ -179,6 +221,7 @@ const GridRow = memo(function GridRow({
 });
 
 export function RoundGrid({
+  feeds,
   ponds,
   mode,
   draft,
@@ -186,12 +229,17 @@ export function RoundGrid({
   references,
   ...actions
 }: GridActions & {
+  feeds?: Material[];
   ponds: Pond[];
   mode: Mode;
   draft: Draft;
   boardTime: string;
   references?: ReadonlyMap<string, DayReference>;
 }) {
+  const menu = useMemo(
+    () => (mode === "feed" && feeds?.length ? feedMenu(feeds) : null),
+    [feeds, mode],
+  );
   return (
     <table
       className={"rounds-table rounds-" + mode}
@@ -221,6 +269,7 @@ export function RoundGrid({
           return (
             <GridRow
               {...actions}
+              menu={menu}
               pond={p}
               existing={existing}
               row={row}

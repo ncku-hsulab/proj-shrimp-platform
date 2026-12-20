@@ -60,9 +60,9 @@
 .flow-scroll {
   position: relative;
   isolation: isolate;
-  max-height: clamp(310px, 48dvh, 510px);
   min-width: 0;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   background: var(--paper);
   scrollbar-width: thin;
@@ -318,6 +318,17 @@
   .flow-document,
   .flow-older summary {
     min-height: 40px;
+  }
+}
+@container trace (max-width:340px) {
+  .flow-node {
+    grid-template-columns: 24px minmax(0, 1fr);
+    padding-inline: 7px;
+    column-gap: 5px;
+  }
+  .flow-emblem {
+    width: 24px;
+    height: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

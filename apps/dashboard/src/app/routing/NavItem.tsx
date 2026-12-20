@@ -35,7 +35,7 @@ export function NavItem({
       onClick={onNavigate}
       onKeyDown={onKeyDown}
     >
-      {selected && (
+      {selected && (tabs || surface !== "main") && (
         <motion.span
           layoutId={tabs ? "current-tab" : "current-" + surface}
           className="nav-current"
@@ -46,6 +46,11 @@ export function NavItem({
         <Icon size={tabs ? 21 : 18} />
       </span>
       <span className="nav-text">{tabs && "short" in item ? item.short : label}</span>
+      {!tabs && surface === "main" && (
+        <span aria-hidden className="nav-caption">
+          {"short" in item ? item.short : label}
+        </span>
+      )}
       {!!count && (
         <span className="count" aria-hidden>
           {count}

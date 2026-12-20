@@ -1,0 +1,52 @@
+.editor-fields:has(> .journal-type) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.editor-fields:has(> .journal-type) > div:has(> .time-inline) {
+  grid-column: 1;
+}
+.editor-fields button.journal-type {
+  grid-column: 2;
+  align-self: center;
+  min-height: 43px;
+  min-width: 108px;
+  font-size: 15px;
+  border-radius: 13px;
+  gap: 6px;
+}
+.editor-fields .journal-body textarea {
+  resize: vertical;
+  min-height: 116px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.journal-sections {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.journal-sections .disclosure > button {
+  min-height: 46px;
+  font-size: 15px;
+}
+.journal-sections .disclosure > button span:first-of-type {
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.journal-sections .disclosure > button span:last-of-type {
+  font-variant-numeric: tabular-nums;
+}
+.journal-sections .disclosure:first-child > button > svg:first-child {
+  color: var(--teal);
+}
+.journal-sections .disclosure + .disclosure {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 365px) {
+  .editor-fields button.journal-type > svg:first-child {
+    display: none;
+  }
+  .editor-fields button.journal-type {
+    min-width: 0;
+    padding-inline: 9px;
+  }
+}

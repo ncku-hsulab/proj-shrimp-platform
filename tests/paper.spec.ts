@@ -1,3 +1,4 @@
+import { choose } from "./controls";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type {
   Board,
@@ -346,7 +347,7 @@ test.describe("手機紙單", () => {
     await field(page, prefix + "公蝦").fill("7");
     await field(page, prefix + "脫殼數").fill("0");
     await field(page, prefix + "死亡數").fill("1");
-    await page.getByLabel(prefix + "殘餌 M", { exact: true }).selectOption("no");
+    await choose(page.getByLabel(prefix + "殘餌 M", { exact: true }), "no");
     await button(page, prefix + "備註").tap();
     await field(page, prefix + "原紙備註").fill("4F7M，K 欄記號 X 待核對");
     await confirm(page).check();
@@ -367,8 +368,9 @@ test.describe("手機紙單", () => {
     ]);
     await page.goto("/reports");
     await button(page, "切換報表條件").tap();
-    await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("MT1-6");
+    await choose(page.getByRole("combobox", { name: "池缸", exact: true }), "MT1-6");
     await button(page, "切換報表條件").tap();
+    await button(page, "作業").tap();
     const check = page.getByRole("region", { name: "巡檢紙單" });
     await expect(check).toContainText("4F7M，K 欄記號 X 待核對");
     await expect(check.locator("dd")).toHaveText(["11", "4", "7", "0", "1", "無", "—"]);

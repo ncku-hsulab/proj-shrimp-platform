@@ -60,6 +60,8 @@ test("跨虛擬分頁勾選、切頁返回與匯出所選，清除不改變搜�
   await expect(items.first()).toBeVisible();
   const first = await items.first().getAttribute("data-event-id");
   const excluded = await items.nth(1).getAttribute("data-event-id");
+  await expect(checkboxes(page).first()).toBeHidden();
+  await button(page, "選取").click();
   await checkboxes(page).first().check();
   await expect(bar(page)).toContainText("已選 1 筆");
   const next = page.waitForResponse((r) => {

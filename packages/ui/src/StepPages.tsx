@@ -92,7 +92,7 @@ export function StepPages<T extends string>({
   }, [choose, items, value]);
   return (
     <div className="step-pages">
-      <Segments name={name} items={items} value={value} choose={choose} />
+      <Segments indicator="capsule" name={name} items={items} value={value} choose={choose} />
       <div ref={rail} className="step-track">
         {items.map((option, i) => (
           <div

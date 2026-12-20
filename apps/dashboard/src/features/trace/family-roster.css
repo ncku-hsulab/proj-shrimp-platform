@@ -1,0 +1,176 @@
+.families {
+  --family-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(86px, 0.7fr) minmax(0, 1fr)
+    minmax(94px, 0.7fr) 17px;
+  --family-tools-height: calc(var(--roster-band, 60px) + 38px);
+  font-variant-numeric: tabular-nums;
+}
+.family-heading {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: var(--roster-band, 56px) auto;
+  column-gap: clamp(16px, 2.2vw, 36px);
+}
+.family-count {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 14px;
+  color: var(--muted);
+  min-width: 6ch;
+  text-align: right;
+}
+.family-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.family-tools .segments {
+  flex: none;
+}
+.family-tools .search {
+  min-width: 0;
+  width: min(100%, 340px);
+}
+.family-tools .search input {
+  min-width: 0;
+  width: 100%;
+}
+.family-columns,
+.family-row {
+  display: grid;
+  grid-template-columns: var(--family-columns);
+  column-gap: clamp(10px, 1.6vw, 26px);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.family-columns {
+  grid-column: 1/-1;
+  min-height: 38px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.family-columns > span:last-child,
+.family-total {
+  text-align: right;
+}
+.family-row {
+  width: 100%;
+  min-height: 54px;
+  text-align: left;
+  padding-block: 9px;
+  overflow-wrap: anywhere;
+  outline-offset: -2px;
+  scroll-margin-block-start: var(--family-tools-height);
+}
+.family-name {
+  font-size: 16px;
+  font-weight: 550;
+}
+.family-line small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.family-row > svg,
+.family-stage {
+  color: var(--muted);
+}
+.family-ponds > span {
+  color: var(--amber);
+  margin-right: 8px;
+}
+@media (hover: hover) {
+  .family-row:hover {
+    background: var(--hover);
+  }
+}
+@media (min-width: 961px) {
+  .family-tools::after {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .families {
+    --family-tools-height: 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .family-heading {
+    display: contents;
+  }
+  .family-count {
+    grid-column: 2;
+  }
+  .family-columns,
+  .family-stage {
+    display: none;
+  }
+  .family-tools,
+  .family-row,
+  .families > .empty-state {
+    grid-column: 1/-1;
+  }
+  .family-tools {
+    position: sticky;
+    z-index: 4;
+    top: var(--topbar);
+    padding-block: 8px;
+    background: var(--paper);
+  }
+  .family-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) 17px;
+    grid-template-areas: "name ponds arrow" "family count arrow";
+    gap: 2px 10px;
+    min-height: 64px;
+  }
+  .family-name {
+    grid-area: name;
+  }
+  .family-ponds {
+    grid-area: ponds;
+    max-width: min(36vw, 225px);
+    text-align: right;
+  }
+  .family-line {
+    grid-area: family;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .family-line small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .family-total {
+    grid-area: count;
+  }
+  .family-line,
+  .family-total {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .family-row > svg {
+    grid-area: arrow;
+  }
+}
+@media (max-width: 640px) {
+  .families {
+    --family-tools-height: 116px;
+  }
+  .family-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .family-tools .search {
+    width: 100%;
+  }
+  .family-tools .segments {
+    display: flex;
+  }
+  .family-tools .segments button {
+    flex: 1;
+  }
+}

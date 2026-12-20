@@ -13,6 +13,7 @@ import {
   Object3D,
   PlaneGeometry,
   Scene,
+  RingGeometry,
   TorusGeometry,
 } from "three";
 import { pondLayout, type PlanSite, type PondSlot } from "../geometry";
@@ -162,6 +163,16 @@ export function createModel(scene: Scene, site: PlanSite, light: boolean) {
     roundWater: new CircleGeometry(1, 64).rotateX(-halfTurn),
     raceWater: new PlaneGeometry().rotateX(-halfTurn),
   };
+  // The rims alone have over 75,000 triangles in the detailed survey.
+  // During an orbit they are only a few pixels thick. Reuse the instances
+  // and materials with a thin annulus, then restore the rounded profile.
+  const orbit: Partial<Record<Primitive, BufferGeometry>> = {
+    side: new CylinderGeometry(1, 1, 1, 20, 1, true),
+    column: circle(16),
+    rim: new RingGeometry(0.96, 1.04, 24),
+    stand: circle(5),
+  };
+  const levels: { mesh: InstancedMesh; detail: BufferGeometry; coarse: BufferGeometry }[] = [];
   const dynamic: { mesh: InstancedMesh; index: number; pond: string }[] = [];
   const meshes: InstancedMesh[] = [];
   const o = new Object3D();
@@ -185,6 +196,8 @@ export function createModel(scene: Scene, site: PlanSite, light: boolean) {
       mesh.setColorAt(index, new Color(ink));
       if (pond) dynamic.push({ mesh, index, pond });
     }
+    const coarse = orbit[primitive];
+    if (coarse) levels.push({ mesh, detail: mesh.geometry, coarse });
     scene.add(mesh);
     meshes.push(mesh);
   }
@@ -196,6 +209,9 @@ export function createModel(scene: Scene, site: PlanSite, light: boolean) {
     disabled: new Color("#373a3d"),
   };
   return {
+    orbiting(travel: boolean) {
+      for (const { mesh, detail, coarse } of levels) mesh.geometry = travel ? coarse : detail;
+    },
     update(ponds: readonly PondMarker[]) {
       const states = new Map(ponds.map((p) => [p.code, p]));
       for (const { mesh, index, pond } of dynamic) {
@@ -209,10 +225,8 @@ export function createModel(scene: Scene, site: PlanSite, light: boolean) {
       for (const { mesh } of dynamic) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
     dispose() {
-      for (const mesh of meshes) {
-        mesh.dispose();
-        mesh.geometry.dispose();
-      }
+      for (const mesh of meshes) mesh.dispose();
+      for (const geometry of [...Object.values(orbit), ...Object.values(items)]) geometry.dispose();
       for (const item of [slab, ground, ripple, surface, stone, roundWater, raceWater])
         item.dispose();
       scene.clear();

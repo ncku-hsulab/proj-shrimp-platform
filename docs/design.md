@@ -4,14 +4,38 @@
 
 ## 操作規則
 
-- 從首頁選場後，操作人員進[作業流程](field-flow.md)，查詢人員進分析瀏覽。兩個入口各自導覽。場名只標示當前地點。點房子圖示可以換場或換入口。
-- 桌機上方置中切頁。左側工具列與視窗四邊保持間距，滑鼠停留或鍵盤聚焦時顯示用途。加號僅出現在有作業權限的作業區。手機把次要作業收入選單，分析區才顯示底部導覽。
+- 從首頁選場，再選[作業流程](field-flow.md)或分析瀏覽。兩個入口各自導覽。使用場域徽章或場名原地切場，房子圖示回首頁。
+- 桌機主導覽在左側，預設精簡。場域總覽和回看用浮動膠囊，其他頁面貼左滿高。展開偏好只由使用者切換。圖示提供鍵盤和滑鼠提示，頁面內的檢視切換放在標題旁。新增指令跟著目前的工作與篩選條件。手機把次要作業收入選單，分析區才顯示底部導覽。
 - 流程節點與任務標題經由共用路由轉場銜接。返回時沿原路退回，同層切頁保留工具列。鍵盤焦點與手指都只能進入當前步驟。切換方向或調整視窗不換步驟。
-- 場圖在桌機與可收合的池況並排。手機直向從下方展開池況，橫向將池況移到場圖旁。切頁與旋轉依相對座標還原位置。列印和掃描留在支援紙本的任務。
+- 地圖保留全畫面背景，操作與定位範圍避開導覽及池況面板。手機直向從下方展開池況，橫向將池況移到場圖旁。切頁與旋轉依場內座標還原位置。列印和掃描留在支援紙本的任務。
 - 點放大鏡能直接看到最近查過與待追蹤的池位。輸入後精確池號優先，方向鍵和 Enter 直接選擇。手機清單可在場內篩選與更換讀數，使用整列觸控。滑鼠則有多欄排序。
 - 以發生時間為主線。場圖下方直接滑動，放開才讀取快照。切到回看的同時開始查詢。第一次等待時保留地圖和池位，隱去即時尾數與水質，歷史讀數就緒才顯示。回看按 7、30 或 180 天選擇尺度，需精確比對可直接選日期與秒。歷史畫面不開放登記。池期、作業、眼標和批次各保留原始時間與來源。池況優先顯示有量測的均重、水溫或溶氧，手動挑選後，在該池期繼續採用指定的項目。
-- 選取操作才顯示所需工具。作業紀錄在手機按「選取」才出現勾選欄，整列都能選。桌機保留勾選欄和側邊預覽。切頁保留選取，改查詢就清除。回掃則保留原紙對照，手機只固定當前列。
+- 桌機與手機按「選取」才顯示作業紀錄的勾選欄，整列都能選。桌機有側邊預覽，可以釘選。切頁保留選取，改查詢就清除。回掃保留原紙對照，手機只固定當前列。
 - 大量清單不逐項等待動畫。動效用於切換位置、揭示關係和確認操作。減少動態時保留選取、鍵盤焦點與進度回饋。
+
+### 新增頁面
+
+- 在 [destinations](../apps/dashboard/src/app/routing/destinations.ts) 登記入口，沿用 [RouteFrame](../apps/dashboard/src/app/routing/RouteFrame.tsx) 的路由切換。檢視模式、子頁籤和側欄收折各自管理狀態。桌機與手機的主操作共用同一個資料來源。
+- 整頁報表使用 [ReportHeader](../apps/dashboard/src/components/ReportHeader.tsx)，把次要下載格式收進 [ExportTools](../apps/dashboard/src/components/ExportTools.tsx)。長頁標題可用 [DockTitle](../apps/dashboard/src/app/routing/DockTitle.tsx) 接到浮動工具列，保留唯一的 h1。
+- 文件與同一份資料的清單只設一個垂直捲動區。需要同時查閱兩份資料時，兩欄各自捲動，外層保持固定。用 [ScrollStart 和 ScrollEdge](../packages/ui/src/ScrollEdge.tsx) 標示還有資料的邊界。驗收時檢查捲動到底、鍵盤聚焦、縮窄視窗和減少動態。
+
+## 共用輸入與回饋
+
+新作業優先使用 [UI 目錄](../packages/ui/src)的語意元件。數字、單位與是否必填由業務模組決定。拖曳可以中斷，提交必須由使用者明確完成。以下是互動設計參考與在場務中的取捨。
+
+| 設計參考                                                                                                                                                                                                                                   | 在場務中的做法                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Meta Astryx Selector](https://github.com/meta/astryx/blob/main/packages/core/src/Selector/hooks.ts#L92-L170)                                                                                                                              | [Selector](../packages/ui/src/picker/Selector.tsx) 用宣告的選項建立清單。[PickerLayer](../packages/ui/src/picker/PickerLayer.tsx) 先捲到目前選項，再限制清單高度和邊界。窄螢幕和軟鍵盤以可見範圍為準，Esc 只收目前的選擇器。 |
+| [Date Reel](https://liquidglass.onemorethink.dev/docs/date-reel)、[Time Wheel](https://reactbits.dev/micro/time-wheel)                                                                                                                     | [日期](../packages/ui/src/picker/DatePicker.tsx)提供月曆、年與月的切換和手打輸入。[時間](../packages/ui/src/ClockReel.tsx)保留滾輪與數字鍵。跨夜歸屬由操作人員明選。                                                         |
+| [Scrub Field](https://reactbits.dev/micro/scrub-field)、[Comet Dial](https://reactbits.dev/micro/comet-dial)                                                                                                                               | [ScrubField](../packages/ui/src/ScrubField.tsx) 把刻度縮進用量、秤重、庫存與分配欄。短距離精調，長距離可加速。量測欄明確指定 `requireReading`，避免把空白滑成一筆量測。                                                      |
+| [Slosh Gauge](https://reactbits.dev/micro/slosh-gauge)、[Wake Slider](https://reactbits.dev/micro/wake-slider)                                                                                                                             | [LiquidGauge](../packages/ui/src/LiquidGauge.tsx) 用水面表示換水百分比，鬆手才確定。保留精確輸入與清除。無輸入時水面停止。                                                                                                   |
+| [Branched Menu](https://reactbits.dev/micro/branched-menu)                                                                                                                                                                                 | [Branches](../packages/ui/src/DraftRows.tsx) 將分支用在分池與育苗分缸。單一目的地不畫分支。移除草稿可復原，修改清單後不能用舊資料蓋掉新值。                                                                                  |
+| [Rubber Segment](https://reactbits.dev/micro/rubber-segment)、[Spring Check](https://reactbits.dev/micro/spring-check)、[Jelly Radio](https://reactbits.dev/micro/jelly-radio)、[Squish Switch](https://reactbits.dev/micro/squish-switch) | [Segments](../packages/ui/src/Segments.tsx) 負責少量互斥選項。[選取元件](../packages/ui/src/SpringCheck.tsx) 保留原生表單語意和焦點，套用於停餌、跨夜、選紙單與多選作業。                                                    |
+| [Swipe Row](https://reactbits.dev/micro/swipe-row)、[Swipe Toast](https://reactbits.dev/micro/swipe-toast)                                                                                                                                 | [SwipeRow](../packages/ui/src/SwipeRow.tsx) 右滑回到原池修改，排除文字選取、原單和勾選框。[通知](../packages/ui/src/Notice.tsx) 可下滑收起。每種動作都有按鈕。                                                               |
+| [Slide Commit](https://reactbits.dev/micro/slide-commit)、[Fuse Button](https://reactbits.dev/micro/fuse-button)                                                                                                                           | [SlideCommit](../packages/ui/src/SlideCommit.tsx) 只用於完成核對的多筆送出。滑到底或分兩次按下，游標離開焦點、Esc 或手勢中斷時解除待確認狀態。單筆儲存保持一次點按。                                                         |
+| [Call Chip](https://reactbits.dev/micro/call-chip)、[Status Mark](https://reactbits.dev/micro/status-mark)                                                                                                                                 | [StatusMark](../packages/ui/src/StatusMark.tsx) 與操作文字共用固定位置，區分處理中、完成與錯誤。回掃進度依實際步驟更新。                                                                                                     |
+
+[作業步驟](../packages/ui/src/useDialogStep.ts)保留同一個底板與焦點範圍，回上一步時找回原作業。[展開定位](../packages/ui/src/revealSection.ts)跟著實際高度顯示新列，使用者自己捲動時立即交還控制權。請用[選擇器](../tests/pickers.spec.ts)、[登記](../tests/entry.spec.ts)和[觸控測試](../tests/gestures.spec.ts)覆蓋新增操作。
 
 ## 表面、焦點與讀圖
 
@@ -46,6 +70,7 @@ pnpm test:e2e tests/alignment.spec.ts tests/native.spec.ts
 安南以現場配置圖、池號和照片相對位置建模。花蓮沿用該場既有池位識別。兩場都保留 SVG 互動層，WebGL2 無法使用時仍可查池與操作鍵盤。幾何為資訊定位用，牆距、池深、水面與光線均為示意，沒有即時攝影內容，也不能作為尺寸或水質測量。
 
 - [池位座標](../apps/dashboard/src/features/map/geometry.ts)、[場內結構](../apps/dashboard/src/features/map/survey.ts)和[投影](../apps/dashboard/src/features/map/projection.ts)共用基準。編號與區域標示都跟隨現場位置。
+- [鏡頭移動](../apps/dashboard/src/features/map/useProjection.ts)以同一個角度推進 Three.js 正交相機、SVG 圖面及點擊位置。反向操作從當前角度接續。場圖和清單切換時，只讓視圖轉場。左右欄各自滑動，避免整頁快照重疊。[投影測試](../apps/dashboard/src/features/map/projection.test.ts)核對兩場的幾何位置，[場域互動測試](../tests/field-motion.spec.ts)檢查中途折返、鍵盤和面板的穩定性。
 - [模型](../apps/dashboard/src/features/map/scene/model.ts)重用相同幾何。水體以[水面材質](../apps/dashboard/src/features/map/scene/water.ts)取不同方向的波面斜率與反射，空池保留乾燥內襯。使用低反差明暗和實線標記。閒置時不跑每幀重繪。
 - 兩指在地圖內以觸點中間縮放，單指使用原生捲動。放開才調整繪圖緩衝區。每次登入保留至多一個[立體場景](../apps/dashboard/src/features/map/SceneSession.tsx)，回到同場時更新狀態，換場、登出或移離場圖 60 秒會釋放。紙單與報表單獨進站不必載入 Three.js。[建置設定](../apps/dashboard/vite.config.ts)將 Three.js 核心與 WebGL 模組各自分檔，調整模型與水面材質後仍可沿用引擎的快取。
 

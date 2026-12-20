@@ -9,12 +9,22 @@ export function placeFlow(flow: Flow, width: number) {
   for (const node of flow.nodes) (columns[node.column] ??= []).push(node);
   const n = Math.max(1, columns.length);
   const maxRows = columns.reduce((size, col) => Math.max(size, col.length), 1);
-  const room = Math.max(width, n * 130 + (n - 1) * 48 + 48);
-  const nodeWidth = Math.min(162, Math.floor((room - 48 - (n - 1) * 48) / n));
-  const gap = Math.min(106, Math.floor((room - 48 - nodeWidth * n) / Math.max(1, n - 1)));
+  // A return or a skipped column needs extra room for the bypass wires.
+  const columnById = new Map(flow.nodes.map((node) => [node.id, node.column]));
+  const routed = flow.links.some(
+    ({ from, to }) => columnById.get(to) !== (columnById.get(from) ?? -1) + 1,
+  );
+  // On a narrow phone fit a complete pair, including their connecting arrow.
+  const tight = width < 340 && !routed;
+  const gutter = routed ? 24 : tight ? 6 : 16;
+  const minGap = tight ? 24 : width >= 450 && width < 540 ? 36 : 48;
+  const room = Math.max(width, n * (tight ? 124 : 130) + (n - 1) * minGap + 2 * gutter);
+  const nodeWidth = Math.min(162, Math.floor((room - 2 * gutter - (n - 1) * minGap) / n));
+  const gap = Math.min(106, Math.floor((room - 2 * gutter - nodeWidth * n) / Math.max(1, n - 1)));
   const left = (room - (nodeWidth * n + gap * (n - 1))) / 2;
-  const spacing = nodeHeight + 32;
-  const height = Math.max(218, maxRows * spacing + 62);
+  const spacing = nodeHeight + 24;
+  const margin = routed ? 60 : 20;
+  const height = (maxRows - 1) * spacing + nodeHeight + margin * 2;
   const nodes: PlacedNode[] = [];
   const points = new Map<string, PlacedNode>();
   const parents = new Map<string, string[]>();
@@ -105,5 +115,5 @@ export function placeFlow(flow: Flow, width: number) {
     }
     paths.push({ ...edge, path, reverse, x, y });
   }
-  return { width: room, height, nodeWidth, nodes, paths };
+  return { width: room, height, nodeWidth, gutter, nodes, paths };
 }

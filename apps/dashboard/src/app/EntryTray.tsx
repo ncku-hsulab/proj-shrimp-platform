@@ -9,7 +9,7 @@ import { sites } from "@/lib/farm";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
 import { QuickActions } from "@/features/overview/QuickActions";
 
-export function EntryTray({ dock = false }: { dock?: boolean } = {}) {
+export function EntryTray() {
   const { selected, site, edit } = useApp();
   const [open, show] = useState(false);
   const [rounds, setRounds] = useState(false);
@@ -17,8 +17,7 @@ export function EntryTray({ dock = false }: { dock?: boolean } = {}) {
     <>
       <motion.button
         type="button"
-        className={dock ? "dock-action" : "quick-entry"}
-        data-hint={dock ? "登記 " + selected.code + " 作業" : undefined}
+        className="quick-entry"
         aria-label={"登記 · 快速新增 " + selected.code + " 池位紀錄"}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -27,9 +26,9 @@ export function EntryTray({ dock = false }: { dock?: boolean } = {}) {
         transition={slideSelection}
       >
         <motion.span animate={{ rotate: open ? 45 : 0 }} transition={slideSelection}>
-          <Plus size={dock ? 21 : 17} />
+          <Plus size={17} />
         </motion.span>
-        {!dock && <span>登記</span>}
+        <span>登記</span>
       </motion.button>
       <Dialog
         open={open}

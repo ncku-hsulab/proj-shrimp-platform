@@ -6,7 +6,14 @@ import type { Board, Event, Pond, RoundReference, RoundReferences } from "@/api/
 import { editCell, feedCells, groups, reviewRound, type Draft, type Mode } from "./draft";
 import { ExistingEntries } from "./ExistingEntries";
 import { RoundGrid } from "./RoundGrid";
-import { applySampleCode, changeDate, matchReferences, siteVersions } from "./references";
+import { RoundReview } from "./RoundReview";
+import {
+  applySampleCode,
+  changeDate,
+  matchReferences,
+  reviewForDay,
+  siteVersions,
+} from "./references";
 
 const pond: Pond = {
   site: "hualien",
@@ -156,11 +163,76 @@ describe("同日同池原單", () => {
   });
 });
 
+describe("巡池核對", () => {
+  it("每池分開確認已登記的同類量測，較早的感測資料也要核對", () => {
+    const other = { ...pond, code: "T02", cycleId: "c2" };
+    const pair = { ...board, ponds: [pond, other] };
+    const data = snapshot();
+    data.rows.push({
+      ...data.rows[0],
+      pond: other.code,
+      cycleId: other.cycleId,
+      entries: [],
+      olderSensors: { routine: 1 },
+    });
+    const draft = editCell(editCell(blank, pond, "tan", "0"), other, "ph", "7");
+    const references = matchReferences(pair, site, date, "water", draft.kind, data);
+    const check = (confirmed: Record<string, boolean>) =>
+      reviewForDay({ board: pair, site, mode: "water", draft, references, confirmed, now });
+    const partial = check({ T01: true });
+    expect(partial.rows.map((row) => row.repeatConfirmed)).toEqual([true, false]);
+    expect(partial.unconfirmed).toBe(true);
+    const complete = check({ T01: true, T02: true });
+    expect(complete.unconfirmed).toBe(false);
+    expect(complete.items.map((item) => item.water)).toEqual([
+      { kind: "routine", tan: 0 },
+      { kind: "routine", ph: 7 },
+    ]);
+    expect(partial.rows[1].repeatConfirmed).toBe(false);
+  });
+
+  it("送出時保留核對值，暫停修改與查單，寫入失敗仍能回改", () => {
+    const draft = editCell(blank, pond, "temperature", "27.5");
+    const review = reviewForDay({
+      board,
+      site,
+      mode: "water",
+      draft,
+      now,
+      references: match("water"),
+      confirmed: { T01: true },
+    });
+    const render = (pending: boolean) =>
+      renderToStaticMarkup(
+        <RoundReview
+          review={review}
+          pending={pending}
+          problem={pending ? "" : "請再次核對"}
+          referenceStatus={null}
+          confirm={() => {}}
+          inspect={() => {}}
+          edit={() => {}}
+          remove={() => {}}
+        />,
+      );
+    const saving = render(true);
+    expect(saving).toContain("水溫 27.5 °C");
+    expect(saving).not.toContain("核對原單");
+    expect(saving).not.toContain("另記一筆");
+    expect(saving).toMatch(/<button[^>]*aria-label="修改 T01"[^>]*disabled/);
+    const retry = render(false);
+    expect(retry).toContain("請再次核對");
+    expect(retry).toContain("核對原單");
+    expect(retry).toContain("T01 另記一筆例行量測");
+    expect(retry).toContain('aria-label="修改 T01"');
+  });
+});
+
 describe("秤重料號只供選用", () => {
   it("明示來源與日期，未按沿用時保持空白，沿用也不代填實投量", () => {
     expect(match("feed").byPond.get(pond.code)?.sample).toEqual(sample);
     const markup = grid("feed");
-    expect(markup).toContain("T01 沿用 02/24 秤重料號 育成 3 號");
+    expect(markup).toContain('aria-label="T01 沿用 育成 3 號 · 02/24 秤重料號"');
     expect(markup).not.toContain('value="育成 3 號"');
     const draft = applySampleCode(blank, pond, sample);
     expect(draft.rows[pond.code].values).toEqual({ code: sample.code });

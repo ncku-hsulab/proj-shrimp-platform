@@ -1,7 +1,7 @@
 import { forwardRef } from "react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { clsx } from "clsx";
-import { LoaderCircle } from "lucide-react";
+import { StatusMark } from "./StatusMark";
 
 export type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -33,7 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       transition={{ duration: 0.12 }}
       {...props}
     >
-      {loading && <LoaderCircle className="spin" aria-hidden="true" size={15} />}
+      {loading && <StatusMark className="spin" status="running" size={18} />}
       {children}
     </motion.button>
   );

@@ -1,8 +1,7 @@
-import { useEffect, useId, useState } from "react";
-import { CalendarDays, ChevronDown, Clock3 } from "lucide-react";
-import { Button, ClockReel, Dialog, Field } from "@ui";
-import { useCompact } from "@/hooks/useCompact";
-import { localInput, localSecond, timestamp, today } from "@/lib/time";
+import { useEffect, useId, useReducer, useState } from "react";
+import { Clock3 } from "lucide-react";
+import { DatePicker, FormValue, Button, ClockReel, Dialog, Field } from "@ui";
+import { localSecond, timestamp, today } from "@/lib/time";
 import "./time-field.css";
 
 interface TimeProps {
@@ -30,6 +29,21 @@ function calendarLabel(iso: string) {
   );
 }
 
+// A work-day or overnight change can make a previously valid hour future.
+// Recheck when that instant arrives, even if nobody touches the form.
+function useFutureTime(instant: string) {
+  const future = instant > localSecond();
+  const [, refresh] = useReducer((revision: number) => revision + 1, 0);
+  useEffect(() => {
+    if (!future) return;
+    const delay = Date.parse(timestamp(instant)) - Date.now();
+    if (!Number.isFinite(delay)) return;
+    const timer = setTimeout(refresh, Math.max(0, Math.min(delay, 86400000)) + 30);
+    return () => clearTimeout(timer);
+  });
+  return future;
+}
+
 function TimePanel({
   value,
   fixedDay,
@@ -45,17 +59,7 @@ function TimePanel({
   const full = day + "T" + time;
   const earliest = min?.length === 16 ? min + ":00" : min;
   const precise = seconds ? full : full + ":00";
-  const [clock, setClock] = useState(localSecond);
-  const future = precise > clock;
-  useEffect(() => {
-    if (!future || !day) return;
-    const delay = Date.parse(timestamp(precise)) - Date.now();
-    const timer = setTimeout(
-      () => setClock(localSecond()),
-      Math.max(0, Math.min(delay, 86400000)) + 30,
-    );
-    return () => clearTimeout(timer);
-  }, [day, future, precise, clock]);
+  const future = useFutureTime(day ? precise : "");
   const error = !day
     ? "請選擇日期"
     : future
@@ -65,7 +69,6 @@ function TimePanel({
         : "";
   function now() {
     const at = localSecond();
-    setClock(at);
     if (!fixedDay) setDay(at.slice(0, 10));
     setTime(at.slice(11, seconds ? 19 : 16));
   }
@@ -75,19 +78,15 @@ function TimePanel({
         {fixedDay ? (
           <span>{calendarLabel(day)}</span>
         ) : (
-          <label>
-            <CalendarDays size={17} />
-            <span aria-hidden="true">{calendarLabel(day)}</span>
-            <ChevronDown size={14} />
-            <input
-              aria-label="日期（台北）"
-              type="date"
-              min={min?.slice(0, 10)}
-              max={today()}
-              value={day}
-              onChange={(e) => setDay(e.target.value)}
-            />
-          </label>
+          <DatePicker
+            aria-label="日期（台北）"
+            min={min?.slice(0, 10)}
+            max={today()}
+            value={day}
+            showWeekday
+            clearable={false}
+            onValueChange={setDay}
+          />
         )}
         <span>台北時間</span>
       </div>
@@ -141,73 +140,71 @@ export function TimeField({
   className,
   name,
   invalidHint,
+  inline,
   ...props
 }: TimeProps & {
   className?: string;
   name?: string;
   invalidHint?: string;
+  inline?: boolean;
 }) {
-  const { title, value, min, seconds, fixedDay, onChange } = props;
+  const { title, value, min, fixedDay } = props;
   const [open, edit] = useState(false);
-  const compact = useCompact();
   const id = useId();
   const label = title + "（台北）" + (fixedDay ? " · " + fixedDay : "");
-  const input = (
-    <input
-      type={fixedDay ? "time" : "datetime-local"}
-      name={name}
-      required
-      min={min}
-      max={
-        fixedDay
-          ? fixedDay === today()
-            ? localInput().slice(11)
-            : undefined
-          : seconds
-            ? localSecond()
-            : localInput()
-      }
-      step={seconds ? 1 : 60}
-      hidden={compact}
-      aria-label={label}
-      aria-invalid={invalidHint ? true : undefined}
-      aria-describedby={invalidHint}
-      value={value}
-      onInvalid={(e) => {
-        if (compact) {
-          e.preventDefault();
-          if (e.currentTarget.form?.querySelector(":invalid:not(fieldset)") === e.currentTarget)
-            edit(true);
-        }
-      }}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  );
+  const stamp = fixedDay ? fixedDay + "T" + value : value;
+  const full = stamp.length === 16 ? stamp + ":00" : stamp;
+  const future = useFutureTime(value ? full : "");
+  const invalid = future
+    ? "不能晚於現在"
+    : value && min && full < min
+      ? "請確認作業時間"
+      : undefined;
+  const error = invalidHint ? undefined : invalid;
+  const day = fixedDay || value.slice(0, 10);
   return (
     <>
-      <Field label={label} required className={className}>
-        {compact ? (
-          <button
-            type="button"
-            className="time-trigger"
-            aria-haspopup="dialog"
-            data-invalid={invalidHint ? true : undefined}
-            aria-describedby={invalidHint}
-            aria-labelledby={id}
-            onClick={() => edit(true)}
-          >
-            <span id={id}>
-              <span className="sr-only">{label} </span>
-              {!fixedDay && value && <span>{value.slice(0, 10).replaceAll("-", "/")}</span>}
-              <span>{(fixedDay ? value : value.slice(11)) || "選擇時間"}</span>
-            </span>
-            <Clock3 size={17} />
-          </button>
-        ) : (
-          input
+      <Field label={label} required className={(className ?? "") + (inline ? " time-inline" : "")}>
+        <button
+          type="button"
+          className="time-trigger"
+          data-name={name}
+          data-value={value}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          data-invalid={invalid || invalidHint ? true : undefined}
+          aria-describedby={invalidHint ?? (error ? id + "-error" : undefined)}
+          aria-labelledby={id}
+          onClick={() => edit(true)}
+        >
+          <span id={id}>
+            <span className="sr-only">{inline ? title + "（台北）" : label} </span>
+            {inline ? (
+              <span>{day === today() ? "今天" : day.replaceAll("-", "/")}</span>
+            ) : (
+              !fixedDay && value && <span>{value.slice(0, 10).replaceAll("-", "/")}</span>
+            )}
+            <span>{(fixedDay ? value : value.slice(11)) || "選擇時間"}</span>
+          </span>
+          <Clock3 size={17} aria-hidden />
+        </button>
+        {error && (
+          <small role="alert" id={id + "-error"} className="error">
+            {error}
+          </small>
         )}
       </Field>
-      {compact && input}
+      <FormValue
+        name={name}
+        value={value}
+        required
+        reveal={() => {
+          if (invalidHint)
+            document.getElementById(invalidHint)?.scrollIntoView({ block: "nearest" });
+          else edit(true);
+        }}
+        invalid={invalid}
+      />
       <TimeSheet {...props} open={open} onOpenChange={edit} />
     </>
   );

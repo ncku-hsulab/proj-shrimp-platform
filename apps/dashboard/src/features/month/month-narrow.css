@@ -1,0 +1,143 @@
+/* Keep the pond code in view. Stop on whole readings, with the same
+   column width in the sticky controls and the table. */
+@container month (max-width:780px) {
+  .month-results {
+    --pin: clamp(96px, 28cqi, 124px);
+    --visible: 4;
+    --column: calc((100cqi - var(--pin)) / var(--visible));
+  }
+  .month-scroll,
+  .month-sort {
+    scroll-padding-inline-start: var(--pin);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .month-columns,
+  .month-table {
+    min-width: calc(var(--pin) + var(--metrics) * var(--column));
+    width: calc(var(--pin) + var(--metrics) * var(--column));
+  }
+  .month-columns > button,
+  .month-table thead th {
+    width: var(--column);
+  }
+  .month-columns button:first-child,
+  .month-table thead th:first-child {
+    width: var(--pin);
+  }
+  .month-columns button:not(:first-child),
+  .month-table tbody tr:first-child td {
+    scroll-snap-align: start;
+  }
+  .month-columns button {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .month-columns button[data-sort="none"] svg {
+    display: none;
+  }
+  .month-columns button > span:first-child {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .month-table tbody :is(td, th) {
+    padding-inline: 5px;
+  }
+  .month-table tbody td {
+    font-size: 13px;
+  }
+  .month-table tbody small {
+    font-size: 11px;
+  }
+  .month-table .month-pond {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 5px;
+  }
+  .month-pond small {
+    flex: 1 0 100%;
+  }
+  .month-feeding {
+    min-width: 0;
+    line-height: 1.2;
+    gap: 6px 4px;
+  }
+  .month-check {
+    gap: 2px;
+    padding-inline: 3px;
+    margin: 0;
+  }
+  .month-check span {
+    font-size: 12px;
+  }
+  .month-position {
+    display: block;
+    height: 2px;
+    margin-left: var(--pin);
+    background: var(--line);
+    border-radius: 10px;
+  }
+  .month-position i {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+    opacity: 0.56;
+    border-radius: inherit;
+    width: calc(var(--visible) * 100% / var(--metrics));
+    translate: calc(var(--column-progress, 0) * (var(--metrics) / var(--visible) - 1) * 100%) 0;
+  }
+}
+@container month (max-width:600px) {
+  .month-results {
+    --visible: 3;
+  }
+}
+@container month (max-width:470px) {
+  .month-results {
+    --visible: 2;
+  }
+}
+@container month (max-width:380px) {
+  .month-pond .month-opened {
+    display: none;
+  }
+  .month-pond .month-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .month-pond > span:first-child {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .month-pond > span:first-child::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .month-pond:has([data-status="active"]) > span:first-child::before {
+    background: var(--teal);
+  }
+  .month-pond:has([data-status="holding"]) > span:first-child::before {
+    background: var(--accent);
+  }
+  .month-feeding {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .month-feeding > i {
+    width: 74px;
+    max-width: 100%;
+  }
+  .month-table .month-pond small {
+    font-size: 10.5px;
+  }
+}

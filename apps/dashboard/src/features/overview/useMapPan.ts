@@ -1,16 +1,22 @@
 import { useEffect, type RefObject } from "react";
 
-// Keep native single-finger scrolling. A mouse can pan the
-// enlarged view without having to find the scroll bars at its edges.
-export function useMapPan(frame: RefObject<HTMLDivElement | null>, enabled: boolean) {
+// A drag never selects a pond, including at fit-to-screen scale.
+// Only the enlarged view pans. Touch scrolling stays native.
+export function useMapPan(frame: RefObject<HTMLDivElement | null>, canPan: boolean) {
   useEffect(() => {
     const el = frame.current;
-    if (!el || !enabled) return;
+    if (!el) return;
     let origin: { x: number; y: number; left: number; top: number; id: number } | undefined;
     let dragged = false;
+    function clearHover() {
+      el?.removeAttribute("data-mouse");
+    }
     function begin(e: PointerEvent) {
-      if (e.pointerType !== "mouse" || e.button !== 0 || !el) return;
-      dragged = false;
+      clearHover();
+      origin = undefined;
+      // A second contact is a pinch, never a tap on either pond.
+      dragged = !e.isPrimary;
+      if (dragged || e.pointerType !== "mouse" || e.button !== 0 || !el) return;
       origin = {
         x: e.clientX,
         y: e.clientY,
@@ -20,7 +26,14 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, enabled: bool
       };
     }
     function move(e: PointerEvent) {
-      if (!el || !origin || e.pointerId !== origin.id || !(e.buttons & 1)) return;
+      if (!el || e.pointerType !== "mouse") return;
+      // Gate CSS :hover on actual mouse motion. Touch can leave it stuck,
+      // and the map can move underneath a stationary pointer during a pan.
+      if (!e.buttons) {
+        el.toggleAttribute("data-mouse", true);
+        return;
+      }
+      if (!origin || e.pointerId !== origin.id || !(e.buttons & 1)) return;
       const dx = e.clientX - origin.x,
         dy = e.clientY - origin.y;
       if (!dragged && Math.hypot(dx, dy) < 5) return;
@@ -28,7 +41,7 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, enabled: bool
         el.setPointerCapture(e.pointerId);
         dragged = true;
       }
-      el.scrollTo(origin.left - dx, origin.top - dy);
+      if (canPan) el.scrollTo(origin.left - dx, origin.top - dy);
     }
     function end() {
       origin = undefined;
@@ -39,17 +52,19 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, enabled: bool
         dragged = false;
       }
     }
-    el.addEventListener("pointerdown", begin);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-    el.addEventListener("click", click, true);
+    const events = new AbortController();
+    const { signal } = events;
+    el.addEventListener("pointerdown", begin, { signal });
+    el.addEventListener("pointermove", move, { signal });
+    el.addEventListener("pointerup", end, { signal });
+    el.addEventListener("pointercancel", end, { signal });
+    for (const type of ["pointerleave", "focusin", "keydown", "scroll"]) {
+      el.addEventListener(type, clearHover, { signal, passive: true });
+    }
+    el.addEventListener("click", click, { signal, capture: true });
     return () => {
-      el.removeEventListener("pointerdown", begin);
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", end);
-      el.removeEventListener("pointercancel", end);
-      el.removeEventListener("click", click, true);
+      events.abort();
+      clearHover();
     };
-  }, [enabled, frame]);
+  }, [canPan, frame]);
 }

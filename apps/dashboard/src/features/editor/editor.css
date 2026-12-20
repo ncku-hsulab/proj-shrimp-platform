@@ -1,74 +1,117 @@
-.op-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.op-availability {
+  overflow-clip-margin: 6px;
 }
-.op-picker button {
+@media (prefers-reduced-motion: no-preference) {
+  .op-groups {
+    animation: op-appear 200ms ease;
+  }
+  @keyframes op-appear {
+    from {
+      opacity: 0.5;
+      translate: 0 4px;
+    }
+  }
+}
+.op-picker,
+.op-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 4px;
+}
+.op-picker + .op-list {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.op-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+.op-picker button,
+.op-list button {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  text-align: left;
-  font-weight: 600;
-  background: var(--control);
-  border-radius: 15px;
-  padding: 16px 13px;
-  min-height: 62px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 9px;
+  gap: 9px;
+  border-radius: 16px;
+  text-align: start;
+  font-size: 15px;
+  font-weight: 560;
   transition:
     background-color var(--fast),
     scale var(--fast);
 }
-.op-picker svg {
+.op-list svg {
   color: var(--muted);
   flex: none;
 }
-.op-picker button small {
-  margin-left: auto;
-  font-size: 11px;
+.op-picker button {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 94px;
+  gap: 6px;
+  padding: 8px 3px;
+  text-align: center;
+}
+.op-picker button svg {
+  transition: transform 0.24s cubic-bezier(0.18, 1.6, 0.33, 1);
+}
+.op-picker button small,
+.op-list button small {
   color: var(--teal);
+  font-size: 12px;
 }
-.op-picker button:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--control), var(--ink) 5%);
+.op-picker button small {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  padding: 3px 6px;
+  background: var(--sheet-control);
+  border-radius: 12px;
 }
-.op-picker button:active {
-  scale: 0.97;
+.op-list button small {
+  margin-left: auto;
+}
+.op-pond .choice-trigger {
+  min-height: 46px;
+  font-weight: 540;
+}
+@media (hover: hover) {
+  :is(.op-picker, .op-list) button:hover {
+    background: var(--hover);
+  }
+  .op-picker button:hover svg {
+    transform: translateY(-3px) rotate(-4deg);
+  }
+}
+:is(.op-picker, .op-list) button:active {
+  scale: 0.965;
+  background: var(--field-fill);
+}
+@media (max-width: 540px) {
+  .op-picker button,
+  .op-list button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .op-list button {
+    padding: 6px 4px;
+    gap: 6px;
+  }
+  .op-list button:has(small) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .op-list button small {
+    flex-basis: 100%;
+    padding-left: 24px;
+  }
 }
 .footer-back {
   margin-right: auto;
-}
-.extra-fields {
-  margin-block: -10px;
-}
-.extra-fields summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 510;
-  list-style: none;
-}
-.extra-fields summary::-webkit-details-marker {
-  display: none;
-}
-.extra-fields summary svg {
-  color: var(--muted);
-  transition: rotate 0.18s;
-}
-.extra-fields[open] summary svg {
-  rotate: 180deg;
-}
-.extra-fields[open] {
-  margin-block-end: 2px;
-}
-.line-item,
-.allocation-box {
-  padding: 14px;
-  background: var(--hover);
-  border-radius: 10px;
-}
-.line-item > .split {
-  margin-bottom: 10px;
 }
 .target-row {
   display: grid;
@@ -87,18 +130,13 @@
   color: var(--amber);
 }
 @media (max-width: 540px) {
-  .op-picker button {
-    font-size: 13px;
-    padding: 12px 10px;
-    gap: 6px;
-  }
   .target-row:has(> .field:nth-child(3)) {
     grid-template-columns: 1fr 1fr 36px;
   }
   .target-row:has(> .field:nth-child(3)) > .field:first-child {
     grid-column: 1/-1;
   }
-  .editor-fields .field:has(input[type="date"]),
+  .editor-fields .field:has(.date-trigger[data-kind="date"]),
   .editor-fields .field:has(textarea) {
     grid-column: 1/-1;
   }
@@ -126,10 +164,9 @@
 
 @media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
   .editor-fields:has(.field-list) {
-    grid-template-columns: minmax(234px, 1.5fr) minmax(90px, 0.84fr) minmax(115px, 1fr);
     gap: 10px 12px;
   }
-  .editor-fields:has(.field-list) > div:has(input[type="datetime-local"]) {
+  .editor-fields:has(.field-list) > div:has(.time-trigger) {
     grid-column: 1;
   }
   .editor-fields .field-list {
@@ -149,4 +186,123 @@
   .editor-fields .field-list .field input[type="number"] {
     min-height: 44px;
   }
+}
+.quick-pick,
+.sample-mass output {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.quick-pick {
+  flex-wrap: wrap;
+  container-type: inline-size;
+}
+.quick-pick > span {
+  font-size: 14px;
+  font-weight: 520;
+}
+.quick-pick .segments button {
+  min-height: 38px;
+  min-width: 44px;
+  font-size: 14px;
+  padding-inline: 11px;
+}
+.quick-pick .segments {
+  max-width: 100%;
+  border-radius: 14px;
+}
+@container (max-width:420px) {
+  .quick-pick .segments button {
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 3px;
+  }
+}
+@container (max-width:338px) {
+  .quick-pick .segments {
+    flex: auto;
+  }
+  .quick-pick .segments button {
+    flex: 1 0 auto;
+  }
+  .quick-pick .segments button svg {
+    display: none;
+  }
+}
+.sample-mass {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sample-mass .field svg {
+  color: var(--teal);
+}
+.sample-mass output {
+  min-height: 45px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.sample-mass output strong {
+  color: var(--ink);
+  font-weight: 610;
+  margin-inline-start: auto;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.sample-feed {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.sample-feed h3 {
+  font-weight: 530;
+  font-size: 14px;
+}
+.move-basis {
+  overflow-clip-margin: 5px;
+}
+.allocation-box {
+  min-width: 0;
+}
+.optional-note > span:first-child {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.optional-note input::placeholder {
+  font-size: 14px;
+}
+
+.capture-count {
+  min-width: 0;
+  position: relative;
+}
+.capture-count .field svg {
+  color: var(--teal);
+}
+.capture-count button {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  min-width: 42px;
+  min-height: 33px;
+  font-size: 13px;
+}
+.capture-count button:disabled {
+  color: var(--muted);
+}
+
+.sample-mass:has([data-dragging]) output strong {
+  color: var(--muted);
+}
+.editor-fields[data-kind="move"] .capture-count {
+  grid-column: 1/-1;
+}
+.capture-count button.inline-link {
+  color: var(--accent);
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
-import { Button, Dialog, Field } from "@ui";
+import { Selector, Button, Dialog, Field } from "@ui";
 import { useApp } from "@/app/context";
 import { Empty } from "@/components/States";
 import { fmt, sites, writable, sexNames } from "@/lib/farm";
@@ -54,14 +54,17 @@ export function StartOrder() {
         {candidates.length ? (
           <>
             <Field label="來源池缸" required>
-              <select value={origin ? from : ""} onChange={(e) => choose(e.target.value)}>
+              <Selector
+                value={origin ? from : ""}
+                onValueChange={(nextChoice) => choose(nextChoice)}
+              >
                 {!origin && <option value="">請重新選擇可送出的池位</option>}
                 {candidates.map((p) => (
                   <option key={p.site + "/" + p.code} value={p.code}>
                     {sites[p.site]} · {p.code} · {new Set(p.holdings.map((h) => h.batchId)).size} 批
                   </option>
                 ))}
-              </select>
+              </Selector>
             </Field>
             {origin && (
               <div className="exchange-source">

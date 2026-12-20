@@ -16,27 +16,92 @@ const noOverflow = async (page: Page) => {
 const hint = (button: Locator) =>
   button.evaluate((el) => {
     const style = getComputedStyle(el, "::after");
+    const name = el.getAttribute("data-hint") ?? el.getAttribute("data-label");
     return (
+      !!name &&
       style.opacity === "1" &&
       style.visibility === "visible" &&
-      style.content.includes(el.getAttribute("data-hint")!)
+      style.content.includes(name)
     );
   });
-test("首頁選場、再選入口。桌面選單與垂直工具列分工，鍵盤與滑鼠都能辨識快捷操作", async ({
-  page,
-}) => {
+
+type DesktopLayout = "page" | "list" | "canvas";
+async function desktopRail(page: Page, layout: DesktopLayout, expanded = false) {
+  const rail = page.locator(".rail");
+  await expect(page.locator(".masthead")).toHaveAttribute("data-layout", layout);
+  await expect(page.locator(".masthead[data-expanded]")).toHaveCount(expanded ? 1 : 0);
+  const toggle = button(page, expanded ? "收合側欄" : "展開側欄");
+  await expect(toggle).toHaveAttribute("aria-expanded", String(expanded));
+  await expect(toggle).toHaveAttribute("aria-controls", "desktop-menu");
+  await expect(rail.locator("#desktop-menu")).toBeVisible();
+  await expect(rail).toBeInViewport({ ratio: 1 });
+  // Check the actual occupied space. The transparent pointer pass-through
+  // containing the rail is wider than the collapsed controls inside it.
+  const geometry = () =>
+    rail.evaluate((el) => {
+      const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      const controls = box(".rail-top"),
+        tabs = box(".bar-tabs"),
+        dock = box(".header-tools");
+      const active = box(":is(.bar-tabs, .bar-dropdown) > .nav-link.active"),
+        mark = box(".bar-tabs > .nav-current");
+      const edge = document.querySelector("main")!.getBoundingClientRect().left;
+      const gap = Math.min(rect.top, innerHeight - rect.bottom);
+      return {
+        position:
+          rect.x >= 8 && gap > 0 && Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1
+            ? "floating"
+            : Math.abs(rect.x) < 1 &&
+                Math.abs(rect.y) < 1 &&
+                Math.abs(rect.height - innerHeight) < 1
+              ? "full"
+              : "moving",
+        size: rect.width < 90 ? "narrow" : rect.width >= 160 ? "wide" : "moving",
+        separated:
+          controls.top >= rect.top &&
+          controls.bottom <= tabs.top + 0.5 &&
+          tabs.bottom <= dock.top + 0.5 &&
+          dock.bottom <= rect.bottom + 1,
+        tracked:
+          Math.max(
+            Math.abs(active.left - mark.left),
+            Math.abs(active.top - mark.top),
+            Math.abs(active.width - mark.width),
+            Math.abs(active.height - mark.height),
+          ) < 1,
+        reserved: edge >= rect.right - 1 ? "document" : Math.abs(edge) < 1 ? "canvas" : "overlap",
+      };
+    });
+  await expect.poll(geometry).toEqual({
+    position: expanded || layout !== "canvas" ? "full" : "floating",
+    size: expanded ? "wide" : "narrow",
+    separated: true,
+    tracked: true,
+    reserved: layout === "canvas" ? "canvas" : "document",
+  });
+  const label = rail.locator(":is(.bar-tabs, .bar-dropdown) > .nav-link.active .nav-text");
+  await expect(label).toHaveCSS("opacity", expanded ? "1" : "0");
+}
+
+test("首頁選場、再選入口。作業與分析各自導覽，滑鼠與鍵盤都能辨識快捷工具", async ({ page }) => {
   await page.goto("/");
+  const workspace = page.locator(".rail,.bar-tabs,.tab-bar,.header-tools,.site-switch");
   await expect(page.getByRole("navigation", { name: "選擇場域" }).getByRole("link")).toHaveCount(2);
-  await expect(page.locator(".tool-dock,.bar-tabs,.tab-bar")).toHaveCount(0);
+  await expect(workspace).toHaveCount(0);
   await link(page, "花蓮場").click();
   await expect(page.getByRole("navigation", { name: "選擇入口" }).getByRole("link")).toHaveCount(2);
-  await expect(page.locator(".tool-dock,.bar-tabs,.tab-bar")).toHaveCount(0);
+  await expect(workspace).toHaveCount(0);
   await link(page, "作業流程").click();
   const dock = page.getByRole("navigation", { name: "快捷工具" });
   const work = page.getByRole("navigation", { name: "作業導覽" });
   await expect(work).toBeVisible();
   await expect(work).not.toContainText(/分析|報表|花蓮|安南/);
-  await expect(dock.getByRole("button")).toHaveCount(3);
+  await expect(dock.getByRole("button")).toHaveCount(2);
+  await expect(dock.getByRole("link")).toHaveCount(1);
+  await expect(
+    page.locator(".masthead .lucide-plus,.masthead .page-create,.masthead .appearance"),
+  ).toHaveCount(0);
   for (const [width, height] of [
     [1440, 900],
     [1024, 600],
@@ -44,30 +109,26 @@ test("首頁選場、再選入口。桌面選單與垂直工具列分工，鍵�
   ]) {
     await page.setViewportSize({ width, height });
     await noOverflow(page);
-    const box = (await dock.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(10);
-    expect(box.width).toBeLessThanOrEqual(62);
-    expect(box.height).toBeLessThan(height / 2);
-    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(1);
-    expect(
-      await work.evaluate((el) => {
-        const b = el.getBoundingClientRect();
-        return Math.abs(b.left + b.width / 2 - innerWidth / 2);
-      }),
-    ).toBeLessThan(1);
+    await desktopRail(page, "page");
   }
-  const theme = dock.getByRole("button", { name: "切換亮色" });
-  await theme.hover();
-  await expect.poll(() => hint(theme)).toBe(true);
-  await theme.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.mouse.move(600, 235);
-  await page.keyboard.press("Tab");
+  const search = dock.getByRole("button", { name: "搜尋池號或批次" });
+  const account = dock.getByRole("button", { name: /帳號與資料來源/ });
   const back = link(page, "回首頁");
+  await account.hover();
+  await expect.poll(() => hint(account)).toBe(true);
+  await account.click();
+  await page.getByRole("dialog").getByRole("button", { name: "亮色" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await button(page, "完成").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.mouse.move(600, 235);
+  await search.focus();
+  await page.keyboard.press("Tab");
   await expect(back).toBeFocused();
   await expect.poll(() => hint(back)).toBe(true);
   const basic = button(page, "基本資料");
   await basic.focus();
+  await expect.poll(() => hint(basic)).toBe(true);
   await page.keyboard.press("ArrowDown");
   await expect(link(page, "餌料與添加劑")).toBeFocused();
   await expect(link(page, "種蝦與繁殖")).toHaveCount(0);
@@ -85,12 +146,134 @@ test("首頁選場、再選入口。桌面選單與垂直工具列分工，鍵�
   await expect(dock.getByRole("button")).toHaveCount(2);
   await expect(page.getByRole("button", { name: /快速新增|新增紀錄|測水質/ })).toHaveCount(0);
   await expect(page.locator(".inspector-id")).toContainText("12E-1");
+  await desktopRail(page, "canvas");
   await button(page, "收合池況").click();
   await button(page, "展開池況").click();
   await expect(page.locator(".inspector-id")).toContainText("12E-1");
   await back.click();
   await expect(page).toHaveURL("/");
   await expect(dock).toHaveCount(0);
+});
+
+test("列表保留新增操作，從側欄切換場域會更新基本資料選項並留在原頁", async ({ page }) => {
+  await page.goto("/records");
+  await expect(page.locator(".log-row").first()).toBeVisible();
+  await expect(page.locator("main .page-create")).toHaveAccessibleName("新增紀錄");
+  await expect(page.locator(".rail .lucide-plus")).toHaveCount(0);
+  const site = page.getByRole("combobox", { name: "切換場域" });
+  const basic = button(page, "基本資料");
+  await expect(site).toHaveAttribute("data-value", "annan");
+  await basic.press("ArrowRight");
+  await expect(link(page, "餌料與添加劑")).toBeFocused();
+  await expect(link(page, "種蝦與繁殖")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(basic).toBeFocused();
+  await site.click();
+  const menu = page.getByRole("listbox", { name: "切換場域" });
+  await expect(menu.getByRole("option")).toHaveCount(2);
+  await expect(menu.getByRole("option", { selected: true })).toHaveAccessibleName("安南試驗場");
+  await page.keyboard.press("Escape");
+  await expect(site).toBeFocused();
+  await expect(site).toHaveAttribute("data-value", "annan");
+  await site.press("ArrowDown");
+  await expect(menu).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(site).toHaveAttribute("data-value", "hualien");
+  await expect(page.locator(".site-caption")).toHaveText("花蓮場");
+  await expect(page).toHaveURL("/records");
+  await expect(page.locator(".log-row").first()).toBeVisible();
+  await basic.click();
+  await expect(link(page, "家系與批次")).toBeVisible();
+  await expect(link(page, "種蝦與繁殖")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(basic).toBeFocused();
+  await page.keyboard.press("/");
+  await expect(page.getByRole("dialog").getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // A common page stays open on site change. An Annan-only task must return
+  // to the Hualien workflow instead of retaining unavailable controls.
+  await site.click();
+  await menu.getByRole("option", { name: "安南試驗場" }).click();
+  await expect(site).toHaveAttribute("data-value", "annan");
+  await visit(page, "/breeding");
+  await site.click();
+  await menu.getByRole("option", { name: "花蓮場" }).click();
+  await expect(page).toHaveURL("/work");
+  const stages = page.getByRole("group", { name: "標準養殖流程" });
+  await expect(stages.locator("button:enabled")).toHaveCount(1);
+  await expect(stages.getByRole("button", { name: "育成" })).toBeEnabled();
+  await expect(site).toHaveAttribute("data-value", "hualien");
+});
+
+test("場圖為浮動膠囊，其餘頁面貼左，展開後收合能回復原位", async ({ page }) => {
+  await page.setViewportSize({ width: 1352, height: 657 });
+  for (const [path, layout] of [
+    ["/journal", "page"],
+    ["/records", "list"],
+    ["/dashboard", "canvas"],
+  ] as const) {
+    await page.goto(path);
+    await desktopRail(page, layout);
+    const active = page.locator(".bar-tabs > .active");
+    const before = await active.getAttribute("href");
+    await active.hover();
+    await expect.poll(() => hint(active)).toBe(true);
+    await button(page, "展開側欄").click();
+    await desktopRail(page, layout, true);
+    await expect(active).toHaveAttribute("href", before!);
+    await expect(page.locator(".site-switch .site-name")).toHaveCSS("opacity", "1");
+    await button(page, "收合側欄").click();
+    await desktopRail(page, layout);
+    await expect(active).toHaveAttribute("href", before!);
+  }
+});
+
+test("只有手動切換會展開和收合側欄，跨頁與來回查看兩份報表都不改變偏好", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 961, height: 460 });
+  await page.goto("/records");
+  await desktopRail(page, "list");
+  const toggle = button(page, "展開側欄");
+  await toggle.focus();
+  await expect.poll(() => hint(toggle)).toBe(true);
+  await toggle.press("Enter");
+  await desktopRail(page, "list", true);
+  await visit(page, "/journal");
+  await desktopRail(page, "page", true);
+  await visit(page, "/materials");
+  await desktopRail(page, "list", true);
+  await visit(page, "/dashboard");
+  await desktopRail(page, "canvas", true);
+  // Both side panes remain open at the narrowest desktop width. The map mode
+  // switch must leave the entire filter target available, including its icon.
+  await expect
+    .poll(() =>
+      page.locator(".field-head").evaluate((el) => {
+        const mode = el.querySelector(".segments")!.getBoundingClientRect();
+        const filter = el.querySelector(".brief-scope")!.getBoundingClientRect();
+        return filter.left - mode.right;
+      }),
+    )
+    .toBeGreaterThan(0);
+  await visit(page, "/month");
+  await desktopRail(page, "list", true);
+  await visit(page, "/reports");
+  await desktopRail(page, "page", true);
+  await visit(page, "/month");
+  await desktopRail(page, "list", true);
+  await button(page, "收合側欄").press("Space");
+  await desktopRail(page, "list");
+  await visit(page, "/reports");
+  await desktopRail(page, "page");
+  await visit(page, "/month");
+  await desktopRail(page, "list");
+  await visit(page, "/dashboard");
+  await desktopRail(page, "canvas");
+  await visit(page, "/records");
+  await desktopRail(page, "list");
 });
 
 test("流程圖、最長任務清單及兩層入口在矮螢幕仍能完整顯示", async ({ page }) => {

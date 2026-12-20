@@ -1,0 +1,235 @@
+.editor-fields[data-kind="water"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.editor-fields[data-kind="water"] > div:has(> .time-inline) {
+  grid-column: 1;
+}
+.editor-fields .choice-trigger.water-kind {
+  grid-column: 2;
+  align-self: center;
+  min-height: 42px;
+  width: auto;
+  min-width: 94px;
+  font-size: 15px;
+  gap: 18px;
+  border-radius: 13px;
+}
+.field-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.field-caption svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.water-primary .field:nth-child(1) > :first-child svg:first-child {
+  color: var(--brand);
+}
+.water-primary .field:nth-child(2) > :first-child svg:first-child {
+  color: var(--teal);
+}
+.water-primary .field:nth-child(3) > :first-child svg:first-child {
+  color: var(--accent);
+}
+.water-primary .field:nth-child(4) > :first-child svg:first-child {
+  color: var(--gold);
+}
+.water-color {
+  min-width: 0;
+}
+.water-color-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.water-color-head input[type="text"] {
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+}
+.water-color-head label {
+  flex: none;
+}
+.water-color-head button {
+  min-height: 40px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-inline-start: auto;
+  flex: none;
+}
+.water-color fieldset {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  gap: 3px;
+  border: 0;
+  min-width: 0;
+}
+.water-color fieldset button {
+  display: grid;
+  gap: 7px;
+  place-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 520;
+  min-height: 65px;
+  padding: 8px 1px;
+  border-radius: 14px;
+  transition: background var(--fast);
+}
+.water-color fieldset button[aria-pressed="true"] {
+  background: var(--field-fill);
+  color: var(--ink);
+}
+.water-color i {
+  border-radius: 60% 55% 60% 10%;
+  rotate: -45deg;
+  transform: rotate(180deg);
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  box-shadow: inset 0 1px 4px #432c170c;
+  transition: scale 225ms cubic-bezier(0.18, 1.48, 0.4, 1);
+}
+.water-color i svg {
+  rotate: -135deg;
+  color: #242324;
+}
+.water-color button:is(:nth-child(3), :nth-child(5)) i svg {
+  color: #fffbf5;
+}
+.water-color button[aria-pressed="true"] i {
+  scale: 1.12;
+}
+.water-color button:active i {
+  scale: 0.92;
+}
+.water-more {
+  margin-block: -7px;
+}
+@media (hover: hover) {
+  .water-color fieldset button:hover {
+    background: var(--hover);
+  }
+}
+@media (max-width: 365px) {
+  .editor-fields .choice-trigger.water-kind {
+    min-width: 75px;
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .water-color i {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .water-color i {
+    forced-color-adjust: none;
+  }
+}
+
+.ph-inputs {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  animation: reading-in 180ms ease;
+}
+.water-primary .ph-mode.choice-trigger {
+  flex: none;
+  gap: 6px;
+  min-height: 44px;
+  width: auto;
+  background: none;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 480;
+}
+.ph-mode > svg:first-child {
+  margin-inline-end: 3px;
+}
+.water-primary .field .scrub-field[data-reading] > input[type="number"] {
+  padding: 0;
+  text-align: end;
+  min-height: 47px;
+  color: var(--ink);
+}
+.water-primary .scrub-field[data-reading] > input:placeholder-shown {
+  touch-action: auto;
+  cursor: text;
+}
+.water-primary .scrub-field[data-reading] .scrub-scale {
+  inset-inline: auto 0;
+  transform: none;
+  width: min(54px, 100%);
+  bottom: 2px;
+  height: 9px;
+  opacity: 0.45;
+}
+.water-primary .scrub-field[data-reading]:is([data-dragging], :focus-within) .scrub-scale {
+  opacity: 1;
+}
+.water-primary .field .scrub-field .scrub-preview {
+  left: 0;
+  right: auto;
+  bottom: 50%;
+  translate: 0 50%;
+  padding: 3px 6px;
+  font-size: 13px;
+  box-shadow: none;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@container (max-width:142px) {
+  .water-primary .scrub-field[data-reading] .scrub-preview {
+    display: none;
+  }
+}
+.water-problem {
+  padding: 8px 16px 12px;
+  font-size: 14px;
+  color: var(--brand);
+}
+@keyframes reading-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-inputs {
+    animation: none;
+  }
+}
+
+.ph-inputs:has(input[name="phMin"]) {
+  flex: 0 1 150px;
+  margin-left: auto;
+  gap: 4px;
+}
+.water-primary
+  .field
+  .ph-inputs:has(input[name="phMin"])
+  .scrub-field[data-reading]
+  > input[type="number"] {
+  text-align: center;
+}
+.water-primary .ph-inputs:has(input[name="phMin"]) .scrub-scale {
+  inset-inline: 0;
+  margin-inline: auto;
+}

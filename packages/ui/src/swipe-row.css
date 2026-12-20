@@ -1,0 +1,36 @@
+.swipe-row {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+  touch-action: pan-y pinch-zoom;
+}
+.swipe-action {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  margin-block: auto;
+  width: 66px;
+  height: min(46px, 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 580;
+  border-radius: 14px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  transition:
+    background-color 130ms ease,
+    color 130ms ease;
+}
+.swipe-row[data-ready] .swipe-action {
+  background: var(--accent);
+  color: var(--paper);
+}
+@media (forced-colors: active) {
+  .swipe-row[data-ready] .swipe-action {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

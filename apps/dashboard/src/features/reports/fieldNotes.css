@@ -121,10 +121,85 @@
     font-size: 12px;
   }
 }
-@media screen {
-  .report-field ul {
-    max-height: 54dvh;
-    overflow: auto;
-    scrollbar-width: thin;
+
+.report-work .section-head {
+  padding-bottom: 4px;
+}
+.report-work .actions {
+  gap: 14px;
+}
+.report-work .event-line {
+  padding-inline: 0;
+}
+.report-work .inline-link,
+.report-samples .section-head .inline-link {
+  min-height: 38px;
+  font-size: 14px;
+}
+@media screen and (max-width: 380px) {
+  .report-work .inline-link {
+    font-size: 13px;
+  }
+  .report-work .actions {
+    gap: 8px;
+  }
+}
+
+.report-samples table :is(td, th):nth-child(n + 3) {
+  text-align: end;
+}
+.sample-label {
+  display: none;
+}
+
+/* One row per observation. Keep the primary figures on the same baseline,
+   with the sample range, stock estimate and comparison below each figure. */
+@media screen and (max-width: 860px) {
+  .report-samples :is(table, thead, tbody) {
+    display: block;
+  }
+  .report-samples tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    position: relative;
+    align-items: baseline;
+    gap: 0 4px;
+    padding-block: 5px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .report-samples :is(th, td) {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .report-samples th:nth-child(2),
+  .report-samples th:nth-child(n + 5),
+  .report-samples td:last-child:not(:has(.chip)),
+  .sample-year {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .report-samples td:nth-child(2) {
+    grid-area: 2 / 1;
+  }
+  .report-samples td:is(:nth-child(2), :nth-child(5), :nth-child(6)) {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .report-samples td:last-child:has(.chip) {
+    grid-column: 1 / -1;
+    text-align: start;
+    padding-top: 6px;
+  }
+  .report-samples .sample-label {
+    display: inline;
+  }
+  .report-samples td .inline-link {
+    min-height: 34px;
   }
 }

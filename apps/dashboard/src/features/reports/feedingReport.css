@@ -1,0 +1,103 @@
+.feeding-months {
+  font-variant-numeric: tabular-nums;
+}
+.feeding-months ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feeding-months li + li {
+  border-top: 1px solid var(--line);
+}
+.feeding-months button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(156px, 1fr) minmax(0, 4fr) minmax(104px, 1fr) auto;
+  gap: clamp(12px, 2vw, 24px);
+  padding-block: 16px;
+  align-items: center;
+  text-align: start;
+  font-size: 16px;
+  color: var(--ink);
+}
+.feeding-months button:focus-visible {
+  outline-offset: -2px;
+}
+.feeding-months button:active,
+.feeding-months button:hover {
+  color: var(--brand);
+}
+.feeding-months time {
+  font-weight: 610;
+}
+.feeding-months small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.feeding-months strong {
+  font-size: 18px;
+  font-weight: 610;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.feeding-scale {
+  background: var(--tint);
+  border-radius: 12px;
+  height: 8px;
+}
+.feeding-scale i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+.feeding-months button:is(:focus-visible, :hover) .feeding-scale i {
+  background: currentColor;
+}
+.feeding-months p {
+  margin-top: 14px;
+}
+.no-calendar {
+  display: grid;
+  justify-items: center;
+}
+.no-calendar:not(:first-child) {
+  display: none;
+}
+@media screen and (max-width: 560px) {
+  .feeding-months button {
+    grid-template-columns: minmax(132px, 1.4fr) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .feeding-scale {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    height: 5px;
+  }
+  .feeding-months button svg {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+  .feeding-months small {
+    font-size: 12px;
+  }
+  .feeding-months strong {
+    font-size: 16px;
+  }
+}
+@media print {
+  .feeding-months li {
+    break-inside: avoid;
+  }
+  .feeding-months button {
+    padding-block: 8px;
+  }
+  .feeding-scale {
+    print-color-adjust: exact;
+  }
+  .no-calendar .btn {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { choose } from "./controls";
 import { visit } from "./location";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -49,7 +50,7 @@ test("花蓮巡池先更正水質原單，同類另測必須再次確認", async
   const dlg = await openHualien(page);
   const category = dlg.getByRole("combobox", { name: "量測類別" });
   const original = button(dlg, "12A-1 已登同類 1 筆，查閱原單");
-  await category.selectOption("monthly");
+  await choose(category, "monthly");
   await original.click();
   await expect(dlg.locator(".rounds-originals")).toContainText("月檢");
   await button(dlg, "檢視與更正").click();
@@ -61,7 +62,7 @@ test("花蓮巡池先更正水質原單，同類另測必須再次確認", async
   await button(dlg, "儲存更正").click();
   await expect(dlg).toHaveCount(0);
   await button(page, "批次巡池").click();
-  await category.selectOption("monthly");
+  await choose(category, "monthly");
   await expect(original).toBeVisible();
   await dlg.getByLabel("12A-1 pH", { exact: true }).fill("7.1");
   await button(dlg, "核對 1 池").click();

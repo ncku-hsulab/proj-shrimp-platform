@@ -1,0 +1,169 @@
+.field-calendar {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 7px 12px;
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: none;
+}
+.calendar-actions,
+.calendar-top,
+.calendar-type {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 4px;
+}
+.field-calendar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 24px;
+  transition:
+    background-color 120ms,
+    transform 150ms;
+}
+.field-calendar button:focus-visible {
+  outline-offset: -2px;
+}
+.field-calendar button:not(:disabled):active {
+  transform: scale(0.91);
+}
+@media (hover: hover) {
+  .field-calendar button:enabled:hover {
+    background: var(--hover);
+  }
+}
+.field-calendar button:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.field-calendar .calendar-zoom {
+  margin-right: auto;
+  padding-inline: 10px;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+.calendar-top .calendar-zoom svg {
+  color: var(--muted);
+}
+.calendar-grid {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(49px, 1fr));
+  align-content: start;
+  align-items: center;
+  justify-items: center;
+  animation: calendar-turn 182ms ease;
+  margin-block: 6px;
+}
+.calendar-grid[data-view="date"] {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 26px repeat(6, 42px);
+}
+/* Keep the heading and bottom controls anchored while drilling into a year. */
+.field-calendar[data-precision="date"] .calendar-grid:not([data-view="date"]) {
+  height: 278px;
+}
+.field-calendar[data-precision="date"] .calendar-grid:not([data-view="date"]) button {
+  width: calc(100% - 8px);
+  min-height: 48px;
+}
+.field-calendar .calendar-grid span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.field-calendar .calendar-grid button {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+}
+.calendar-grid[data-view="date"] button {
+  width: min(100%, 40px);
+  aspect-ratio: 1;
+  min-height: 0;
+}
+.calendar-grid button[aria-current="date"] {
+  color: var(--brand);
+  font-weight: 700;
+}
+.field-calendar .calendar-grid button[aria-pressed="true"]:enabled {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+}
+.calendar-actions {
+  gap: 8px;
+}
+.calendar-actions button:first-child {
+  margin-right: auto;
+  color: var(--muted);
+}
+.calendar-actions button:not(:first-child) {
+  padding-inline: 11px;
+}
+.calendar-actions button:last-child {
+  font-weight: 600;
+  color: var(--accent);
+}
+.calendar-type input[type="text"] {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-type button {
+  color: var(--accent);
+}
+/* Reuse the vertical gaps so text mode keeps the layer the same height.
+   Its validation stays next to the field even with a landscape keyboard. */
+.field-calendar:has(.date-preview) {
+  padding-block: 4px;
+}
+.field-calendar:has(.date-preview) :is(.calendar-type, .calendar-actions) {
+  min-height: 45px;
+}
+.field-calendar:has(.date-preview) .calendar-grid {
+  margin-block: 2px;
+}
+.date-preview {
+  display: block;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 13px;
+  color: var(--muted);
+  flex: 1;
+}
+.calendar-actions button {
+  flex-shrink: 0;
+}
+.date-preview[data-problem="true"] {
+  color: var(--brand);
+}
+@keyframes calendar-turn {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-calendar .calendar-grid {
+    animation: none;
+  }
+  .field-calendar button {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .calendar-grid [aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText !important;
+    background: Highlight !important;
+  }
+}

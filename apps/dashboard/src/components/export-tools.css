@@ -1,0 +1,102 @@
+.file-export {
+  position: relative;
+}
+.file-export .show-formats.btn {
+  gap: 7px;
+  padding-inline: 14px;
+  min-height: 38px;
+  background: var(--control);
+  color: var(--ink);
+  box-shadow: none;
+  border-radius: 28px;
+  font-size: 13px;
+}
+.file-export .show-formats.btn:hover,
+.file-export .show-formats.btn[aria-expanded="true"] {
+  background: var(--hover);
+}
+.file-export .show-formats.btn svg:last-child {
+  transition: rotate var(--fast);
+}
+.file-export .show-formats.btn[aria-expanded="true"] svg:last-child {
+  rotate: 180deg;
+}
+.file-export:has([aria-busy]) .show-formats svg:first-child {
+  animation: preparing 950ms ease-in-out infinite alternate;
+}
+@keyframes preparing {
+  to {
+    opacity: 0.4;
+    translate: 0 2px;
+  }
+}
+.file-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  min-width: 158px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  z-index: 1;
+  border-radius: 19px;
+  background: var(--raised);
+  box-shadow:
+    var(--material-shadow),
+    0 8px 26px #0001;
+  max-height: calc(100dvh - var(--topbar) - var(--tabs) - 74px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: calc(100% - 42px) 0;
+  transition:
+    transform 235ms var(--route-ease),
+    opacity 170ms ease-out,
+    visibility 0s;
+}
+.file-options[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.91);
+  transition:
+    transform 150ms ease-in,
+    opacity 125ms ease-in,
+    visibility 0s 150ms;
+}
+.file-options .btn {
+  justify-content: flex-start;
+  width: 100%;
+  gap: 10px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  padding-inline: 12px;
+  border-radius: 13px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.file-options .btn:focus-visible {
+  outline-offset: -2px;
+}
+.file-options .btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.file-options .btn > svg:first-child {
+  color: var(--muted);
+}
+@media (max-width: 650px) {
+  .file-export .show-formats.btn {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+  .file-export .show-formats svg:last-child {
+    display: none;
+  }
+  .file-options .btn {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .file-options {
+    border: 1px solid;
+  }
+}

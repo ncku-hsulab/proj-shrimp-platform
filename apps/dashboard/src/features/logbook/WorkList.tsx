@@ -1,33 +1,12 @@
 import { useState, type KeyboardEvent } from "react";
-import {
-  AlertTriangle,
-  ArrowRightLeft,
-  BrushCleaning,
-  ChevronDown,
-  ChevronRight,
-  Ellipsis,
-  FlaskConical,
-  NotebookPen,
-  UsersRound,
-  Wheat,
-  Wrench,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, NotebookPen } from "lucide-react";
 import type { WorkItem, WorkUpdate } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { fmt } from "@/lib/farm";
 import { formatTime, shortDate } from "@/lib/time";
 import { categories, priority, matchingStep, states, workGroups, type Sort } from "./records";
+import { symbols } from "./symbols";
 
-const symbols = {
-  handover: ArrowRightLeft,
-  incident: AlertTriangle,
-  maintenance: Wrench,
-  cleaning: BrushCleaning,
-  visit: UsersRound,
-  algae: FlaskConical,
-  preparation: Wheat,
-  other: Ellipsis,
-};
 interface Props {
   items: WorkItem[];
   day: string;

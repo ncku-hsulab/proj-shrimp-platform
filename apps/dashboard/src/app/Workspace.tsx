@@ -1,7 +1,7 @@
 import { useState, lazy, Suspense, useEffect, useCallback, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle2, CloudOff } from "lucide-react";
+import { Notice, useNotice } from "@ui";
+import { CloudOff } from "lucide-react";
 import type { Session, Event, Entry } from "@/api/types";
 import type { Site } from "@/api/client";
 import type { Command } from "@/api/commands.generated";
@@ -49,7 +49,7 @@ export function Workspace({
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
   const [editor, setEditor] = useState<EditRequest>();
   const [event, setEvent] = useState<Event>();
-  const [toast, notice] = useState("");
+  const { current, dismiss, notice } = useNotice();
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -60,11 +60,6 @@ export function Workspace({
       window.removeEventListener("online", update);
     };
   }, []);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => notice(""), 3400);
-    return () => clearTimeout(timer);
-  }, [toast]);
   const select = useCallback(
     (next: Site, code?: string) => {
       try {
@@ -132,32 +127,21 @@ export function Workspace({
           logout();
         }}
       />
-      {(!online || boardQuery.isError) && (
-        <div aria-live="polite" className="offline">
-          <CloudOff size={16} />
-          目前顯示上次取得的資料。連線恢復後會更新，未送出的作業請重新送出。
-          <button type="button" onClick={() => void boardQuery.refetch()}>
-            重試
-          </button>
-        </div>
-      )}
-      <SceneProvider>
-        <RouteFrame>{children}</RouteFrame>
-      </SceneProvider>
-      <AnimatePresence>
-        {toast && (
-          <motion.output
-            key={toast}
-            className="toast"
-            initial={{ y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <CheckCircle2 size={18} />
-            {toast}
-          </motion.output>
+      <div className="workspace-body" data-area={area}>
+        {(!online || boardQuery.isError) && (
+          <div aria-live="polite" className="offline">
+            <CloudOff size={16} />
+            目前顯示上次取得的資料。連線恢復後會更新，未送出的作業請重新送出。
+            <button type="button" onClick={() => void boardQuery.refetch()}>
+              重試
+            </button>
+          </div>
         )}
-      </AnimatePresence>
+        <SceneProvider>
+          <RouteFrame>{children}</RouteFrame>
+        </SceneProvider>
+      </div>
+      <Notice current={current} dismiss={dismiss} />
       <Suspense fallback={null}>
         {area === "work" && editor && (
           <Editor

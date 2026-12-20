@@ -277,14 +277,10 @@
   margin-left: 4px;
 }
 .field-commands {
-  position: sticky;
-  bottom: 0;
-  background: linear-gradient(transparent, var(--paper) 15px);
   display: flex;
+  flex: none;
   gap: 9px;
-  margin-top: auto;
-  padding: 22px 0 max(19px, env(safe-area-inset-bottom));
-  z-index: 2;
+  padding-top: 12px;
 }
 .field-commands .btn,
 .dialog-footer:has(.entry-action) .btn {

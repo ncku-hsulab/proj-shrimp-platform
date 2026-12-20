@@ -1,0 +1,64 @@
+/* Only primary creation actions opt in. Keep sheet actions in their footer. */
+@media screen and (max-width: 650px) {
+  :root:has(.page-create) {
+    --notice-space: calc(84px + env(safe-area-inset-bottom));
+  }
+  #content .btn.primary.page-create {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    z-index: 12;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(18px + var(--tabs));
+    border-radius: 28px;
+    min-height: 52px;
+    width: auto;
+    padding-inline: 17px 20px;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 550;
+    box-shadow:
+      0 5px 16px color-mix(in srgb, var(--brand) 17%, transparent),
+      0 2px 4px #0001;
+    transition:
+      scale 160ms ease,
+      opacity 160ms ease;
+  }
+  #content .page-create svg {
+    width: 20px;
+    height: 20px;
+  }
+  #content .btn.primary.page-create > span {
+    display: inline-flex;
+  }
+  #content .page-create:active {
+    scale: 0.96;
+  }
+  #content:has(
+      .log-list[data-selecting],
+      .log-selection-position:not([inert]),
+      input:focus,
+      textarea:focus
+    )
+    .btn.primary.page-create:not(:focus) {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+}
+@media (max-width: 355px), (max-width: 650px) and (max-height: 480px) {
+  #content .btn.primary.page-create {
+    width: 46px;
+    min-height: 46px;
+    padding: 0;
+    bottom: calc(10px + var(--tabs));
+  }
+  #content .btn.primary.page-create > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}

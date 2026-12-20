@@ -29,6 +29,7 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
   }, [reduce]);
   return (
     <motion.div
+      data-expander=""
       initial={false}
       className={className}
       animate={{ height: reduce || height === undefined ? "auto" : height }}

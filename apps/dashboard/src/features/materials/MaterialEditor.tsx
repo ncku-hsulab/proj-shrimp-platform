@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Dialog, Field } from "@ui";
+import { Selector, Button, Dialog, Field, SquishSwitch } from "@ui";
 import { History } from "lucide-react";
 import type { Material, MaterialChange } from "@/api/types";
 import { ApiError } from "@/api/client";
@@ -108,9 +108,11 @@ export function MaterialEditor({
           {newItem && (
             <>
               <Field label="類別" required>
-                <select
+                <Selector
                   value={value.category}
-                  onChange={(e) => update({ category: e.target.value as Material["category"] })}
+                  onValueChange={(nextChoice) =>
+                    update({ category: nextChoice as Material["category"] })
+                  }
                 >
                   {Object.entries(categories)
                     .filter(
@@ -124,7 +126,7 @@ export function MaterialEditor({
                         {name}
                       </option>
                     ))}
-                </select>
+                </Selector>
               </Field>
               <Field label="品號" required>
                 <input
@@ -148,14 +150,14 @@ export function MaterialEditor({
             />
           </Field>
           <Field label="常用單位" required className={weight ? "" : "span"}>
-            <select
+            <Selector
               value={value.unit}
-              onChange={(e) => update({ unit: e.target.value as Material["unit"] })}
+              onValueChange={(nextChoice) => update({ unit: nextChoice as Material["unit"] })}
             >
               {materialUnits.map((u) => (
                 <option key={u}>{u}</option>
               ))}
-            </select>
+            </Selector>
           </Field>
           {weight && (
             <Field label="每包重量 kg">
@@ -199,14 +201,13 @@ export function MaterialEditor({
             />
           </Field>
           {!newItem && (
-            <label className="choice span">
-              <input
-                type="checkbox"
-                checked={value.active}
-                onChange={(e) => update({ active: e.target.checked })}
-              />
+            <SquishSwitch
+              className="choice span"
+              checked={value.active}
+              onChange={(e) => update({ active: e.target.checked })}
+            >
               開放新作業選用
-            </label>
+            </SquishSwitch>
           )}
         </fieldset>
         {stale && (

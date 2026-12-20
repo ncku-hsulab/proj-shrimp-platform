@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, BookOpen, ExternalLink, SquareArrowOutUpRight, UserRound } from "lucide-react";
+import { Activity, BookOpen, ExternalLink, SquareArrowOutUpRight, Settings2 } from "lucide-react";
 import { Button, Dialog } from "@ui";
 import { sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
@@ -13,18 +13,15 @@ export function Account({ logout }: { logout: () => void }) {
   const accountName = user.demo ? "示範資料" : user.name;
   const profileButton = (
     <button
-      className="account"
+      className="account header-tool"
       type="button"
       onClick={() => {
         setProfile(true);
       }}
-      title={accountName + " · 帳號與外觀"}
+      data-hint="設定與帳號"
       aria-label={accountName + " · 帳號與資料來源"}
     >
-      <span className="avatar">
-        <UserRound size={17} />
-      </span>
-      <span className="account-name">{accountName}</span>
+      <Settings2 size={19} aria-hidden />
     </button>
   );
   return (

@@ -18,9 +18,12 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
   const jump = useJump();
   const { data, error, refetch } = useQuery(queries.brood());
   const profiles = useMemo(() => (data ? indexProfiles(board, data) : undefined), [board, data]);
-  const [text, search] = useWorkspaceState("individualSearch/" + task, "");
-  const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>("individualDrafts", {});
-  const [key, choose] = useWorkspaceState("individualEntry/" + task, "");
+  const [text, search] = useWorkspaceState("individualSearch/" + site + "/" + task, "");
+  const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>(
+    "individualDrafts/" + site,
+    {},
+  );
+  const [key, choose] = useWorkspaceState("individualEntry/" + site + "/" + task, "");
   const draft = drafts[key];
   const allowed = writable(user, site);
   if (!profiles)

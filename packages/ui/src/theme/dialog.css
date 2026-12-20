@@ -1,0 +1,112 @@
+.dialog-veil,
+.lookup-veil {
+  position: fixed;
+  inset: var(--overlay-top, 0px) 0 auto;
+  height: var(--overlay-height, 100dvh);
+}
+.dialog-veil {
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  padding: 24px;
+  overflow: hidden;
+}
+.dialog-scrim,
+.lookup-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--dialog-shade, var(--overlay));
+  -webkit-backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
+  backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  max-height: calc(var(--overlay-height, 100dvh) - 48px);
+  width: min(548px, 100%);
+  --control: var(--sheet-control);
+  --field-fill: var(--sheet-input);
+  --segment-active: color-mix(in srgb, var(--sheet-control), var(--ink) 8%);
+  background: var(--material-shine), var(--sheet);
+  border-radius: 24px;
+  box-shadow:
+    0 24px 80px #06060d38,
+    0 5px 16px #06060d16;
+  isolation: isolate;
+  outline: none;
+  overflow: hidden;
+}
+.dialog.wide {
+  width: min(750px, 100%);
+}
+.dialog-head,
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 24px 8px;
+  flex-shrink: 0;
+}
+.dialog-head {
+  justify-content: space-between;
+}
+.dialog-head .icon-btn {
+  background: var(--control);
+  border-radius: 50%;
+  min-width: 34px;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--ink);
+}
+.dialog-head .icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.dialog-head .icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.dialog-head .icon-btn {
+  position: relative;
+}
+.dialog-head > div:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dialog-head h2 {
+  overflow-wrap: anywhere;
+}
+.dialog-head p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.dialog-head h2 {
+  font-size: 20px;
+  font-weight: 590;
+  letter-spacing: -0.02em;
+}
+.dialog-footer {
+  /* Keep the actions at the bottom throughout a change of sheet height. */
+  margin-block-start: auto;
+  justify-content: flex-end;
+  padding-block: 14px 22px;
+}
+.dialog-footer .btn {
+  min-height: 42px;
+  padding-inline: 17px;
+  font-size: 14px;
+  border-radius: 999px;
+}
+.dialog-body {
+  min-height: 0;
+  padding: 16px 24px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Field } from "@ui";
+import { Selector, Button, Field } from "@ui";
 import { Camera, ChevronDown, ImagePlus } from "lucide-react";
 import type { Photo, Event } from "@/api/types";
 import { useApp } from "@/app/context";
@@ -72,13 +72,16 @@ export function Photos({ event }: { event: Event }) {
             <div className="stack">
               <div className="form-grid">
                 <Field label="拍攝視角">
-                  <select value={view} onChange={(e) => setView(e.target.value as Photo["view"])}>
+                  <Selector
+                    value={view}
+                    onValueChange={(nextChoice) => setView(nextChoice as Photo["view"])}
+                  >
                     {Object.entries(viewpoints).map(([s, name]) => (
                       <option key={s} value={s}>
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </Selector>
                 </Field>
                 <Field label="照片註解">
                   <input

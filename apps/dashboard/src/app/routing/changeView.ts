@@ -1,9 +1,8 @@
 import { flushSync } from "react-dom";
 
-type Change = "pond-resize" | "map-change";
+type Change = "map-change" | "site";
 
-// Capture the old and new layouts once. Animating the actual width would
-// resize the WebGL buffer and recenter the selected pond on every frame.
+// Only scene replacements need a snapshot. Resizing and tilt are continuous.
 export function changeView(kind: Change, update: () => void) {
   if (
     typeof document.startViewTransition !== "function" ||

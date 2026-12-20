@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import type { Projection } from "./projection";
 import type { PlanSite } from "./geometry";
 import type { PondMarker } from "./SitePlan";
 import type { drawSite } from "./scene/renderer";
@@ -30,6 +31,7 @@ class SceneSession {
     host: HTMLElement,
     site: PlanSite,
     ponds: () => readonly PondMarker[],
+    pose: () => Projection,
     ready: (ok: boolean) => void,
   ) {
     clearTimeout(this.expiry);
@@ -40,6 +42,7 @@ class SceneSession {
       surface.ready = ready;
       surface.canvas.dataset.warm = "";
       host.replaceChildren(surface.canvas);
+      surface.model.move(pose());
       surface.model.update(ponds());
     } else {
       ready(false);
@@ -50,7 +53,7 @@ class SceneSession {
           const canvas = document.createElement("canvas");
           canvas.className = "site-model";
           host.replaceChildren(canvas);
-          const model = drawSite(canvas, site, ponds(), (ok) => {
+          const model = drawSite(canvas, site, ponds(), pose(), (ok) => {
             if (this.surface?.canvas === canvas) this.surface.ready?.(ok);
           });
           if (model) this.surface = { site, canvas, model, ready };
@@ -70,6 +73,10 @@ class SceneSession {
       this.surface.canvas.remove();
       this.expiry = setTimeout(() => this.dispose(), 60_000);
     };
+  }
+
+  move(host: HTMLElement, pose: Projection) {
+    if (this.surface?.canvas.parentNode === host) this.surface.model.move(pose);
   }
 
   update(host: HTMLElement, ponds: readonly PondMarker[]) {

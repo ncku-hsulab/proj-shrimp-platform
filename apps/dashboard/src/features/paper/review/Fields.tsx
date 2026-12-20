@@ -1,3 +1,4 @@
+import { Selector, SpringCheck } from "@ui";
 import { useState } from "react";
 import { Check, MessageSquareText, TriangleAlert } from "lucide-react";
 import type { PaperForm } from "@/api/types";
@@ -30,11 +31,11 @@ function FieldInput({
       <label>
         <span>{title}</span>
         {field.type === "mark" ? (
-          <select
+          <Selector
             aria-label={name}
             value={value}
             aria-invalid={!!uncertain}
-            onChange={(e) => change(key, e.target.value)}
+            onValueChange={(nextChoice) => change(key, nextChoice)}
           >
             <option value="">—</option>
             {field.choices.map((opt) => (
@@ -42,7 +43,7 @@ function FieldInput({
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Selector>
         ) : (
           <input
             aria-label={name}
@@ -118,9 +119,9 @@ export function Clock({ form, values, update, focus }: ClockProps) {
       ))}
       {cross && (
         <label className="carry-day" data-uncertain={overnight?.uncertain || undefined}>
-          <input
-            type="checkbox"
+          <SpringCheck
             onFocus={focus}
+            aria-invalid={overnight?.uncertain || undefined}
             checked={nextDay}
             onChange={(e) => update(valueFor("overnight", e.target.checked ? "yes" : "", values))}
           />
@@ -154,6 +155,7 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
   const row = form.rows[index];
   const prefix = "第 " + (index + 1) + " 列 " + row.pond + (row.tag ? " " + row.tag : "");
   const locked = !!row.entryId;
+  const RowKey = locked ? "div" : "label";
   const mismatch = locked && differs(row, draft.values, fields);
   const checked = (checked: boolean) => update({ ...draft, chosen: checked });
   return (
@@ -172,12 +174,11 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
       }}
     >
       <div className="review-cells">
-        <label className="row-key">
+        <RowKey className="row-key">
           {locked ? (
             <Check size={15} aria-label="已入帳" />
           ) : (
-            <input
-              type="checkbox"
+            <SpringCheck
               checked={draft.chosen}
               aria-label={"選取" + prefix}
               onChange={(e) => checked(e.target.checked)}
@@ -187,7 +188,7 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
             <b>{row.pond}</b>
             {row.tag && <small>{row.tag}</small>}
           </span>
-        </label>
+        </RowKey>
         {fields.map((field) =>
           locked ? (
             <div key={field.key} className="stored-value">

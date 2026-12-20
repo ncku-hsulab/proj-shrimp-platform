@@ -1,0 +1,261 @@
+/* The map fills the window. Reserve room inside its bounds so that fitting,
+   zooming and recentering all use the unobstructed part of the plan. */
+.page:has(.field-workspace) {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+.field-workspace {
+  --edge: var(--page-gutter);
+  --inspector-width: clamp(312px, 24vw, 382px);
+  position: relative;
+  display: flex;
+  height: calc(100dvh - var(--tabs));
+  padding-top: var(--topbar);
+  margin-bottom: var(--tabs);
+  background: var(--canvas);
+}
+.field-workspace:has(.list-mode) {
+  background: var(--paper);
+}
+.field-canvas .show-inspector.btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: var(--material-shadow);
+}
+
+@media (min-width: 961px) {
+  .workspace-body:has(.field-workspace) {
+    padding-inline-start: 0;
+  }
+
+  .field-workspace {
+    overflow: clip;
+    --edge: clamp(14px, 1.6vw, 25px);
+    --inspector-inset: var(--edge);
+    --canvas-offset: calc(var(--inspector-inset) + var(--inspector-width));
+  }
+  .field-workspace > .field-detail {
+    --panel-space: 20px;
+    position: absolute;
+    right: var(--inspector-inset);
+    top: var(--inspector-inset);
+    bottom: max(var(--inspector-inset), env(safe-area-inset-bottom));
+    z-index: 2;
+    border-radius: 23px;
+    background: var(--paper);
+    box-shadow:
+      0 5px 32px #16162208,
+      0 1px 4px #16162205;
+    overscroll-behavior: contain;
+  }
+  .field-workspace > .field-detail[inert] {
+    translate: calc(100% + 2 * var(--inspector-inset)) 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .field-workspace > .field-detail:not([inert]) + .field-canvas {
+    --safe-end: var(--canvas-offset);
+  }
+  .field-workspace > .field-canvas {
+    padding-left: var(--sidebar);
+    padding-right: var(--safe-end, 0px);
+  }
+  .field-workspace:not(.replay) .field-head {
+    display: flex;
+    container: map-controls / inline-size;
+    flex-wrap: nowrap;
+    position: absolute;
+    inset: var(--edge) calc(var(--edge) + var(--safe-end, 0px)) auto
+      calc(var(--sidebar) + var(--edge));
+    z-index: 4;
+    padding: 0;
+    height: 46px;
+    gap: 10px;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .field-head > * {
+    pointer-events: auto;
+  }
+  .field-head .segments {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  @container map-controls (max-width:525px) {
+    .field-head .segments {
+      left: 0;
+      transform: none;
+    }
+    .field-head .segments[data-indicator] button {
+      padding-inline: 10px;
+    }
+  }
+  .field-workspace:not(.replay) .field-canvas {
+    padding-top: calc(49px + var(--edge));
+  }
+  .field-canvas .field-head .show-inspector {
+    position: absolute;
+    right: 0;
+    visibility: hidden;
+    opacity: 0;
+    transform-origin: right center;
+    scale: 0.92;
+    pointer-events: none;
+  }
+  .field-workspace:not(.replay):not([data-inspector]) .field-head {
+    padding-right: 54px;
+  }
+  .field-head .show-inspector[aria-expanded="false"] {
+    visibility: visible;
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto;
+  }
+  .field-canvas:not(.list-mode) .brief-scope {
+    background: var(--raised);
+    padding-inline: 16px;
+    min-height: 40px;
+    border-radius: 24px;
+    box-shadow: var(--material-shadow);
+  }
+  .field-canvas:not(.list-mode) .brief-scope:hover {
+    background: var(--control);
+  }
+  .field-canvas:has(.field-head) .plan-controls {
+    justify-content: flex-end;
+  }
+  .field-workspace > .field-detail .find-pond {
+    padding-block: 10px 4px;
+  }
+  .field-workspace > .field-detail .inspector-id {
+    padding-top: 4px;
+  }
+  .field-workspace .field-detail .pond-panel {
+    min-height: 0;
+  }
+  .field-workspace .field-detail .replay-heading {
+    padding: 15px var(--panel-space) 6px;
+  }
+  .field-workspace .replay-top {
+    padding-block: 2px;
+  }
+  .field-workspace .field-canvas:not(.list-mode) .plan-scroll {
+    margin-inline: 8px;
+  }
+  .field-workspace .field-canvas .plan-stage {
+    --fit: min(97cqw, calc(94cqh * var(--plan-ratio)));
+  }
+  .field-workspace:has(.list-mode) > .field-detail {
+    --edge-color: var(--surface);
+    background: var(--edge-color);
+    box-shadow: none;
+  }
+  #pond-inspector {
+    --edge-top: 48px;
+    --edge-top-depth: 18px;
+    scroll-padding-bottom: 24px;
+  }
+  /* Focusing the sticky toggle itself must not rewind the pane. */
+  #pond-inspector .pond-panel :is(button, [tabindex]) {
+    scroll-margin-block-start: calc(var(--edge-top) + var(--edge-top-depth));
+  }
+  #pond-inspector .find-pond {
+    background: var(--edge-color, var(--paper));
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--edge-top);
+  }
+  .inspector-context {
+    display: grid;
+    align-items: center;
+  }
+  .inspector-context > * {
+    grid-area: 1/1;
+  }
+  .inspector-context strong {
+    color: var(--ink);
+    font-size: 18px;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    opacity: 0;
+    translate: 0 6px;
+  }
+  [data-condensed] .inspector-context strong {
+    opacity: 1;
+    translate: 0 0;
+  }
+  [data-condensed] .inspector-context .sync-time {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+/* These are independent surfaces. A document snapshot would also blend
+   the stationary inspector and its backdrop when the left rail changes. */
+@media screen and (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+  .field-head .show-inspector.btn {
+    transition:
+      opacity 150ms ease-out,
+      scale 240ms var(--rail-ease),
+      visibility 0s 180ms;
+  }
+  .field-head .show-inspector[aria-expanded="false"] {
+    transition-delay: 100ms, 100ms, 0s;
+  }
+  .inspector-context > * {
+    transition:
+      translate 190ms var(--rail-ease),
+      opacity 135ms linear;
+  }
+  .field-workspace > .field-detail {
+    transition:
+      translate 350ms var(--rail-ease),
+      opacity 200ms ease-out,
+      visibility 0s;
+  }
+  .field-workspace > .field-detail[inert] {
+    transition:
+      translate 300ms var(--rail-ease),
+      opacity 180ms 85ms ease-in,
+      visibility 0s 300ms;
+  }
+  .field-workspace > .field-canvas {
+    transition:
+      padding-left 340ms var(--rail-ease),
+      padding-right 350ms var(--rail-ease);
+  }
+  .field-workspace .field-head {
+    transition:
+      padding-right 300ms var(--rail-ease),
+      left 340ms var(--rail-ease),
+      right 350ms var(--rail-ease);
+  }
+  .field-workspace .field-head .segments {
+    transition:
+      left 330ms var(--rail-ease),
+      transform 330ms var(--rail-ease);
+  }
+}
+@media (max-width: 960px) {
+  .masthead[data-field] {
+    position: absolute;
+    inset: 0 0 auto;
+    background: var(--canvas);
+  }
+  body:has(.field-canvas.list-mode) .masthead[data-field] {
+    background: var(--paper);
+  }
+  .field-workspace {
+    --edge: clamp(16px, 4.8vw, 30px);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .field-workspace > .field-detail {
+    outline: 1px solid currentColor;
+  }
+}

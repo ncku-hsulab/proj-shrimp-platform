@@ -9,7 +9,7 @@ import {
   statusAction,
   waterKinds,
 } from "@/lib/farm";
-import { readings } from "@/features/editor/draft";
+import { readings } from "@/features/editor/waterReadings";
 
 export function details(event: Event) {
   const { observation: o, stock, lab, harvest, move, receive, lifecycle, brood } = event.data;

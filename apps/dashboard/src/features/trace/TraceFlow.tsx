@@ -64,11 +64,11 @@ function Graph({ flow, batch }: { flow: Flow; batch: string }) {
       selected.column === 0
         ? 0
         : width < 500
-          ? selected.x + (goesRight ? -16 : shape.nodeWidth - box.clientWidth + 16)
+          ? selected.x +
+            (goesRight ? -shape.gutter : shape.nodeWidth - box.clientWidth + shape.gutter)
           : selected.x + (shape.nodeWidth - box.clientWidth) / 2;
-    const top = selected.y + (nodeHeight - box.clientHeight) / 2;
-    box.scrollTo({ left, top, behavior: position && !reduced ? "smooth" : "instant" });
-  }, [goesRight, width, shape.nodeWidth, selected, position, reduced]);
+    box.scrollTo({ left, behavior: position && !reduced ? "smooth" : "instant" });
+  }, [goesRight, width, shape.nodeWidth, shape.gutter, selected, position, reduced]);
 
   function select(target: PlacedNode, keyboard = false) {
     setFocus(target.id);
@@ -76,7 +76,7 @@ function Graph({ flow, batch }: { flow: Flow; batch: string }) {
     if (keyboard) {
       scroller.current
         ?.querySelectorAll<HTMLButtonElement>(".flow-node")
-        [nodes.indexOf(target)]?.focus({ preventScroll: true });
+        [nodes.indexOf(target)]?.focus();
     }
   }
   function onKey(e: KeyboardEvent) {

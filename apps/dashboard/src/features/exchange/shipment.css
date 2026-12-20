@@ -1,0 +1,195 @@
+/* The same article follows its opener in DOM order at every width. */
+.exchange .shipment {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: sticky;
+  top: 66px;
+  min-width: 0;
+  max-height: calc(100dvh - 92px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  border-inline-start: 1px solid var(--line);
+  padding-inline: clamp(16px, 2.2vw, 36px) 3px;
+  padding-bottom: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.exchange .shipment[inert] {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+}
+.exchange-detail-head {
+  min-height: 39px;
+  gap: 13px;
+}
+.exchange-detail-head h2 {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.exchange-detail-head span {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--positive);
+}
+.exchange-detail-head button {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.exchange-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  align-items: center;
+  padding-block: 20px;
+}
+.exchange-comparison > div {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+}
+.exchange-comparison > div:last-child {
+  text-align: right;
+}
+.exchange-comparison > svg {
+  justify-self: center;
+  color: var(--muted);
+}
+.exchange-comparison > div > div {
+  font-weight: 600;
+  align-content: center;
+}
+.exchange-comparison button {
+  color: var(--accent);
+}
+.exchange-comparison p,
+.exchange-comparison small,
+.exchange-destinations small,
+.exchange-note {
+  font-size: 12px;
+  font-weight: 460;
+  color: var(--muted);
+}
+.exchange-comparison p:first-of-type {
+  margin-top: 13px;
+}
+.exchange-comparison b {
+  display: block;
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 570;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+}
+.exchange-delta,
+.exchange-facts,
+.exchange-destinations {
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+.exchange-delta > div,
+.exchange-source > div {
+  justify-content: space-between;
+}
+.exchange-delta b {
+  font-size: 16px;
+  font-weight: 620;
+}
+.exchange-delta p {
+  margin-top: 5px;
+  white-space: pre-line;
+}
+.exchange-delta p span {
+  color: var(--muted);
+  margin-right: 6px;
+}
+.exchange-destinations {
+  padding-bottom: 10px;
+}
+.exchange-destinations h3 {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.exchange-destinations h3 small {
+  margin-left: 6px;
+}
+.exchange-destinations button,
+.exchange-facts > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 34px;
+}
+.exchange-destinations button span {
+  color: var(--accent);
+}
+.exchange-destinations button b {
+  font-weight: 600;
+}
+.exchange-facts > div {
+  grid-template-columns: 85px minmax(0, 1fr);
+  align-items: start;
+  min-height: auto;
+}
+.exchange-facts > div + div {
+  margin-top: 10px;
+}
+.exchange-facts dt,
+.exchange-source p {
+  color: var(--muted);
+}
+.exchange-facts dd {
+  text-align: right;
+  white-space: pre-line;
+}
+.exchange-reference dd {
+  color: var(--muted);
+  font-size: 12px;
+  user-select: all;
+}
+.exchange-note {
+  padding-block: 0 14px;
+}
+.exchange .shipment .exchange-primary {
+  width: 100%;
+  min-height: 41px;
+  margin: 5px 0 6px;
+}
+.exchange-links {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+  padding-top: 7px;
+}
+.exchange-primary + .exchange-links {
+  border: 0;
+  padding-top: 0;
+}
+.exchange-links button {
+  gap: 5px;
+  min-height: 38px;
+  color: var(--muted);
+}
+.exchange-links .exchange-fold {
+  display: none;
+}
+.exchange-source {
+  font-size: 13px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.exchange-source > div {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.exchange-source b {
+  white-space: nowrap;
+}

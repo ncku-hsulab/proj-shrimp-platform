@@ -1,0 +1,141 @@
+/* Work details keep the underlying queue in sight. The shared dialog owns focus and dismissal. */
+@media (min-width: 761px) {
+  .dialog-veil[data-drawer] {
+    place-items: stretch end;
+    padding: 0;
+    --veil-filter: none;
+    --dialog-shade: color-mix(in srgb, var(--overlay) 57%, transparent);
+    overflow: hidden;
+  }
+  .dialog-veil[data-drawer] > .dialog {
+    width: min(510px, 100%);
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    border-inline-start: 1px solid var(--line);
+    box-shadow: var(--shade);
+    transform-origin: right center;
+  }
+  .dialog-veil[data-drawer] > .dialog .dialog-body {
+    flex: 1;
+  }
+}
+.work-editor,
+.work-thread {
+  font-size: 13px;
+  line-height: 1.6;
+  grid-template-columns: minmax(0, 1fr);
+}
+.work-editor fieldset,
+.work-thread fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  align-items: center;
+}
+.work-editor .choice {
+  font-weight: 490;
+  min-height: 38px;
+}
+.work-editor h3,
+.work-thread h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.work-editor fieldset h3,
+.work-thread fieldset h3 {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--line);
+  margin-top: 3px;
+}
+.work-thread .definition {
+  grid-template-columns: 85px minmax(0, 1fr);
+  font-size: 13px;
+  gap: 8px 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.work-thread .definition:empty {
+  display: none;
+}
+.work-thread h3 small {
+  margin-inline-start: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.work-history {
+  list-style: none;
+  margin: 13px 0 0;
+  padding: 0;
+}
+.work-history li {
+  position: relative;
+  padding: 0 0 17px 21px;
+  overflow-wrap: anywhere;
+}
+.work-history li::before {
+  content: "";
+  position: absolute;
+  inset: 7px auto auto 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.work-history li:first-child::before {
+  background: var(--accent);
+}
+.work-history li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 17px auto -4px 6px;
+  border-left: 1px solid var(--line);
+}
+.work-history li:last-child {
+  padding-bottom: 0;
+}
+.work-history li .inline-link {
+  margin-block: -4px 12px;
+  min-height: 31px;
+}
+.work-history b {
+  font-weight: 570;
+}
+.work-history [data-match] p {
+  color: var(--accent);
+}
+.work-history p {
+  white-space: pre-wrap;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.work-stock {
+  color: var(--positive);
+  font-variant-numeric: tabular-nums;
+}
+.work-stock[data-error] {
+  color: var(--brand);
+}
+@media (max-width: 500px) {
+  .work-kind-field,
+  .work-date {
+    grid-column: 1/-1;
+  }
+  .work-editor .choice {
+    min-height: 43px;
+    grid-column: 1/-1;
+  }
+  .work-editor .time-trigger,
+  .work-thread .time-trigger {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .work-thread .definition {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 6px 9px;
+  }
+}

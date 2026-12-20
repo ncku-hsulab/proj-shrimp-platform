@@ -20,23 +20,34 @@
   text-align: center;
   padding: clamp(34px, 9vh, 118px) 20px 10px;
 }
+.scanner-prompt {
+  width: min(100%, 460px);
+}
+.scanner-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
 .empty-scanner h2 {
   font-weight: 510;
   font-size: clamp(19px, 1.7vw, 25px);
 }
 .empty-scanner p,
-.empty-scanner > span,
+.scanner-choices > span,
 .empty-scanner footer {
   color: var(--muted);
   font-size: 13px;
 }
-.empty-scanner > span {
+.scanner-choices > span {
   font-size: 12px;
+}
+.empty-scanner footer svg {
+  flex: none;
 }
 .empty-scanner footer {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
   margin-top: 40px;
   border-top: 1px solid var(--line);
   padding-top: 20px;
@@ -58,10 +69,10 @@
 .sheet-front {
   transform: rotate(-8deg);
 }
-.empty-scanner:is(:hover, :focus-within) .sheet-front {
+.empty-scanner:is(:hover, :focus-within, [data-reading]) .sheet-front {
   transform: rotate(-3deg) translateX(6px);
 }
-.empty-scanner:is(:hover, :focus-within) .sheet-back {
+.empty-scanner:is(:hover, :focus-within, [data-reading]) .sheet-back {
   transform: rotate(4deg) translateX(-5px);
 }
 .empty-scanner:is(:hover, :focus-within) .paper-beam {
@@ -88,6 +99,7 @@
   flex-wrap: wrap;
   margin: 17px auto 2px;
 }
+.scan-touch,
 .scan-actions .use-camera {
   display: none;
 }
@@ -116,21 +128,79 @@
 .scan-pages .done svg {
   color: var(--positive);
 }
+.empty-scanner[data-reading] .paper-beam {
+  animation: paper-read 1.45s ease-in-out infinite;
+}
 .scan-progress,
 .scan-failures {
   margin: 0 0 10px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.scan-failures {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
 .scan-failures button {
-  float: right;
+  position: relative;
+  grid-column: 3;
+  grid-row: 1;
   padding: 4px;
+}
+.scan-failures button::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.scan-failures .status-mark {
+  margin-top: 1px;
+}
+.scan-progress {
+  width: min(100%, 520px);
+  text-align: start;
+  padding: 6px 7px 6px 13px;
+  gap: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.scan-progress .status-mark {
+  color: var(--teal);
+}
+.scan-elapsed {
+  min-width: 3.1em;
+  text-align: end;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 .scan-progress output {
   flex: 1;
+  min-width: 0;
+}
+.scan-progress strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 580;
+}
+.scan-progress strong span {
+  white-space: nowrap;
+}
+.scan-progress output > span {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scan-progress .btn {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 12px;
 }
 .scan-queue .btn {
   padding: 6px 10px;
@@ -138,14 +208,19 @@
   font-size: 12px;
 }
 @media (pointer: coarse), (max-width: 960px) {
-  .scan-actions .use-camera {
+  .scan-actions .use-camera,
+  .scan-touch {
     display: inline-flex;
+  }
+  .scan-drop {
+    display: none;
   }
 }
 @media (max-width: 700px) {
   .scan-queue {
     flex-wrap: wrap;
     row-gap: 9px;
+    padding-bottom: 12px;
   }
   .scan-queue .scan-actions {
     justify-content: flex-end;
@@ -171,13 +246,20 @@
   .empty-scanner .scan-actions .btn.ghost {
     flex: 1 0 100%;
   }
-}
-
-@media (max-width: 700px) {
   .scan-pages:has(> button:only-child) {
     display: none;
   }
-  .scan-queue {
-    padding-bottom: 12px;
+}
+
+@media (max-width: 365px) {
+  .scan-progress {
+    gap: 7px;
+    padding-left: 9px;
+  }
+  .scan-progress strong {
+    font-size: 13px;
+  }
+  .scan-elapsed {
+    display: none;
   }
 }

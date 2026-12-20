@@ -1,0 +1,96 @@
+.segments[data-indicator] {
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.segments[data-indicator] > button {
+  isolation: auto;
+  transition: color var(--fast);
+}
+.segments[data-indicator] > button[aria-pressed="true"] {
+  touch-action: pan-y pinch-zoom;
+}
+.segments[data-indicator] .segment-thumb {
+  pointer-events: none;
+  transition: scale var(--fast);
+}
+.segments[data-indicator="line"] .segment-thumb {
+  inset: auto 0 -1px;
+  height: 2px;
+  box-shadow: none;
+  background: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .segments[data-indicator] > button[aria-pressed="true"] {
+    cursor: grab;
+  }
+  .segments[data-indicator] > button[aria-pressed="true"]:active {
+    cursor: grabbing;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segments:not([data-indicator="line"]) > button:active .segment-thumb {
+    scale: 0.98 0.95;
+  }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .segments[data-indicator] > button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Navigation between views of the same page. The moving area inverts only
+   the ink directly beneath it so that labels stay readable mid-drag. */
+.segments[data-indicator="capsule"] {
+  --cursor: #ededef;
+  border-radius: 100px;
+  padding: 4px;
+  background: var(--raised);
+  box-shadow: 0 2px 16px #100d1709;
+}
+:root:not([data-theme="light"]) .segments[data-indicator="capsule"] {
+  background: #1b1b1e;
+  --cursor: #fbfafb;
+}
+.segments[data-indicator="capsule"] > button {
+  color: var(--muted);
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 100px;
+  padding-inline: 14px;
+  gap: 6px;
+  transition:
+    color var(--fast),
+    background var(--fast);
+}
+.segments[data-indicator="capsule"] > button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.segments[data-indicator="capsule"] .segment-thumb {
+  border-radius: 100px;
+  z-index: 1;
+  mix-blend-mode: difference;
+  background: var(--cursor);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .segments[data-indicator="capsule"] > button:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+    background: var(--hover);
+  }
+}
+@media (max-width: 960px) {
+  .segments[data-indicator="capsule"] > button {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .segments[data-indicator="capsule"] .segment-thumb {
+    display: none;
+  }
+}

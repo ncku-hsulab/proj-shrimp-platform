@@ -1,3 +1,4 @@
+import { choose, pickDate, setClock } from "./controls";
 import { enter, visit } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -30,7 +31,7 @@ test.describe("單手場務", () => {
   test("兩指以落點縮放，切頁記住位置，一步回到全場", async ({ page }) => {
     await page.goto("/dashboard");
     const locator = page.getByLabel("定位區域");
-    await locator.selectOption({ label: "全場" });
+    await choose(locator, { label: "全場" });
     const sheet = page.locator(".plan-size");
     const before = await sheet.boundingBox();
     if (!before) throw new Error("無場圖");
@@ -57,7 +58,7 @@ test.describe("單手場務", () => {
     await expect
       .poll(async () => Math.abs((await sheet.boundingBox())!.x - after.x))
       .toBeLessThan(2);
-    await locator.selectOption({ label: "全場" });
+    await choose(locator, { label: "全場" });
     await expect(page.locator(".plan-scroll")).not.toHaveAttribute("data-zoomed", "true");
     expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   });
@@ -106,7 +107,7 @@ test.describe("單手場務", () => {
       .toBeLessThan(2);
     await page.setViewportSize({ width: 568, height: 320 });
     await page.locator(".time-link").tap();
-    await expect(page.locator("#handheld-title .return-live")).toBeVisible();
+    await expect(page.locator("#header-actions .return-live")).toBeVisible();
     await expect(page.locator(".replay .plan-scroll")).toBeVisible();
     await checkFrame();
     await page.locator(".return-live").tap();
@@ -155,12 +156,13 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   await expect(page.locator(".replay .plan-stage")).toBeVisible();
   expect(hits).toHaveLength(1);
   for (const n of [30, 180]) {
-    await page.getByLabel("時間軸範圍").selectOption(String(n));
+    await choose(page.getByLabel("時間軸範圍"), String(n));
     await expect(track).toHaveAttribute("max", n === 30 ? "120" : "180");
   }
   await page.locator(".moment-button").click();
-  await page.locator("#precise-time input").fill("2025-12-02T19:29:47");
-  await page.getByRole("button", { name: "前往這個時間" }).click();
+  await pickDate(page.getByLabel("日期（台北）"), "2025-12-02");
+  await setClock(page, "19:29:47");
+  await page.getByRole("button", { name: "前往", exact: true }).click();
   await expect(page.locator(".moment-button time")).toHaveText("2025-12-02 19:29:47");
   await page.locator(".return-live").click();
   await expect(page.locator(".inspector-id")).toBeVisible();
@@ -183,7 +185,9 @@ test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態",
   const root = page.locator("html");
   const bar = page.locator('meta[name="theme-color"]');
   await expect(bar).toHaveAttribute("content", "#000000");
-  for (const selector of ["html", ".masthead", ".field-detail", ".field-canvas"]) {
+  await expect(page.locator(".masthead")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".rail")).toHaveCSS("background-color", "rgb(28, 28, 31)");
+  for (const selector of ["html", ".field-workspace", ".field-detail", ".field-canvas"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
   }
   await page.locator(".account").click();
@@ -245,7 +249,7 @@ test("窄螢幕排序與搜尋顯示完整池列，按 Enter 開啟排序後第�
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "清單", exact: true }).click();
   const sort = page.getByLabel("清單排序");
-  await sort.selectOption("count");
+  await choose(sort, "count");
   await page.getByRole("button", { name: "改為遞減" }).click();
   const query = page.getByRole("searchbox");
   await query.fill("NR");

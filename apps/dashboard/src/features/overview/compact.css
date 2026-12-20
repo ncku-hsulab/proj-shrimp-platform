@@ -24,16 +24,16 @@
   white-space: nowrap;
 }
 .field-head > .brief-scope,
-#handheld-title .brief-scope {
+#header-actions .brief-scope {
   margin-left: auto;
 }
 .field-head > .brief-scope {
   padding-inline: 12px;
 }
-#handheld-title .brief-scope {
+#header-actions .brief-scope {
   gap: 7px;
 }
-#handheld-title .brief-scope + .pond-switcher {
+#header-actions .brief-scope + .pond-switcher {
   margin-left: 0;
 }
 .brief-scope:hover {
@@ -95,9 +95,7 @@
 @media (max-width: 960px) {
   .field-workspace {
     --edge: clamp(16px, 4.8vw, 30px);
-    min-height: 365px;
     flex-direction: column;
-    margin-bottom: var(--tabs);
   }
   .field-canvas .plan-wrap {
     display: flex;
@@ -129,7 +127,7 @@
     min-width: 44px;
     border-radius: 50%;
   }
-  .field-canvas .map-tools button:not(:first-of-type) {
+  .field-canvas .map-tools button:nth-of-type(n + 3) {
     display: none;
   }
   .field-canvas .map-tools {
@@ -148,15 +146,6 @@
   }
   .map-beacon small {
     display: none;
-  }
-  .atlas-list {
-    margin-block: 6px 12px;
-  }
-  .table-search .search {
-    flex: 1 1 54%;
-  }
-  .table-search label input[type="search"]:not([type="checkbox"]) {
-    font-size: 16px;
   }
   .pond-peek {
     position: relative;
@@ -372,146 +361,5 @@
   }
   .pond-peek[data-entry] .peek-amount {
     font-size: 14px;
-  }
-}
-
-@media (max-width: 960px) {
-  .list-mode .atlas-list {
-    gap: 0;
-    margin-bottom: 0;
-  }
-  .table-search .search {
-    max-width: none;
-    min-width: 0;
-  }
-  .stream-head,
-  .stream-head label,
-  .stream-head button,
-  .stream-pond {
-    display: flex;
-    align-items: center;
-  }
-  .stream-head {
-    color: var(--muted);
-    font-size: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .stream-head label,
-  .stream-head button {
-    position: relative;
-    gap: 7px;
-    min-height: 43px;
-  }
-  .stream-head button {
-    width: 42px;
-    justify-content: center;
-  }
-  .stream-head select {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-    width: 100%;
-    height: 100%;
-    font-size: 16px;
-  }
-  .stream-head label:has(:focus-visible) {
-    box-shadow: var(--focus);
-    border-radius: 6px;
-  }
-  .stream-head > span {
-    margin-inline: auto 26px;
-  }
-  .pond-stream {
-    list-style: none;
-    margin-block: 0;
-    padding: 0;
-    min-height: 0;
-    flex: 1;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    margin-inline: calc(-1 * var(--edge));
-    font-variant-numeric: tabular-nums;
-  }
-  .stream-pond {
-    width: 100%;
-    min-height: 66px;
-    padding: 10px var(--edge);
-    gap: 11px;
-    text-align: left;
-    line-height: 1.45;
-    border-bottom: 1px solid var(--line);
-    transition: background var(--fast);
-  }
-  .stream-pond[aria-current="true"] {
-    background: var(--surface);
-    box-shadow: inset 3px 0 var(--brand);
-  }
-  .stream-pond:focus-visible {
-    outline-offset: -3px;
-  }
-  .stream-pond:active {
-    background: var(--hover);
-  }
-  .stream-code {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-    width: 38%;
-  }
-  .stream-code strong {
-    font-weight: 580;
-    font-size: 16px;
-  }
-  .stream-code small {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 12px;
-  }
-  .stream-code small,
-  .stream-pond > svg,
-  .stream-reading small,
-  .stream-status {
-    color: var(--muted);
-  }
-  .stream-pond > svg,
-  .stream-status,
-  .stream-reading {
-    flex: none;
-  }
-  .stream-status {
-    display: grid;
-    gap: 2px;
-    font-size: 13px;
-  }
-  .stream-status.holding {
-    color: var(--accent);
-  }
-  .stream-status.active {
-    color: var(--positive);
-  }
-  .stream-status small {
-    color: var(--amber);
-    font-size: 11px;
-  }
-  .stream-reading {
-    margin-left: auto;
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    font-size: 15px;
-  }
-  .stream-reading small {
-    font-size: 11px;
-  }
-}
-@media (max-width: 365px) {
-  .stream-pond {
-    gap: 8px;
-  }
-  .stream-reading {
-    font-size: 13px;
   }
 }

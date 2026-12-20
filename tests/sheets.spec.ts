@@ -1,3 +1,4 @@
+import { pickDate } from "./controls";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.use({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
@@ -103,9 +104,9 @@ test("減少動態時原地淡出，關閉後能繼續操作", async ({ page }) 
 
 test("開立紙單的日期與表單同寬，原生日期框額外佔用內距仍不超出", async ({ page }) => {
   await page.goto("/paper");
-  const date = page.getByLabel("作業日期", { exact: true });
-  await date.fill("2026-12-20");
-  await expect(date).toHaveValue("2026-12-20");
+  const date = page.getByLabel("作業日期");
+  await pickDate(date, "2026-12-20");
+  await expect(date).toHaveAttribute("data-value", "2026-12-20");
   for (const width of [393, 320, 430, 844]) {
     await page.setViewportSize({ width, height: width === 844 ? 390 : 852 });
     for (const box of ["border-box", "content-box"]) {

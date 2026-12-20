@@ -1,156 +1,91 @@
-.analysis {
-  max-width: 900px;
-  margin-inline: auto;
+@import "./week.css";
+@import "./orders.css";
+
+.page:has(> .analysis) {
+  padding-block-start: 0;
 }
-.analysis time,
-.analysis small,
-.analysis dt,
-.week-title span,
-.order-head,
-.forecast-method p {
-  color: var(--muted);
-  font-size: 14px;
+.analysis {
+  --analysis-height: 72px;
+  --analysis-pin: calc(var(--topbar) + var(--analysis-height));
+  font-variant-numeric: tabular-nums;
 }
 .analysis h2 {
-  font-size: 18px;
-  margin: 26px 0 12px;
+  color: var(--ink);
+  font-size: 17px;
+  margin: 0;
 }
 .analysis-toolbar {
   position: sticky;
   top: var(--topbar);
-  padding: 10px 0 12px;
+  height: var(--analysis-height);
   z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(16px, 2vw, 32px);
   background: var(--paper);
+}
+.analysis-toolbar time,
+.analysis-detail small,
+.forecast-group small,
+.weekly-dates dt {
+  color: var(--muted);
+  font-size: 14px;
 }
 .analysis-toolbar .segments {
   display: flex;
-  max-width: 500px;
-  width: 100%;
+  width: min(100%, 344px);
 }
 .analysis-toolbar .segments button {
   flex: 1;
-  min-height: 37px;
-  padding-inline: 6px;
-  font-size: 14px;
+  padding-inline: 8px;
 }
-.week-title,
-.analysis-links,
-.analysis-value {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.analysis
+  :is(
+    .week-grid,
+    .analysis-detail,
+    .analysis-links > *,
+    .choice-trigger,
+    .btn,
+    .disclosure > button
+  ) {
+  scroll-margin-block-start: calc(var(--analysis-height) + 52px);
 }
-.week-title {
-  margin: 16px 0 21px;
-}
-.week-title h2 {
-  margin: 0;
-}
-.week-title button {
-  min-height: 42px;
-  padding-inline: 13px;
-  border-radius: 14px;
-}
-.week-title button[aria-pressed] {
-  background: var(--surface);
-}
-.week-title button[aria-pressed="true"] {
-  color: var(--amber);
-  background: var(--amber-wash);
-}
-.week-grid {
-  width: 100%;
-  min-height: 50px;
+.analysis-split {
   display: grid;
-  grid-template-columns: minmax(76px, 1fr) minmax(74px, 1fr) repeat(7, minmax(0, 1fr)) 16px;
-  align-items: center;
-  text-align: center;
-  gap: 5px;
-  border-bottom: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 450px);
+  gap: clamp(30px, 4vw, 72px);
+  align-items: start;
+  padding-block-start: 10px;
 }
-.week-grid > :first-child {
-  text-align: left;
-}
-.week-grid strong {
-  font-weight: 550;
-  color: var(--ink);
-  font-size: 16px;
-}
-.week-grid [data-due] {
-  color: var(--amber);
-}
-.week-head {
-  min-height: 36px;
-}
-.week-cell {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-}
-.week-cell i {
-  width: 15px;
-  height: 15px;
-  border-radius: 5px;
-  display: block;
-  background: var(--tint);
-}
-.week-cell[data-grade="filled"] i {
-  background: var(--teal);
-}
-.week-cell[data-grade="paused"] i {
-  height: 3px;
-  background: var(--ink);
-}
-.week-cell[data-grade="partial"] i {
-  background: transparent;
-  border: 2px solid var(--amber);
-  border-radius: 50%;
-}
-.week-legend {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  margin: 20px 0 10px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.week-legend span:first-child {
-  color: var(--ink);
-}
-.week-legend i {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-}
-.week-empty {
-  padding: 26px 0;
-  color: var(--muted);
+.analysis-split > * {
+  min-width: 0;
 }
 .analysis-scope {
   display: grid;
   gap: 10px;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  max-width: 520px;
-  margin-top: 10px;
+  max-width: 460px;
 }
-.analysis-scope select {
+.analysis-scope .choice-trigger {
   width: 100%;
   min-width: 0;
   text-overflow: ellipsis;
 }
-.analysis-value {
-  margin: 22px 0 12px;
-  font-size: 32px;
-  font-weight: 520;
+.analysis-plot {
+  margin-top: 24px;
+}
+.analysis-plot > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
 }
 .analysis-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
 }
 .analysis-links > * {
   min-height: 44px;
@@ -159,83 +94,38 @@
   gap: 6px;
   color: var(--ink);
 }
+.pond-details h2 {
+  margin: 24px 0 12px;
+}
 .weekly-dates {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  font-variant-numeric: tabular-nums;
 }
 .weekly-dates dd {
   font-size: 17px;
   margin-top: 3px;
 }
-.order-line {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.order-line > :first-child {
-  text-align: left;
-}
-.order-line strong {
-  font-weight: 540;
-}
-.forecast-group {
-  margin: 16px 0 25px;
-  font-size: 16px;
-}
-.demand-bar {
-  height: 9px;
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--surface);
-  margin: 10px 0;
-  display: flex;
-}
-.demand-bar i:first-child {
-  background: var(--teal);
-}
-.demand-bar i + i {
-  background: var(--series-3);
-}
-.forecast-method {
-  color: var(--muted);
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.forecast-method summary {
-  cursor: pointer;
-  min-height: 44px;
-  line-height: 44px;
-}
-.forecast-method p {
-  margin-bottom: 10px;
-}
 .analysis-detail {
   display: grid;
   align-items: center;
   gap: 8px;
-  grid-template-columns: max-content minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
   width: 100%;
   text-align: left;
-  min-height: 64px;
+  min-height: 60px;
   border-bottom: 1px solid var(--line);
   padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+.pond-details .analysis-detail {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
 }
 .analysis-detail b {
   font-size: 16px;
   font-weight: 540;
 }
-.analysis-detail > span:first-child {
-  max-width: min(40vw, 370px);
-  overflow-wrap: anywhere;
-}
 .analysis-detail > span + span {
   text-align: right;
-  overflow-wrap: anywhere;
 }
 .analysis-detail small {
   display: block;
@@ -253,46 +143,64 @@
     color: var(--brand);
   }
 }
-@media (max-width: 530px) {
-  .week-grid {
-    gap: 2px;
-    grid-template-columns: 65px 60px repeat(7, minmax(0, 1fr)) 15px;
+@media (max-width: 960px) {
+  .analysis {
+    --analysis-height: 64px;
   }
-  .week-head,
-  .week-grid time {
-    font-size: 13px;
+  .analysis-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .week-grid strong {
-    font-size: 15px;
+  .analysis-links {
+    justify-content: space-between;
   }
-  .week-grid > span:nth-child(2) {
-    font-size: 13px;
+}
+@media (max-width: 650px) {
+  .analysis {
+    --analysis-height: 100px;
   }
-  .week-legend {
-    gap: 9px;
+  .analysis-toolbar {
+    grid-template-columns: 1fr auto;
+    padding-block: 4px 7px;
+    row-gap: 4px;
   }
-  .week-legend span:first-child {
+  .analysis-toolbar h1 {
+    font-size: 22px;
+  }
+  .analysis-toolbar .segments {
+    grid-column: 1/-1;
+    grid-row: 2;
     width: 100%;
   }
-  .order-head {
-    font-size: 12px;
+  .analysis-toolbar .segments button {
+    min-height: 42px;
   }
-  .order-line {
-    gap: 5px;
+  .analysis-toolbar time {
+    font-size: 13px;
   }
-  .forecast-group {
+  .analysis-plot {
+    margin-block-start: 16px;
+  }
+  .pond-details h2 {
+    margin: 16px 0 8px;
+  }
+  .analysis-split.pond-trends {
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .analysis-scope {
+    gap: 6px;
+  }
+  .analysis-scope .choice-trigger {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .analysis-scope .choice-trigger > span {
     font-size: 14px;
   }
 }
 @media (max-width: 350px) {
-  .week-grid {
-    grid-template-columns: 53px 53px repeat(7, minmax(0, 1fr)) 14px;
-  }
-  .week-cell i {
-    width: 12px;
-    height: 12px;
-    border-radius: 4px;
-  }
   .weekly-dates dt {
     font-size: 13px;
   }

@@ -1,0 +1,152 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 510;
+  white-space: nowrap;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 8px 13px;
+  min-height: 36px;
+  transition:
+    color var(--fast),
+    background var(--fast),
+    border var(--fast),
+    box-shadow var(--fast);
+}
+.btn.sm {
+  min-height: 33px;
+  padding: 6px 11px;
+  font-size: 13px;
+  gap: 5px;
+  border-radius: 8px;
+}
+.btn.secondary {
+  background-color: var(--control);
+  box-shadow: var(--lift);
+}
+.btn .lucide {
+  display: block;
+}
+.btn.icon-btn {
+  line-height: 1;
+}
+.btn:active:enabled {
+  filter: brightness(0.94);
+}
+button svg.lucide,
+a svg.lucide {
+  vertical-align: -0.18em;
+}
+.btn:is(.primary, .secondary, .danger) svg.lucide {
+  stroke-width: 1.8;
+}
+.btn.primary,
+.btn.danger {
+  background: linear-gradient(155deg, #ffffff0f, transparent 55%), var(--action);
+  color: var(--action-text);
+  box-shadow:
+    inset 0 1px 0 #fff1,
+    0 1px 2px #0001;
+}
+.btn.danger {
+  background: #a31d24;
+  color: white;
+}
+.btn.ghost {
+  color: var(--muted);
+}
+.btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+/* Reserve the label and icon area while a mutation is in flight. */
+.btn[aria-busy="true"] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+.btn[aria-busy="true"] > :not(.spin) {
+  opacity: 0;
+}
+.btn[aria-busy="true"] > .spin {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.btn.icon-btn {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.btn.icon-btn.sm {
+  width: 33px;
+  min-width: 33px;
+}
+@media (hover: hover) {
+  .btn.secondary:hover:enabled {
+    background-color: color-mix(in srgb, var(--control), var(--ink) 7%);
+  }
+  .btn.ghost:hover:enabled {
+    background: var(--hover);
+    color: var(--ink);
+  }
+  .btn.danger:hover:enabled {
+    background: #841421;
+  }
+  .btn.primary:hover:enabled {
+    background: var(--action-hover);
+  }
+}
+.segments {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--field-fill);
+  gap: 2px;
+  white-space: nowrap;
+}
+.segments button {
+  position: relative;
+  isolation: isolate;
+  line-height: 1.25;
+  min-height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--muted);
+  border-radius: 9px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.segments button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.segments button[aria-pressed="true"]:not(:has(.segment-thumb)),
+.segment-thumb {
+  background: var(--segment-active, var(--raised));
+  box-shadow: var(--lift);
+}
+.segment-thumb {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: -1;
+}
+.segments button:hover {
+  color: var(--ink);
+}
+@media (max-width: 650px) {
+  .segments button {
+    min-height: 34px;
+  }
+}

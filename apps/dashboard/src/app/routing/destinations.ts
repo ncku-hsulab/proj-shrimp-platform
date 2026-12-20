@@ -17,9 +17,9 @@ import {
 import type { Site } from "@/api/client";
 
 export const daily = [
-  { to: "/work", label: "作業流程", Icon: Workflow },
-  { to: "/ponds", label: "依池登記", Icon: ListChecks },
-  { to: "/records", label: "作業紀錄", Icon: ClipboardList },
+  { to: "/work", label: "作業流程", short: "流程", Icon: Workflow },
+  { to: "/ponds", label: "依池登記", short: "依池", Icon: ListChecks },
+  { to: "/records", label: "作業紀錄", short: "紀錄", Icon: ClipboardList },
   { to: "/journal", label: "月記", Icon: NotebookPen },
 ] as const;
 export const handoffs = [

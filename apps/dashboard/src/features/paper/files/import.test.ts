@@ -104,3 +104,18 @@ it("辨識進行中取消，丟棄剛完成的頁面", async () => {
   expect(close).toHaveBeenCalledOnce();
   expect(readPhoto).not.toHaveBeenCalled();
 });
+
+it("進度依實際開檔和辨識頁次前進，錯檔不虛報已讀頁數", async () => {
+  const onRead = vi.fn();
+  const stream = importPages([bad, pdf, photo], new AbortController().signal, onRead);
+  const results: ImportPage[] = [];
+  for await (const item of stream) results.push(item);
+  expect(results).toHaveLength(5);
+  expect(onRead.mock.calls.map(([step]) => step)).toEqual([
+    { file: 1, name: bad.name },
+    { file: 2, name: pdf.name },
+    ...[1, 2, 3].map((current) => ({ file: 2, name: pdf.name, pages: { current, total: 3 } })),
+    { file: 3, name: photo.name },
+    { file: 3, name: photo.name, pages: { current: 1, total: 1 } },
+  ]);
+});

@@ -3,6 +3,7 @@ import { makeEntry } from "@/lib/farm";
 import { localInput, timestamp } from "@/lib/time";
 
 export type Mode = "water" | "feed";
+export const modeLabels: Record<Mode, string> = { water: "水質", feed: "每日投餵" };
 type Measurement = Exclude<keyof Water, "kind" | "color">;
 export type Cell = Measurement | "color" | "code" | "offered" | "stopped";
 export const labels: Record<Cell, [label: string, unit?: string]> = {
