@@ -1463,6 +1463,10 @@ export interface components {
             day: string;
             /** Format: double */
             grams: number;
+            /** Format: int64 */
+            sampleCount?: number;
+            /** Format: double */
+            totalWeightG?: number;
         };
         Logbook: {
             /** @description 所選月份有作業及先前月份至今未結案的工作，含完整歷程和目前狀態 */

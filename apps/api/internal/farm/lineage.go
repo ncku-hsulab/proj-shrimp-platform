@@ -27,8 +27,10 @@ type Lineage struct {
 	Points     []LineagePoint `json:"points" nullable:"false"`
 }
 type LineagePoint struct {
-	Day   string  `json:"day" format:"date"`
-	Grams float64 `json:"grams"`
+	Day          string   `json:"day" format:"date"`
+	Grams        float64  `json:"grams"`
+	SampleCount  int      `json:"sampleCount,omitempty"`
+	TotalWeightG *float64 `json:"totalWeightG,omitempty"`
 }
 
 // Replay membership at measurement time. Current occupancy cannot establish
@@ -109,7 +111,10 @@ func readLineages(tx *sql.Tx, site, asOf string) ([]Lineage, error) {
 			return nil
 		}
 		row := &out[pos.index]
-		row.Points = append(row.Points, LineagePoint{Day: at[:10], Grams: *v.TotalWeightG / float64(*v.SampleCount)})
+		row.Points = append(row.Points, LineagePoint{
+			Day: at[:10], Grams: *v.TotalWeightG / float64(*v.SampleCount),
+			SampleCount: *v.SampleCount, TotalWeightG: v.TotalWeightG,
+		})
 		return nil
 	}, site, asOf, site, asOf)
 	return out, err

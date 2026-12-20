@@ -37,8 +37,9 @@
   top: calc(var(--analysis-pin) + 76px);
   align-self: start;
 }
-.lineage-chart h2 {
-  font-size: 22px;
+.analysis .lineage-chart h2 {
+  font-size: clamp(20px, 1.8vw, 24px);
+  font-weight: 650;
 }
 .lineage-summary {
   margin: 4px 0 10px;
@@ -148,7 +149,7 @@
   flex: 1;
   min-width: 0;
   gap: 10px;
-  font-size: clamp(17px, 1.6vw, 22px);
+  line-height: 1.25;
   letter-spacing: -0.02em;
 }
 .lineage-title h2 span {
@@ -174,7 +175,7 @@
   color: var(--ink);
 }
 .lineage-meta {
-  margin-block: 4px 12px;
+  margin-block: 5px 8px;
   color: var(--muted);
   gap: 8px 20px;
   flex-wrap: wrap;
@@ -200,10 +201,11 @@
   padding-top: 6px;
 }
 .lineage-summary .lineage-title h2 {
-  font-size: 15px;
+  font-size: 17px;
 }
 @media (max-width: 550px) {
-  .lineage-title h2 {
+  .analysis .lineage-title h2 {
+    font-size: 17px;
     gap: 6px;
   }
   .trace-action {

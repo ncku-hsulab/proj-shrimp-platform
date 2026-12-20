@@ -8,12 +8,13 @@ type Props = {
   batches: ReturnType<typeof batchRows>;
   mode: Mode;
   chosen: Lineage[];
+  hasOverview: boolean;
   limit: number;
   select: (ids: string[]) => void;
   more: () => void;
 };
 
-export function BatchList({ batches, mode, chosen, limit, select, more }: Props) {
+export function BatchList({ batches, mode, chosen, hasOverview, limit, select, more }: Props) {
   const canCompare = batches.length > 1 || batches[0]?.items.length > 1;
   const ids = chosen.map((row) => row.id);
   function entry(row: Lineage, nested: boolean, repeat: boolean) {
@@ -30,7 +31,7 @@ export function BatchList({ batches, mode, chosen, limit, select, more }: Props)
             <span>{row.points.length ? row.points.length + " 次秤重" : "尚無秤重"}</span>
           </small>
         </button>
-        {canCompare && (
+        {canCompare && chosen.length > 0 && (
           <button
             aria-label={(active ? "取消比較 " : "加入比較 ") + label}
             disabled={
@@ -51,6 +52,13 @@ export function BatchList({ batches, mode, chosen, limit, select, more }: Props)
       <h2>
         {mode === "pond" ? "池段" : "批次"} <small>{batches.length}</small>
       </h2>
+      {hasOverview && (
+        <div className="lineage-row" data-active={!ids.length || undefined}>
+          <button aria-pressed={!ids.length} onClick={() => select([])}>
+            <b>家系整體均重</b>
+          </button>
+        </div>
+      )}
       {batches.slice(0, limit).map(({ key, items }) => {
         if (items.length === 1) return entry(items[0], false, mode === "pond");
         const ponds = new Set(items.map((r) => r.pond));

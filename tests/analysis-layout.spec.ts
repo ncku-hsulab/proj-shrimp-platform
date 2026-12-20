@@ -160,3 +160,38 @@ test("同一日曆可編輯起訖日，取消時保留原區間", async ({ page 
   await dialog.getByRole("button", { name: "套用區間" }).click();
   await expect(trigger).not.toHaveAttribute("aria-label", before!);
 });
+
+test("同一家系先看當日跨池抽樣均重，能往返批次與總覽", async ({ page }) => {
+  await page.route("**/api/v1/analysis/*", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const day = "2026-01-10";
+    const row = { family: "F", mother: "", source: "", genes: "" };
+    data.lineages = [
+      {
+        ...row,
+        id: "a",
+        pond: "NR1-1",
+        name: "A",
+        points: [{ day, grams: 10, totalWeightG: 20, sampleCount: 2 }],
+      },
+      {
+        ...row,
+        id: "b",
+        pond: "NR1-2",
+        name: "B",
+        points: [{ day, grams: 20, totalWeightG: 120, sampleCount: 6 }],
+      },
+    ];
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/analysis");
+  const summary = page.locator(".lineage-summary");
+  await expect(summary).toContainText("17.50");
+  await expect(summary).toContainText("抽樣 8 尾");
+  await page.getByRole("button", { name: "A NR1-1", exact: true }).click();
+  await expect(summary).toContainText("10.00");
+  await page.getByRole("button", { name: "家系整體均重" }).click();
+  await expect(summary).toContainText("17.50");
+  await singleScroll(page);
+});

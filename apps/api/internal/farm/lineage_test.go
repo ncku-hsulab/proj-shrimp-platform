@@ -21,4 +21,7 @@ func TestOffspringScopesAndMixedPond(t *testing.T) {
 	if r.BatchID != a || r.Mother != "F001" || len(r.Points) != 2 || r.Points[0].Grams != 5 || r.Points[1].Grams != 6 || len(x.Lineages[1].Points) != 0 {
 		t.Fatalf("%+v", x.Lineages)
 	}
+	if point := r.Points[0]; point.SampleCount != 5 || point.TotalWeightG == nil || *point.TotalWeightG != 25 {
+		t.Fatalf("missing sampling basis: %+v", point)
+	}
 }

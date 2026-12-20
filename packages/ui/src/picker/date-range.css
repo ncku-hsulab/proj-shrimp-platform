@@ -2,23 +2,32 @@
   display: inline-flex;
   align-items: center;
   min-height: 38px;
-  gap: 9px;
-  font-size: 14px;
-  font-weight: 520;
-  color: var(--ink);
+  gap: 7px;
+  padding-inline: 8px;
+  margin-inline: -8px 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 425;
+  color: var(--muted);
   white-space: nowrap;
 }
 .date-range svg {
-  color: var(--muted);
+  width: 14px;
   flex: none;
 }
 .date-range .date-short {
   display: none;
 }
-.date-range:is(:hover, [aria-expanded="true"]) svg {
+.date-range:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--ink);
+  background: var(--hover);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .date-range {
+    transition:
+      color 0.16s,
+      background-color 0.16s;
+  }
   .date-range svg {
     transition: transform 0.18s;
   }

@@ -1,3 +1,5 @@
+import { FamilyOverview } from "./FamilyOverview";
+import { familyWeights } from "./familyWeights";
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -28,6 +30,12 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   const all = focus.group === "*";
   const list = all ? groups.flatMap(([, rows]) => rows) : (current?.[1] ?? []);
   const selected = focus.ids?.map((id) => list.find((x) => x.id === id)).filter((x) => !!x) ?? [];
+  const family = mode === "family" && !all ? (current?.[0] ?? "") : "";
+  const points = useMemo(() => familyWeights(current?.[1] ?? [], family), [current, family]);
+  const overview =
+    points.length > 0 &&
+    !selected.length &&
+    (focus.ids?.length === 0 || list.filter((row) => row.points.length).length > 1);
   const batches = batchRows(list, mode);
   const first = batches
     .slice(0, limit)
@@ -92,48 +100,60 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           <BatchList
             batches={batches}
             mode={mode}
-            chosen={chosen}
+            chosen={overview ? [] : chosen}
+            hasOverview={points.length > 0}
             limit={limit}
             select={select}
             more={() => set({ ...focus, limit: limit + 12 })}
           />
           <motion.section
-            key={chosen.map((r) => r.id).join("|")}
+            key={overview ? "family/" + family : chosen.map((r) => r.id).join("|")}
             className="lineage-chart"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.16 }}
           >
-            {chosen.length > 1 ? <h2>子代比較</h2> : <LineageTitle row={chosen[0]} />}
-            {chosen.some((r) => r.points.length > 0) ? (
-              <RangeTrend
-                summary={({ start, end }) =>
-                  chosen.map((row) => (
-                    <Summary
-                      key={row.id}
-                      row={row}
-                      range={{ start, end }}
-                      compare={chosen.length > 1}
-                    />
-                  ))
-                }
-                label="子代平均體重"
+            {overview ? (
+              <FamilyOverview
+                family={family}
+                filtered={!!search.trim()}
+                points={points}
                 height={height}
-                unit="g／尾"
-                decimals={2}
-                series={chosen.map((r, i) => ({
-                  name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
-                  points: r.points.map((x) => ({ date: x.day, value: x.grams })),
-                }))}
               />
             ) : (
               <>
-                {chosen.map((row) => (
-                  <Summary key={row.id} row={row} compare={chosen.length > 1} />
-                ))}
-                <Empty title="尚無可歸屬此批次的均重" />
+                {chosen.length > 1 ? <h2>子代比較</h2> : <LineageTitle row={chosen[0]} />}
+                {chosen.some((r) => r.points.length > 0) ? (
+                  <RangeTrend
+                    summary={({ start, end }) =>
+                      chosen.map((row) => (
+                        <Summary
+                          key={row.id}
+                          row={row}
+                          range={{ start, end }}
+                          compare={chosen.length > 1}
+                        />
+                      ))
+                    }
+                    label="子代平均體重"
+                    height={height}
+                    unit="g／尾"
+                    decimals={2}
+                    series={chosen.map((r, i) => ({
+                      name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
+                      points: r.points.map((x) => ({ date: x.day, value: x.grams })),
+                    }))}
+                  />
+                ) : (
+                  <>
+                    {chosen.map((row) => (
+                      <Summary key={row.id} row={row} compare={chosen.length > 1} />
+                    ))}
+                    <Empty title="尚無可歸屬此批次的均重" />
+                  </>
+                )}
               </>
-            )}
+            )}{" "}
           </motion.section>
         </div>
       )}
