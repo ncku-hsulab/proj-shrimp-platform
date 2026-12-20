@@ -219,8 +219,10 @@
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
+  /* Move the horizontal viewport as a unit. Sliding rows inside it would
+     create a second vertical scroll range during the entrance. */
   .month-stats,
-  .month-table tbody {
+  .month-scroll {
     animation: month-arrive 240ms var(--route-ease);
   }
   .month-meter dd > span {

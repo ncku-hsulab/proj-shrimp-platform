@@ -80,6 +80,23 @@ test("月結頁只捲動文件，搜尋、排序與完整欄名保持可見", as
   await expect(exportButton).toHaveAttribute("aria-expanded", "false");
 });
 
+test("切換月結項目的第一幀也不產生內層垂直捲軸", async ({ page }) => {
+  await page.setViewportSize({ width: 1352, height: 657 });
+  await page.goto("/month");
+  await expect(page.locator(".month-scroll")).toBeVisible();
+  // Hold the first frame. A fast machine may otherwise finish animating
+  // before Playwright reads the scroll height.
+  await page.addStyleTag({
+    content: ".month-scroll, .month-scroll * { animation-play-state: paused !important; }",
+  });
+  for (const view of ["尾數對帳", "資料覆蓋", "投料與成長"]) {
+    const button = page.getByRole("button", { name: view, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    expect((await positions(page)).vertical, view).toBeLessThanOrEqual(1);
+  }
+});
+
 test.describe("手機月結", () => {
   test.use({
     isMobile: true,
