@@ -15,6 +15,9 @@ import type {
 } from "./types";
 import { dispatch, type Command } from "./commands.generated";
 
+export type ArchiveFilter = NonNullable<
+  operations["get-api-v1-archive-by-site"]["parameters"]["query"]
+>;
 export type EventFilter = NonNullable<operations["get-api-v1-events"]["parameters"]["query"]>;
 export type Site = Pond["site"];
 export type WriteGroup = "work" | "paper" | "photos" | "materials";
@@ -238,6 +241,8 @@ export function createApi({
     trace: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/batches/{id}", { params: { path: { id } }, signal })),
     brood: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/brood", { signal })),
+    archive: (site: Site, query: ArchiveFilter, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/archive/{site}", { params: { path: { site }, query }, signal })),
     events: (query: EventFilter, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/events", { params: { query }, signal })),
     pond: (

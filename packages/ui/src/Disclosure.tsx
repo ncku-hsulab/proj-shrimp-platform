@@ -14,7 +14,7 @@ export function Disclosure({
   icon,
   className = "",
 }: {
-  label: string;
+  label: ReactNode;
   summary?: ReactNode;
   children: ReactNode;
   initial?: boolean;

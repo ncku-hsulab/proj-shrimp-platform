@@ -93,7 +93,7 @@ func (s *Store) migrate() error {
 	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 7 {
+	if version > 8 {
 		return errors.New("資料庫版本較新，請先更新程式")
 	}
 	if version == 0 {
@@ -155,6 +155,11 @@ func (s *Store) migrate() error {
 		}
 		if _, err = tx.Exec("PRAGMA user_version=7"); err != nil {
 			return err
+		}
+	}
+	if version < 8 {
+		if _, err = tx.Exec(archiveSchema + "PRAGMA user_version=8"); err != nil {
+			return fmt.Errorf("source archive: %w", err)
 		}
 	}
 	return tx.Commit()

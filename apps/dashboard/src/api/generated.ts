@@ -33,6 +33,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/archive/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get API v1 archive by site */
+        get: operations["get-api-v1-archive-by-site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/batches/{id}": {
         parameters: {
             query?: never;
@@ -616,6 +633,13 @@ export interface components {
             sex?: "male" | "female" | "mixed" | "unknown";
             /** Format: int64 */
             version: number;
+        };
+        ArchivePage: {
+            items: components["schemas"]["SourceRecord"][] | null;
+            kinds: string[] | null;
+            ponds: string[] | null;
+            /** Format: int64 */
+            total: number;
         };
         Batch: {
             family?: string;
@@ -1967,6 +1991,7 @@ export interface components {
             summary: string;
         };
         Session: {
+            archive?: boolean;
             demo: boolean;
             name: string;
             /** @enum {string} */
@@ -2015,6 +2040,17 @@ export interface components {
             ponds: components["schemas"]["Pond"][];
             /** @enum {string} */
             site: "annan" | "hualien";
+        };
+        SourceRecord: {
+            day: string;
+            fields: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            pond: string;
+            source: string;
         };
         StageShare: {
             /**
@@ -2355,6 +2391,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteAnalysis"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-api-v1-archive-by-site": {
+        parameters: {
+            query?: {
+                pond?: string;
+                kind?: string;
+                month?: string;
+                search?: string;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchivePage"];
                 };
             };
             /** @description Error */

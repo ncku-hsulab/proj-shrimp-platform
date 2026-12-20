@@ -331,11 +331,13 @@ export function PondPanel({
             <Status pond={p} />
           </div>
           <p>
-            {!allowed
-              ? "目前沒有在養批次。"
-              : p.status === "empty"
-                ? "可登記新批次，或從其他池缸移入。"
-                : "啟用後即可重新登記放養。"}
+            {user.archive && !data?.cycles.length
+              ? "尚無可核對的現行池期。"
+              : !allowed
+                ? "目前沒有在養批次。"
+                : p.status === "empty"
+                  ? "可登記新批次，或從其他池缸移入。"
+                  : "啟用後即可重新登記放養。"}
           </p>
           {allowed && (
             <Button
@@ -355,6 +357,11 @@ export function PondPanel({
             <ArrowUpRight size={14} />
           </button>
         </div>
+      )}
+      {user.archive && (
+        <button type="button" className="inline-link" onClick={() => jump.archive(p)}>
+          {p.code} 歷史資料 <ArrowUpRight size={14} />
+        </button>
       )}
       {!!data?.recent.length && (
         <DetailsRow name="最近作業" value={kinds[data.recent[0].kind]}>

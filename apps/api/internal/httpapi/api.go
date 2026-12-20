@@ -16,10 +16,11 @@ import (
 )
 
 type Session struct {
-	Name string `json:"name"`
-	Role string `json:"role" enum:"operator,admin,viewer"`
-	Site string `json:"site,omitempty" enum:"annan,hualien" doc:"限制可寫入的場別，仍可跨場追溯"`
-	Demo bool   `json:"demo"`
+	Archive bool   `json:"archive,omitempty"`
+	Name    string `json:"name"`
+	Role    string `json:"role" enum:"operator,admin,viewer"`
+	Site    string `json:"site,omitempty" enum:"annan,hualien" doc:"限制可寫入的場別，仍可跨場追溯"`
+	Demo    bool   `json:"demo"`
 }
 type Result[T any] struct{ Body T }
 type Write[T any] struct {
@@ -40,7 +41,11 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	api := humago.New(mux, config)
 	huma.Get(api, "/api/v1/session", func(ctx context.Context, _ *struct{}) (*Result[Session], error) {
 		a := access.Current(ctx)
-		return &Result[Session]{Session{a.Name, a.Role, a.Site, demo}}, nil
+		archive, err := db.HasArchive(ctx)
+		return response(Session{Name: a.Name, Role: a.Role, Site: a.Site, Demo: demo, Archive: archive}, err)
+	})
+	huma.Get(api, "/api/v1/archive/{site}", func(ctx context.Context, q *farm.ArchiveQuery) (*Result[farm.ArchivePage], error) {
+		return response(db.Archive(ctx, access.Current(ctx), *q))
 	})
 	huma.Get(api, "/api/v1/history/{site}", func(ctx context.Context, q *struct {
 		Site string `path:"site" enum:"annan,hualien"`

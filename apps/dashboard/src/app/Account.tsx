@@ -92,7 +92,7 @@ export function Account({ logout }: { logout: () => void }) {
             </div>
           </div>
           <section aria-label="顯示與操作">
-            <div className="setting-line">
+            <div className="setting-line appearance">
               <span>顯示外觀</span>
               <Appearance />
             </div>

@@ -34,7 +34,14 @@ export function useJump() {
       setTag(tag);
       void navigate({ to: area === "browse" ? "/tags" : "/breeding" });
     },
+    archive: (pond: Pond) => {
+      select(pond.site, pond.code);
+      write("sourceHistory", true);
+      write("archive/" + pond.site, { pond: pond.code });
+      void navigate({ to: area === "browse" ? "/activity" : "/records" });
+    },
     records: (filter: EventFilter) => {
+      write("sourceHistory", false);
       const scope = filter.site ?? here;
       if (scope !== here) select(scope, filter.pond);
       write("log/" + scope, { ...filter, site: scope });

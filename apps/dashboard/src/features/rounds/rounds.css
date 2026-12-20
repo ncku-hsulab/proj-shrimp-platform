@@ -109,6 +109,8 @@
     width: 100%;
   }
   .rounds .segments[data-indicator="capsule"] button {
+    flex: 1 1 0;
+    min-width: 0;
     padding-inline: 4px;
     white-space: normal;
   }

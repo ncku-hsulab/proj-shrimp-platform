@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@ui";
 import { Download } from "lucide-react";
@@ -17,7 +17,19 @@ import { LogResults } from "./LogResults";
 import { RecordFilters } from "./RecordFilters";
 import "./ledger.css";
 
+const Archive = lazy(() => import("./Archive"));
 export function Records() {
+  const { user, site } = useApp();
+  const [history, setHistory] = useWorkspaceState("sourceHistory", !!user.archive);
+  if (user.archive && history)
+    return (
+      <Suspense fallback={<Loading />}>
+        <Archive key={site} close={() => setHistory(false)} />
+      </Suspense>
+    );
+  return <LiveRecords archive={user.archive ? () => setHistory(true) : undefined} />;
+}
+function LiveRecords({ archive }: { archive?: () => void }) {
   const { board, api, queries, user, site, notice } = useApp();
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
   const [exporting, setExporting] = useState(false);
@@ -80,6 +92,7 @@ export function Records() {
             <Download size={16} />
             <span>匯出</span>
           </Button>
+          {archive && <Button onClick={archive}>歷史資料</Button>}
           <NewRecord filter={filter} />
         </div>
       </div>

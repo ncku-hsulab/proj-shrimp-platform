@@ -1,0 +1,112 @@
+.archive-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(140px, 1fr) minmax(120px, 1fr) minmax(155px, 1fr);
+  gap: 8px;
+}
+.archive-filters > * {
+  width: 100%;
+  min-width: 0;
+}
+.archive-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 6px;
+}
+.archive-pages output {
+  font-size: 13px;
+  color: var(--muted);
+  margin-inline-end: auto;
+}
+.archive-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.archive-list .disclosure {
+  border-bottom: 1px solid var(--line);
+}
+.archive-list .disclosure > button {
+  min-height: 58px;
+}
+.archive-title {
+  display: grid;
+  grid-template-columns: 112px 104px minmax(100px, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.archive-title span:first-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.archive-list dl {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  margin: 0;
+  padding: 12px 0;
+}
+.archive-list dd {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.archive-list dt,
+.archive-list p {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@container ledger (max-width:760px) {
+  .archive-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .archive-title {
+    grid-template-columns: auto auto 1fr;
+    font-size: 13px;
+  }
+  .archive-pages .btn {
+    padding-inline: 7px;
+  }
+}
+.archive-list .disclosure > button .archive-title {
+  text-align: left;
+  color: var(--ink);
+  white-space: normal;
+  font-size: 14px;
+}
+.archive-list .disclosure > button .archive-title span:last-child {
+  text-align: left;
+  white-space: normal;
+}
+.archive-list .disclosure > button > span:first-child {
+  min-width: 0;
+  max-width: 62%;
+}
+@container ledger (max-width:760px) {
+  .archive-list .disclosure > button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    padding-block: 10px;
+  }
+  .archive-list .disclosure > button > span:first-child {
+    max-width: none;
+  }
+  .archive-list .disclosure > button > span:nth-child(2) {
+    text-align: start;
+    grid-row: 2;
+    max-width: 100%;
+  }
+  .archive-list .disclosure > button > svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .archive-list .disclosure > button[aria-expanded="true"] > span:nth-child(2) {
+    display: none;
+  }
+}
