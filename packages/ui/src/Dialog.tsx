@@ -40,6 +40,11 @@ export function Dialog(props: DialogProps) {
   );
 }
 
+// A nested sheet can receive focus before Radix transfers its document
+// keydown listener. Register owners before autofocus so an early Escape
+// addressed to the parent can be redirected without closing both sheets.
+const escapeOwners = new WeakMap<Element, () => void>();
+
 function DialogLayer({
   onOpenChange,
   title,
@@ -60,6 +65,17 @@ function DialogLayer({
     busy,
     origin,
   );
+  useLayoutEffect(() => {
+    const layer = panel.current;
+    if (!layer) return;
+    escapeOwners.set(layer, () => {
+      if (present && !busy) onOpenChange(false);
+    });
+    return () => {
+      escapeOwners.delete(layer);
+    };
+  }, [panel, present, busy, onOpenChange]);
+
   // Browsers can keep dispatching Enter to an inert button until the next
   // paint. Release it now and let Radix restore the opener after the exit.
   useLayoutEffect(() => {
@@ -85,8 +101,27 @@ function DialogLayer({
           }}
           onCloseAutoFocus={focus.restore}
           onEscapeKeyDown={(e) => {
-            // A held Escape has already dismissed the nested picker or sheet.
-            if (busy || e.repeat) e.preventDefault();
+            if (e.defaultPrevented) return;
+            // An exiting sheet still owns its keystrokes, even after blur.
+            if (
+              !present ||
+              panel.current?.inert ||
+              e.repeat ||
+              e.isComposing ||
+              e.keyCode === 229
+            ) {
+              e.preventDefault();
+              return;
+            }
+            const owner = e.target instanceof Element ? e.target.closest('[role="dialog"]') : null;
+            if (owner && owner !== panel.current) {
+              e.preventDefault();
+              if (!owner.closest('[aria-hidden="true"]')) escapeOwners.get(owner)?.();
+              return;
+            }
+            if (busy || panel.current?.closest('[aria-hidden="true"]')) {
+              e.preventDefault();
+            }
           }}
         >
           <motion.div

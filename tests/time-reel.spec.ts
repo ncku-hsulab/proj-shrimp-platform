@@ -135,4 +135,37 @@ test("補登餐次的時間預設未填，午夜與跨日分開選", async ({ pa
   await expect(next).not.toBeChecked();
   await next.check();
   await expect(input).toHaveValue("00:00");
+
+  // Radix can focus a newly opened sheet before its document-level Escape
+  // handler takes ownership. Exercise that exact boundary on the next open.
+  const [cancelled] = await Promise.all([
+    page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          function cancel(event: FocusEvent) {
+            const target = event.target;
+            if (
+              !(target instanceof HTMLElement) ||
+              !target.closest(".dialog")?.querySelector(".clock-reel")
+            )
+              return;
+            document.removeEventListener("focusin", cancel, true);
+            const escape = new KeyboardEvent("keydown", {
+              key: "Escape",
+              code: "Escape",
+              bubbles: true,
+              cancelable: true,
+            });
+            resolve(!target.dispatchEvent(escape));
+          }
+          document.addEventListener("focusin", cancel, true);
+        }),
+    ),
+    open.press("Enter"),
+  ]);
+  expect(cancelled).toBe(true);
+  await expect(page.locator(".clock-reel")).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await expect(input).toHaveValue("00:00");
+  await expect(next).toBeChecked();
 });
