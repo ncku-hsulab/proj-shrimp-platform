@@ -13,6 +13,8 @@ export const categories = {
   preparation: "備餌",
   other: "其他",
 } satisfies Record<WorkStart["kind"], string>;
+export const supportsWork = (site: WorkStart["site"], kind: string) =>
+  site === "annan" || (kind !== "algae" && kind !== "preparation");
 export const states = { open: "待處理", done: "已結案", void: "已作廢" };
 export const actions = {
   start: "登記",
@@ -147,10 +149,14 @@ export function allowedActions(item: WorkItem): WorkUpdate["action"][] {
   return choices;
 }
 export type StartDraft = Omit<WorkStart, "at" | "output"> & { when: string; output: AlgaeOutput };
-export function startDraft(site: WorkStart["site"], kind: WorkStart["kind"]): StartDraft {
+export function startDraft(
+  site: WorkStart["site"],
+  kind: WorkStart["kind"],
+  date?: string,
+): StartDraft {
   return {
     id: crypto.randomUUID(),
-    when: localInput(),
+    when: date ? date + localInput().slice(10) : localInput(),
     site,
     kind,
     detail: "",

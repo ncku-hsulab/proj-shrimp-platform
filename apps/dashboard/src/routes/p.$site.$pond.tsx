@@ -19,7 +19,7 @@ function FromLabel() {
     select(target.site, target.code);
     setMode("map");
     show(matchMedia("(max-width:960px)").matches);
-    void navigate({ to: "/", replace: true });
+    void navigate({ to: "/dashboard", replace: true });
   }, [target, setMode, select, show, navigate]);
   return target ? (
     <Loading label="找到池位" />
@@ -27,7 +27,7 @@ function FromLabel() {
     <div className="center-state">
       <h1>無法識別池位</h1>
       <p>請核對標籤的場別與池號。</p>
-      <Link to="/">回到場域總覽</Link>
+      <Link to="/dashboard">回到場域總覽</Link>
     </div>
   );
 }

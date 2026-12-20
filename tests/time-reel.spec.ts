@@ -59,7 +59,7 @@ test("回看時間可點、滑、鍵入，完成才更新一次，無效時間�
   expect(times[1]).toBe("2026-10-08T07:22:00+08:00");
 });
 test("巢狀時間面板取消時保留原值，完成不會送出外層表單", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.locator(".peek-expand").tap();
   await button(page, "測水質").first().tap();
   const open = page.locator(".time-trigger").first();

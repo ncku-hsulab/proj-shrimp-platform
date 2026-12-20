@@ -29,13 +29,19 @@ func (s *Store) Prepare(demo bool) error {
 		if saved != mode {
 			return errors.New("資料庫用途不同，示範和現場請使用獨立資料庫")
 		}
+		if demo {
+			if err = seedDemoMaterials(tx, s.now()); err != nil {
+				return err
+			}
+			return tx.Commit()
+		}
 		return nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	var n int
-	if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM events) OR EXISTS(SELECT 1 FROM work_items)").Scan(&n); err != nil {
+	if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM events) OR EXISTS(SELECT 1 FROM work_items) OR EXISTS(SELECT 1 FROM materials)").Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
@@ -46,6 +52,9 @@ func (s *Store) Prepare(demo bool) error {
 	}
 	if demo {
 		d := fixture{s: s, tx: tx, now: s.now().In(taipei).Truncate(time.Minute)}
+		if err = seedDemoMaterials(tx, s.now()); err != nil {
+			return err
+		}
 		d.populate()
 		if d.err == nil {
 			d.err = d.workExamples()
@@ -235,6 +244,34 @@ func (d *fixture) workExamples() error {
 		w.At = timestamp(d.now)
 		if _, err := d.s.applyWork(d.tx, actor, w.ID, &w, WorkUpdate{ID: w.ID, At: w.At, Action: "start", Detail: w.Detail}); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// Keep demo defaults out of field databases, including on upgrades.
+func seedDemoMaterials(tx *sql.Tx, now time.Time) error {
+	var any bool
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM materials)").Scan(&any); err != nil || any {
+		return err
+	}
+	for _, site := range []string{"annan", "hualien"} {
+		items := []Material{
+			{Code: "育成 3 號", FromWeightG: number(15.), Category: "feed", Name: "育成顆粒料", Unit: "g", PackKg: number(20.)},
+			{Code: "育成 2 號", FromWeightG: number(0.), Category: "feed", Name: "育成顆粒料", Unit: "g", PackKg: number(20.)},
+			{Code: "A-01", Category: "additive", Name: "示範添加劑", Unit: "mL"},
+			{Code: "C-01", Category: "carbon", Name: "示範碳源", Unit: "g"},
+		}
+		if site == "annan" {
+			items = append(items, Material{Code: "F-01", Category: "fresh", Name: "生蚵", Unit: "g"})
+		}
+		for _, m := range items {
+			m.ID = uuid.NewString()
+			m.Site = site
+			m.Active = true
+			if _, err := saveMaterial(tx, Actor{Name: "示範班", Site: site, Role: "operator"}, MaterialChange{RequestID: uuid.NewString(), Item: m}, now); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

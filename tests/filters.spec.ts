@@ -1,9 +1,10 @@
+import { switchEast } from "./location";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
 test("切換池況條件保留原圖，定位符合的池，清除不換頁", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   for (const name of ["立體", "平面"]) {
     const mode = page.getByRole("button", { name, exact: true });
     await mode.tap();
@@ -36,20 +37,22 @@ test("先調整多個條件，不移動清單、不發出中間查詢，取消�
   await page.goto("/records");
   const list = page.locator(".log-row").first();
   await expect(list).toBeVisible();
+  await switchEast(page);
+  await expect(page.locator(".log-row").first()).toContainText(/12|2-|6-/);
   const original = (await list.boundingBox())!.y;
   const initial = reads.length;
   const open = page.locator(".filter-toggle");
   const sheet = page.getByRole("dialog");
   await open.tap();
-  await sheet.getByLabel("場別").selectOption("hualien");
   await sheet.getByLabel("池缸").selectOption("12E-1");
+  await sheet.getByLabel("類別").selectOption("water");
   expect((await list.boundingBox())!.y).toBeCloseTo(original);
   await page.touchscreen.tap(120, 20);
   await expect(sheet).toHaveCount(0);
   await open.tap();
-  await expect(sheet.getByLabel("場別")).toHaveValue("");
-  await sheet.getByLabel("場別").selectOption("hualien");
+  await expect(sheet.getByLabel("池缸")).toHaveValue("");
   await sheet.getByLabel("池缸").selectOption("12E-1");
+  await sheet.getByLabel("類別").selectOption("water");
   await expect(sheet.getByLabel("類別")).not.toContainText("種蝦");
   expect(reads).toHaveLength(initial);
   await sheet.getByRole("button", { name: "套用篩選" }).tap();

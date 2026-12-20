@@ -39,7 +39,7 @@ export const Route = createRootRouteWithContext<Services>()({
   notFoundComponent: () => (
     <main className="center-state">
       <h1>找不到這個頁面</h1>
-      <Link to="/">回場域總覽</Link>
+      <Link to="/dashboard">回場域總覽</Link>
     </main>
   ),
   errorComponent: ({ reset }) => (

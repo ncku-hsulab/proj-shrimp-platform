@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { ChevronRight, ClipboardCheck, NotebookPen, Plus, ScanLine } from "lucide-react";
+import { ChevronRight, ClipboardCheck, NotebookPen, Plus, Workflow } from "lucide-react";
 import { Dialog, slideSelection } from "@ui";
 import { useApp } from "./context";
 import { sites } from "@/lib/farm";
@@ -59,9 +59,9 @@ export function EntryTray() {
             批次巡池
             <ChevronRight size={16} />
           </button>
-          <Link to="/paper" onClick={() => show(false)}>
-            <ScanLine size={19} />
-            列印與掃描紙單
+          <Link to="/" onClick={() => show(false)}>
+            <Workflow size={19} />
+            作業流程
             <ChevronRight size={16} />
           </Link>
         </div>

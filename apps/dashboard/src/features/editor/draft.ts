@@ -1,5 +1,5 @@
 import type { Command } from "@/api/commands.generated";
-import type { Allocation, Board, Entry, FeedLine, Holding, Pond } from "@/api/types";
+import type { Allocation, Board, Entry, FeedLine, Holding, MaterialRef, Pond } from "@/api/types";
 import type { EditRequest, EditorKind } from "@/app/context";
 import { localInput, timestamp } from "@/lib/time";
 import { holdingKey, makeEntry } from "@/lib/farm";
@@ -27,15 +27,23 @@ export const emptyFeed = () => ({
   residualSeen: "",
 });
 function fields(data: object): Fields {
-  return Object.fromEntries(
-    Object.entries(data)
-      .filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean")
-      .map(([k, v]) => [k, String(v)]),
-  );
+  const ref = (data as { material?: MaterialRef }).material;
+  return {
+    ...(ref ? { materialId: ref.id, materialVersion: String(ref.version) } : {}),
+    ...Object.fromEntries(
+      Object.entries(data)
+        .filter(([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean")
+        .map(([k, v]) => [k, String(v)]),
+    ),
+  };
 }
 export function newDraft(req: EditRequest, kind: EditorKind): Draft {
   const { pond: p, event: e } = req;
-  const when = e ? localInput(new Date(e.at)) : localInput();
+  const when = e
+    ? localInput(new Date(e.at))
+    : req.journalDate
+      ? req.journalDate + localInput().slice(10)
+      : localInput();
   if (kind === "receive" && req.shipment) {
     return {
       entry: {
@@ -54,21 +62,33 @@ export function newDraft(req: EditRequest, kind: EditorKind): Draft {
   }
   const entry = makeEntry(p, timestamp(when));
   const obs = e?.data.observation;
-  const item = obs?.water ?? obs?.sample ?? obs?.feed ?? obs?.check ?? obs?.journal ?? e?.data.lab;
+  const item =
+    obs?.water ??
+    obs?.additive ??
+    obs?.sample ??
+    obs?.feed ??
+    obs?.check ??
+    obs?.journal ??
+    e?.data.lab;
   const values: Fields = {
-    kind: kind === "journal" ? "operation" : "routine",
+    unit: "g",
+    kind: kind === "journal" ? (req.journalKind ?? "operation") : "routine",
     mode: p.site === "hualien" ? "daily" : "meal",
     meal: req.feedDay ? "" : String(p.todayFeeds + 1),
     day: req.feedDay ?? "",
-    reason: req.send ? "send" : "transfer",
+    reason: req.send ? "send" : req.assignment === "retain" ? "retain" : "transfer",
     basis: "counted",
     sex: "mixed",
     purpose: "food",
-    action: { active: "hold", holding: "resume", disabled: "enable", empty: "disable" }[p.status],
+    action:
+      req.assignment === "close"
+        ? "close"
+        : { active: "hold", holding: "resume", disabled: "enable", empty: "disable" }[p.status],
     result: "pending",
     ...fields(item ?? {}),
   };
   if (kind === "journal") {
+    Object.assign(values, fields(obs?.journal?.inspection ?? {}));
     values.response = obs?.journal?.action ?? "";
     values.result = obs?.journal?.result ?? "";
   }
@@ -82,7 +102,10 @@ export function newDraft(req: EditRequest, kind: EditorKind): Draft {
   const lines = obs?.feed?.lines?.map(fields);
   return {
     entry,
-    when: req.feedDay ? req.feedDay + "T" : when,
+    when: req.feedDay
+      ? req.feedDay +
+        (req.assignment === "feed" && req.feedDay === when.slice(0, 10) ? when.slice(10) : "T")
+      : when,
     values,
     lines: lines?.length ? lines : [emptyFeed()],
     stages: obs?.check?.stages?.map(fields) ?? [{ stage: "", percent: "" }],
@@ -124,9 +147,15 @@ export const readings = {
 function text(f: Fields, key: string) {
   return f[key]?.trim() || undefined;
 }
+function reference(row: Fields): MaterialRef | undefined {
+  return row.materialId
+    ? { id: row.materialId, version: required(row.materialVersion, "品項版本") }
+    : undefined;
+}
 function rowToFeed(row: Fields): FeedLine {
   return {
     code: row.code.trim(),
+    material: reference(row),
     unit: pick(row.unit, feedUnits),
     planned: numberValue(row.planned),
     offered: numberValue(row.offered),
@@ -234,6 +263,17 @@ export function serialize(
       };
       break;
     }
+    case "additive": {
+      const material = reference(f);
+      if (!material || !f.code) throw new Error("請選擇添加劑");
+      const amount = required(f.amount, "添加量");
+      if (amount <= 0) throw new Error("添加量須大於零");
+      command = {
+        kind,
+        data: { material, code: f.code, amount, unit: pick(f.unit, feedUnits), lot: txt("lot") },
+      };
+      break;
+    }
     case "feed": {
       const meal = pond.site === "annan";
       if (req.feedDay) {
@@ -276,6 +316,7 @@ export function serialize(
           estimatedCount: val("estimatedCount"),
           sex: pick(f.sex, ["male", "female", "mixed"] as const),
           feedCode: txt("feedCode"),
+          material: reference(f),
         },
       };
       break;
@@ -300,12 +341,27 @@ export function serialize(
         },
       };
       break;
-    case "journal":
+    case "journal": {
+      const inspection =
+        req.assignment === "checklist" || req.event?.data.observation?.journal?.inspection
+          ? {
+              count: val("count"),
+              maleCount: val("maleCount"),
+              femaleCount: val("femaleCount"),
+              molts: val("molts"),
+              deaths: val("deaths"),
+              residualM: f.residualM ? pick(f.residualM, ["yes", "no"] as const) : undefined,
+              residualK: f.residualK ? pick(f.residualK, ["yes", "no"] as const) : undefined,
+            }
+          : undefined;
+      if (inspection && Object.values(inspection).every((x) => x === undefined))
+        throw new Error("請填寫至少一項巡檢觀察");
       command = {
         kind,
         data: {
           kind: pick(f.kind, ["monthly", "incident", "operation", "handover"] as const),
-          text: f.text.trim(),
+          inspection,
+          text: inspection ? "肥育巡檢" : f.text.trim(),
           cause: txt("cause"),
           action: txt("response"),
           result: txt("result"),
@@ -313,6 +369,7 @@ export function serialize(
         },
       };
       break;
+    }
     case "lab":
       command = {
         kind,

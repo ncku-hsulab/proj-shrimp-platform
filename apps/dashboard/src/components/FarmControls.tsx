@@ -1,33 +1,6 @@
 import { Search } from "lucide-react";
-import { useApp } from "@/app/context";
-import { sites, statusNames } from "@/lib/farm";
-import type { Site } from "@/api/client";
+import { statusNames } from "@/lib/farm";
 import type { Pond } from "@/api/types";
-import { useId } from "react";
-import { ActiveSegment } from "@ui";
-
-export function SitePicker({ onSwitch }: { onSwitch?: (site: Site) => void }) {
-  const id = useId();
-  const { site, select } = useApp();
-  return (
-    <fieldset className="segments" aria-label="場別">
-      {(["annan", "hualien"] as const).map((k) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={site === k}
-          onClick={() => {
-            select(k);
-            onSwitch?.(k);
-          }}
-        >
-          {site === k && <ActiveSegment group={id} />}
-          {sites[k]}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
 export function Status({ pond }: { pond: Pond }) {
   return <span className={"chip " + pond.status}>{statusNames[pond.status]}</span>;
 }

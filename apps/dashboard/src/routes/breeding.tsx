@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/app/context";
 import { writable } from "@/lib/farm";
@@ -8,9 +8,10 @@ import { useWorkspaceState } from "@/app/state";
 
 export const Route = createFileRoute("/breeding")({ component: Breeding });
 function Breeding() {
-  const { queries, board, user, save } = useApp();
-  const data = useQuery(queries.brood());
+  const { queries, board, user, save, site } = useApp();
+  const data = useQuery({ ...queries.brood(), enabled: site === "annan" });
   const [tag] = useWorkspaceState("focusTag", "");
+  if (site !== "annan") return <Navigate to="/" replace />;
   if (!data.data)
     return data.error ? (
       <Problem error={data.error} retry={() => void data.refetch()} />

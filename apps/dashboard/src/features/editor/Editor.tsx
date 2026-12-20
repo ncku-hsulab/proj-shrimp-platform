@@ -1,6 +1,11 @@
+import { actions } from "@/lib/workflow";
+import { siteVersions } from "@/features/rounds/references";
+import { applyReference, changeFeedDay, feedReference } from "./dailyFeed";
+import { today } from "@/lib/time";
+import { available } from "@/lib/workflow";
 import { useState, useId, useRef } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   ClipboardPenLine,
@@ -8,6 +13,7 @@ import {
   FlaskConical,
   Layers,
   Microscope,
+  Pipette,
   PackageOpen,
   Scale,
   Shrimp,
@@ -18,7 +24,6 @@ import {
 } from "lucide-react";
 import { Button, Dialog, Field } from "@ui";
 import { ApiError } from "@/api/client";
-import type { Pond } from "@/api/types";
 import { useApp, type EditRequest, type EditorKind } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { sites, statusNames, writable } from "@/lib/farm";
@@ -31,6 +36,7 @@ import "./editor.css";
 
 const operations = {
   water: { name: "水質量測", Icon: Droplets },
+  additive: { name: "添加劑用量", Icon: Pipette },
   feed: { name: "投餵紀錄", Icon: Utensils },
   sample: { name: "抽樣秤重", Icon: Scale },
   check: { name: "蝦苗鏡檢", Icon: Microscope },
@@ -42,24 +48,22 @@ const operations = {
   lifecycle: { name: "池況與清池", Icon: Layers },
   receive: { name: "跨場簽收", Icon: Waves },
 };
-function available(p: Pond): EditorKind[] {
-  if (p.status === "disabled") return ["lifecycle"];
-  if (p.status === "empty") return ["stock", "lifecycle"];
-  if (p.status === "holding") return ["water", "lifecycle"];
-  const choices: EditorKind[] = ["water", "feed", "sample", "journal", "lab"];
-  if (p.site === "annan") choices.push("check");
-  if (p.holdings.length) choices.push("move", "harvest");
-  return [...choices, "stock", "lifecycle"];
-}
-
 type Props = { request: EditRequest; close: () => void };
 export default function Editor({ request, close }: Props) {
   const [open, setOpen] = useState(true);
   const [kind, setKind] = useState(request.kind);
   const [pond, setPond] = useState(request.pond);
   const { board, user } = useApp();
-  const changeable = !request.event && !request.shipment && !request.feedDay;
-  const title = kind ? (request.event ? "更正 · " : "") + operations[kind].name : "新增紀錄";
+  const changeable = !request.assignment && !request.event && !request.shipment && !request.feedDay;
+  const title = kind
+    ? (request.event ? "更正 · " : "") +
+      (request.assignment === "checklist" || request.event?.data.observation?.journal?.inspection
+        ? "肥育巡檢"
+        : request.assignment &&
+            ["close", "retain", "send", "move", "stock", "restock"].includes(request.assignment)
+          ? actions[request.assignment]
+          : operations[kind].name)
+    : "新增紀錄";
   const description = request.shipment
     ? sites[request.shipment.target]
     : "" + sites[pond.site] + " · " + pond.zone + " · " + pond.code;
@@ -152,8 +156,12 @@ function slotFor(req: EditRequest, kind: EditorKind) {
     req.pond.site,
     req.shipment ? "" : req.pond.code,
     kind,
-    req.send ? "send" : "",
-    req.event?.id ?? req.shipment?.id ?? req.feedDay ?? "",
+    req.send
+      ? "send"
+      : ["close", "retain", "checklist", "move"].includes(req.assignment ?? "")
+        ? req.assignment
+        : req.journalKind || "",
+    req.event?.id ?? req.shipment?.id ?? req.feedDay ?? req.journalDate ?? "",
   ].join("/");
 }
 function RecordForm({
@@ -163,7 +171,7 @@ function RecordForm({
   setBusy,
   id,
 }: Props & { kind: EditorKind; setBusy: (v: boolean) => void; id: string }) {
-  const { save, board } = useApp();
+  const { save, board, queries, inspect } = useApp();
   const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>("editorDrafts", {});
   const slot = slotFor(request, kind);
   const [initial, setInitial] = useState(() => drafts[slot] ?? newDraft(request, kind));
@@ -189,7 +197,8 @@ function RecordForm({
       setBusy(true);
       setConflict(false);
       try {
-        const command = serialize(kind, value, request, board);
+        if (ref.existing) throw new Error("本日已有投料量，請核對原單。");
+        const command = serialize(kind, applyReference(value, ref), request, board);
         await mutation.mutateAsync(command);
         forget();
         close();
@@ -205,8 +214,23 @@ function RecordForm({
   });
   const draft = useStore(form.store, (s) => s.values);
   const busy = useStore(form.store, (s) => s.isSubmitting);
+  const daily = kind === "feed" && request.pond.site === "hualien" && !request.event;
+  const day = draft.when.slice(0, 10);
+  const refs = useQuery({
+    ...queries.roundReferences(
+      request.pond.site,
+      day,
+      daily ? siteVersions(board, request.pond.site) : "",
+    ),
+    enabled: daily && day.length === 10 && day <= today() && day >= "1900-01-01",
+  });
+  const catalog = useQuery({ ...queries.materials(request.pond.site), enabled: daily });
+  const ref = daily ? feedReference(draft, refs.data, catalog.data) : {};
+  const displayed = applyReference(draft, ref);
   function change<K extends keyof Draft>(key: K, value: Draft[K]) {
-    cache({ ...draft, [key]: value });
+    const lines = daily && key === "when" ? changeFeedDay(draft, value as string) : draft.lines;
+    if (lines !== draft.lines) form.setFieldValue("lines", lines);
+    cache({ ...draft, lines, [key]: value });
     if (key === "values") form.setFieldValue("values", value as Draft["values"]);
     if (key === "when") form.setFieldValue("when", value as string);
     if (key === "lines") form.setFieldValue("lines", value as Draft["lines"]);
@@ -296,8 +320,26 @@ function RecordForm({
             change={(value) => change("when", value)}
           />
         )}
+        {ref.existing && (
+          <div className="span hint split">
+            <span>本日已登記投料量</span>
+            <button
+              type="button"
+              className="inline-link"
+              onClick={() => {
+                if (ref.existing) {
+                  inspect(ref.existing);
+                  close();
+                }
+              }}
+            >
+              核對原單
+            </button>
+          </div>
+        )}
+        {ref.mixed && <p className="span hint">本月有多個料號，請核對各品項用量。</p>}
         <OperationFields
-          draft={draft}
+          draft={displayed}
           kind={kind}
           request={{ ...request, pond: current ?? request.pond }}
           change={change}

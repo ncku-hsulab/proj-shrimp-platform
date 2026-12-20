@@ -10,7 +10,7 @@ export function StartOrder() {
   const [open, setOpen] = useState(false);
   const [from, choose] = useState("");
   const candidates = board.ponds.filter(
-    (p) => p.status === "active" && p.holdings.length && writable(user, p.site),
+    (p) => p.site === site && p.status === "active" && p.holdings.length && writable(user, p.site),
   );
   // Never silently swap out a previously selected source after a board refresh.
   const origin = candidates.find((p) => p.code === from);
@@ -22,7 +22,7 @@ export function StartOrder() {
     choose(initial?.code ?? "");
     setOpen(true);
   }
-  if (user.role === "viewer") return null;
+  if (!writable(user, site)) return null;
   return (
     <>
       <Button variant="primary" className="exchange-primary" onClick={start}>
@@ -80,7 +80,7 @@ export function StartOrder() {
             )}
           </>
         ) : (
-          <Empty title="目前沒有可送出的群體" detail="請先在來源場放養或分配育苗。" />
+          <Empty title="目前沒有可送出的群體" detail="請先核對本場在池批次。" />
         )}
       </Dialog>
     </>

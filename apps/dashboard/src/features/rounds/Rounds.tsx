@@ -1,3 +1,5 @@
+import { inStage, type Scope } from "@/lib/workflow";
+import { isAdditive } from "@/features/materials/catalog";
 import { TimeField } from "@/components/TimeField";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +33,9 @@ import {
 } from "./references";
 import "./rounds.css";
 
+export type RoundScope = { mode: Mode; stage: Scope; date?: string };
 type Props = {
+  scope?: RoundScope;
   board: Board;
   site: Pond["site"];
   save: (items: RoundItem[]) => Promise<void>;
@@ -47,15 +51,23 @@ export function Rounds(props: Props) {
   return <RoundDialog {...props} key={props.site} />;
 }
 
-function RoundDialog({ board, site, save, close }: Props) {
+function RoundDialog({ board, site, save, close, scope }: Props) {
   const { client, queries, inspect } = useApp();
   const original = useRef<Event | undefined>(undefined);
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
-  const [cache, setCache] = useWorkspaceState<Cache>("rounds/" + site, {});
+  const [cache, setCache] = useWorkspaceState<Cache>(
+    "rounds/" + site + (scope ? "/" + scope.stage + (scope.date ? "/" + scope.date : "") : ""),
+    {},
+  );
   const [restored] = useState(cache);
-  const [initial] = useState<Draft>(() => ({ when: localInput(), kind: "routine", rows: {} }));
+  const [initial] = useState<Draft>(() => ({
+    when: scope?.date ? scope.date + localInput().slice(10) : localInput(),
+    kind: "routine",
+    rows: {},
+  }));
   const [mode, setMode] = useState<Mode>(
-    site === "hualien" && count(cache.feed) && !count(cache.water) ? "feed" : "water",
+    scope?.mode ??
+      (site === "hualien" && count(cache.feed) && !count(cache.water) ? "feed" : "water"),
   );
   const [section, setSection] = useState(0);
   const [zone, setZone] = useState("");
@@ -81,6 +93,7 @@ function RoundDialog({ board, site, save, close }: Props) {
   const date = draft.when.slice(0, 10);
   const validDate = date.length === 10 && date >= "1900-01-01" && date <= today();
   const versions = useMemo(() => siteVersions(board, site), [board, site]);
+  const materials = useQuery({ ...queries.materials(site), enabled: mode === "feed" });
   const references = useQuery({
     ...queries.roundReferences(site, date, versions),
     enabled: validDate && !pending && open,
@@ -127,7 +140,9 @@ function RoundDialog({ board, site, save, close }: Props) {
     ({ entry }) => restored[mode]?.rows[entry.pond]?.entry.id === entry.id,
   );
   const water = mode === "water";
-  const ponds = board.ponds.filter((p) => p.site === site && eligible(p, mode));
+  const ponds = board.ponds.filter(
+    (p) => inStage(p, site, scope?.stage ?? "field") && eligible(p, mode),
+  );
   const zones = Array.from(new Set(ponds.map((p) => p.zone)));
   const visible = ponds.filter(
     (p) =>
@@ -393,7 +408,7 @@ function RoundDialog({ board, site, save, close }: Props) {
         </div>
       ) : (
         <div className="rounds" ref={editor}>
-          {site === "hualien" && (
+          {!scope && site === "hualien" && (
             <fieldset className="segments" aria-label="巡池項目">
               {(["water", "feed"] as const).map((key) => (
                 <button
@@ -506,6 +521,20 @@ function RoundDialog({ board, site, save, close }: Props) {
                 </button>
               )}
             </output>
+          )}
+          {!water && (
+            <datalist id="rounds-feed-items">
+              {materials.data?.items
+                .filter(
+                  ({ item: m }) =>
+                    m.active && !isAdditive(m) && (m.unit === "kg" || m.unit === "g"),
+                )
+                .map(({ item: m }) => (
+                  <option key={m.id} value={m.code}>
+                    {m.name}
+                  </option>
+                ))}
+            </datalist>
           )}
           {visible.length ? (
             <RoundGrid

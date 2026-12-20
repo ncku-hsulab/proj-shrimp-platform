@@ -12,6 +12,7 @@ import {
   Shrimp,
   Sprout,
   Wheat,
+  Pipette,
   type LucideIcon,
 } from "lucide-react";
 import type { Event } from "@/api/types";
@@ -20,6 +21,7 @@ import { literalMatches } from "./ledger";
 const icons: Record<Event["kind"], LucideIcon> = {
   water: Droplets,
   feed: Wheat,
+  additive: Pipette,
   sample: Scale,
   check: Microscope,
   stock: Sprout,

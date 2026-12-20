@@ -69,18 +69,21 @@ func readFieldReport(tx *sql.Tx, d *Detail, month string) error {
 
 	// Multiple checks on the same day are multiple observations, never add
 	// the counts together or treat a mortality sighting as a stock deduction.
-	return each(tx, `SELECT e.at,e.id,r.paper_id,r.reading
-      FROM events e JOIN paper_rows r ON r.entry_id=e.id
-      JOIN paper_forms f ON f.id=r.paper_id AND f.kind='checklist'
-      WHERE e.cycle_id=? AND e.kind='journal' AND e.replaced_by=''`+filter+`
+	return each(tx, `SELECT e.at,e.id,COALESCE(r.paper_id,''),COALESCE(r.reading,json_extract(e.payload,'$.observation.journal.inspection')),e.note
+      FROM events e LEFT JOIN paper_rows r ON r.entry_id=e.id
+      LEFT JOIN paper_forms f ON f.id=r.paper_id
+      WHERE e.cycle_id=? AND e.kind='journal' AND e.replaced_by='' AND (f.kind='checklist' OR json_extract(e.payload,'$.observation.journal.inspection') IS NOT NULL)`+filter+`
       ORDER BY e.at DESC,e.seq DESC`, func(r *sql.Rows) error {
 		var x ChecklistEntry
-		var raw string
-		if err := r.Scan(&x.At, &x.ID, &x.PaperID, &raw); err != nil {
+		var raw, note string
+		if err := r.Scan(&x.At, &x.ID, &x.PaperID, &raw, &note); err != nil {
 			return err
 		}
 		if err := json.Unmarshal([]byte(raw), &x.Reading); err != nil {
 			return err
+		}
+		if x.PaperID == "" {
+			x.Reading.Note = note
 		}
 		d.Checklists = append(d.Checklists, x)
 		return nil

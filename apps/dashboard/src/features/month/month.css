@@ -335,3 +335,17 @@
     min-width: 76px;
   }
 }
+
+.month-to-notes {
+  display: inline-flex;
+  width: fit-content;
+  margin-left: auto;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--muted);
+  min-height: 40px;
+}
+.month-to-notes:hover {
+  color: var(--ink);
+}

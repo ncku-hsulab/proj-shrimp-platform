@@ -54,7 +54,7 @@ export function Lookup({
   const { board, site, selected } = useApp();
   const reduce = useReducedMotion();
   const [needle, setNeedle] = useState("");
-  const [recent, remember] = useWorkspaceState<string[]>("pondSearchHistory", []);
+  const [recent, remember] = useWorkspaceState<string[]>("pondSearchHistory-" + site, []);
   const [index, focus] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const dialogFocus = useDialogFocus();
@@ -73,7 +73,7 @@ export function Lookup({
         .slice(0, 6);
     }
     return board.ponds
-      .filter((p) => matchesPond(p, query, board.batches))
+      .filter((p) => p.site === site && matchesPond(p, query, board.batches))
       .sort((a, b) => rank(a, query, site) - rank(b, query, site));
   }, [open, query, board, site, selected, recent]);
   const active = Math.min(index, results.length - 1);
@@ -151,7 +151,7 @@ export function Lookup({
                           ref={input}
                           type="search"
                           placeholder="池號、區域、批次或家系"
-                          aria-label="搜尋兩場池號、區域、眼標或家系"
+                          aria-label="搜尋本場池號、區域、眼標或家系"
                           autoComplete="off"
                           enterKeyHint="search"
                           aria-controls="pond-choices"
@@ -165,7 +165,7 @@ export function Lookup({
                     </div>
                     <output className="lookup-scope">
                       {query
-                        ? "兩場共 " + results.length + " 池"
+                        ? sites[site] + " · " + results.length + " 池"
                         : recent.length
                           ? "最近查找與待追蹤"
                           : "目前池位與待追蹤"}

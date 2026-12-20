@@ -1,3 +1,6 @@
+import { unitsFor } from "@/features/materials/catalog";
+import type { Material } from "@/api/types";
+import { MaterialField } from "@/features/materials/MaterialField";
 import { Button } from "@ui";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { EditRequest, EditorKind } from "@/app/context";
@@ -6,6 +9,7 @@ import { Input, Pick, Targets } from "./Inputs";
 import { emptyFeed, readings, units, type Draft } from "./draft";
 import {
   bases,
+  balance,
   fmt,
   getBatch,
   holdingKey,
@@ -20,6 +24,11 @@ import {
 import { today } from "@/lib/time";
 import { acceptsShipment, isZeroReceipt, shipmentFacts } from "@/features/exchange/shipment";
 
+function materialUnits(row: Record<string, string>) {
+  return row.materialId
+    ? Object.fromEntries(unitsFor(row.unit as Material["unit"]).map((u) => [u, u]))
+    : units;
+}
 type EditorProps = {
   draft: Draft;
   kind: EditorKind;
@@ -123,6 +132,24 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
           <p className="span fine">未量測請留空。實測 0 請填 0。複測會另外保留一筆。</p>
         </>
       );
+    case "additive":
+      return (
+        <>
+          <MaterialField
+            historical={!!event}
+            label="添加劑"
+            kind="additive"
+            site={p.site}
+            values={f}
+            update={(v) => change("values", { ...f, ...v })}
+            required
+            span
+          />
+          {input("amount", "添加量", "decimal", true)}
+          <Pick {...controls} name="unit" label="單位" options={materialUnits(f)} required />
+          <Input {...controls} name="lot" label="產品批號" className="span" />
+        </>
+      );
     case "feed":
       return (
         <>
@@ -171,6 +198,11 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
                 <div key={i} className="line-item span">
                   <div className="split">
                     <b>餌料 {i + 1}</b>
+                    {line.sampleAt && (
+                      <span className="fine">
+                        沿用 {line.sampleAt.slice(5, 10).replace("-", "/")} 秤重料號
+                      </span>
+                    )}
                     {lines.length > 1 && (
                       <Button
                         variant="ghost"
@@ -189,14 +221,37 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
                     )}
                   </div>
                   <div className="form-grid">
-                    <Input
-                      {...bind}
-                      name="code"
+                    <MaterialField
+                      historical={!!event}
+                      site={p.site}
                       label="料號或名稱"
+                      kind="feed"
+                      values={line}
+                      update={(patch) =>
+                        change(
+                          "lines",
+                          lines.map((current, j) =>
+                            i === j
+                              ? {
+                                  ...current,
+                                  ...patch,
+                                  manual: "true",
+                                  sampleDay: "",
+                                  sampleAt: "",
+                                }
+                              : current,
+                          ),
+                        )
+                      }
                       required={f.stopped !== "true"}
-                      placeholder="飼料或生餌"
                     />
-                    <Pick {...bind} name="unit" label="單位" options={units} required />
+                    <Pick
+                      {...bind}
+                      name="unit"
+                      label="單位"
+                      options={materialUnits(line)}
+                      required
+                    />
                     <Input
                       {...bind}
                       name="offered"
@@ -250,7 +305,14 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
             options={{ mixed: "混養或未分", male: "公", female: "母" }}
           />
           {input("estimatedCount", "推估存量（尾）", "int")}
-          {input("feedCode", "料號")}
+          <MaterialField
+            historical={!!event}
+            site={p.site}
+            values={f}
+            update={(v) => change("values", { ...f, ...v })}
+            kind="sample"
+            label="料號"
+          />
           <p className="fine span">
             總重與樣本數成對登記。也可以單獨登記推估尾數，帳面尾數不會變更。
           </p>
@@ -315,6 +377,21 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
         </>
       );
     case "journal":
+      if (request.assignment === "checklist" || event?.data.observation?.journal?.inspection) {
+        const options = { "": "未確認", yes: "有", no: "無" };
+        return (
+          <>
+            {input("count", "在池隻數", "int")}
+            {input("femaleCount", "母蝦隻數", "int")}
+            {input("maleCount", "公蝦隻數", "int")}
+            {input("molts", "脫殼數", "int")}
+            {input("deaths", "死亡觀察數", "int")}
+            <p className="fine">死亡觀察不扣庫存。</p>
+            <Pick {...controls} name="residualM" label="殘餌 M" options={options} />
+            <Pick {...controls} name="residualK" label="殘餌 K" options={options} />
+          </>
+        );
+      }
       return (
         <>
           <Pick {...controls} name="kind" label="記事類別" options={journals} required />
@@ -380,14 +457,20 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
       return (
         <>
           {group}
-          <Pick
-            name="reason"
-            {...controls}
-            label="作業"
-            options={Object.fromEntries(
-              Object.entries(reasons).filter(([k]) => k !== "retain" || p.site === "annan"),
-            )}
-          />
+          {request.assignment !== "send" && request.assignment !== "retain" && (
+            <Pick
+              name="reason"
+              {...controls}
+              label="作業"
+              options={Object.fromEntries(
+                Object.entries(reasons).filter(([k]) =>
+                  request.assignment === "move"
+                    ? k !== "retain" && k !== "send"
+                    : k !== "retain" || p.site === "annan",
+                ),
+              )}
+            />
+          )}
           {input("stage", "移出階段")}
           {count}
           {basis}
@@ -508,19 +591,24 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
       )[p.status];
       return (
         <>
-          <Pick
-            name="action"
-            label="變更池況"
-            options={Object.fromEntries(choices.map((k) => [k, statusAction[k]]))}
-            {...controls}
-            required
-          />
+          {request.assignment !== "close" && (
+            <Pick
+              name="action"
+              label="變更池況"
+              options={Object.fromEntries(choices.map((k) => [k, statusAction[k]]))}
+              {...controls}
+              required
+            />
+          )}
           {input("explain", "原因", "text", f.action === "close")}
           <div className="span warning">
             {
               {
                 hold: "蓄養期間僅可登記水質。",
-                close: "清池前必須結清所有群體和個體。封存後保留原始紀錄，新放養另開池期。",
+                close:
+                  balance(p) > 0
+                    ? "尚有 " + fmt(balance(p)) + " 尾。請先完成收成、移出或減損登記。"
+                    : "封存後保留原始紀錄，新放養另開池期。",
                 resume: "恢復後可繼續記錄同池期的作業。",
                 disable: "停用後不能登記或移入。",
                 enable: "啟用後此處為空池。",

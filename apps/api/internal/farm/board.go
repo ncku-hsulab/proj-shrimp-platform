@@ -54,11 +54,12 @@ type Shipment struct {
 }
 
 type Board struct {
-	Ponds     []Pond     `json:"ponds" nullable:"false"`
-	Batches   []Batch    `json:"batches" nullable:"false"`
-	Shipments []Shipment `json:"shipments" nullable:"false"`
-	Now       string     `json:"now"`
-	Revision  int        `json:"revision"`
+	BatchSites map[string][]string `json:"batchSites,omitempty" doc:"依實際存量異動與交接目的地索引批次，含已結束的池期"`
+	Ponds      []Pond              `json:"ponds" nullable:"false"`
+	Batches    []Batch             `json:"batches" nullable:"false"`
+	Shipments  []Shipment          `json:"shipments" nullable:"false"`
+	Now        string              `json:"now"`
+	Revision   int                 `json:"revision"`
 }
 
 func read[T any](ctx context.Context, s *Store, fn func(*sql.Tx) (T, error)) (T, error) {
@@ -162,6 +163,20 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 		if err != nil {
 			return b, err
 		}
+		// Current holdings alone would hide a batch after harvest. An incoming
+		// batch is already relevant to the destination while awaiting receipt.
+		b.BatchSites = make(map[string][]string)
+		err = each(tx, `SELECT batch_id, site FROM legs UNION SELECT batch_id,target FROM shipments ORDER BY 1,2`, func(r *sql.Rows) error {
+			var batchID, site string
+			if err := r.Scan(&batchID, &site); err != nil {
+				return err
+			}
+			b.BatchSites[batchID] = append(b.BatchSites[batchID], site)
+			return nil
+		})
+		if err != nil {
+			return b, err
+		}
 		err = each(tx, "SELECT id,name,family,generation,mother,father,spawn_date,method,stage,raw,sex,n5 FROM batches ORDER BY rowid DESC", func(r *sql.Rows) error {
 			var x Batch
 			if err := r.Scan(&x.ID, &x.Name, &x.Family, &x.Generation, &x.Mother, &x.Father, &x.SpawnDate, &x.Method, &x.Stage, &x.Raw, &x.Sex, &x.N5); err != nil {
@@ -197,7 +212,7 @@ func (s *Store) Brood(ctx context.Context) (BroodView, error) { return read(ctx,
 
 type Event struct {
 	ID         string  `json:"id"`
-	Kind       string  `json:"kind" enum:"water,feed,sample,journal,check,stock,move,harvest,receive,lifecycle,brood,lab"`
+	Kind       string  `json:"kind" enum:"water,feed,additive,sample,journal,check,stock,move,harvest,receive,lifecycle,brood,lab"`
 	Site       string  `json:"site" enum:"annan,hualien"`
 	Pond       string  `json:"pond"`
 	CycleID    string  `json:"cycleId,omitempty"`
@@ -236,6 +251,9 @@ func (s *Store) Events(ctx context.Context, f Filter) (Page, error) {
 	return read(ctx, s, func(tx *sql.Tx) (Page, error) { return events(tx, f) })
 }
 func events(tx *sql.Tx, f Filter) (Page, error) {
+	return readEvents(tx, f, false)
+}
+func readEvents(tx *sql.Tx, f Filter, diary bool) (Page, error) {
 	where := []string{"1=1"}
 	args := []any{}
 	add := func(q string, a ...any) { where = append(where, q); args = append(args, a...) }
@@ -243,6 +261,9 @@ func events(tx *sql.Tx, f Filter) (Page, error) {
 	if !f.Audit {
 		add("e.replaced_by=''")
 		order, cursor = effectiveSeq("e"), effectiveSeq("cursor")
+	}
+	if diary {
+		add("(e.kind IN ('journal','additive') OR e.note<>'')")
 	}
 	if f.Site != "" {
 		add("e.site=?", f.Site)
@@ -267,7 +288,7 @@ func events(tx *sql.Tx, f Filter) (Page, error) {
 		add("e.kind=?", f.Kind)
 	}
 	if f.Search != "" {
-		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')||' '||COALESCE(pr.paper_id,'')),lower(?))>0", strings.TrimSpace(f.Search))
+		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')||' '||COALESCE(pr.paper_id,'')||' '||e.id),lower(?))>0", strings.TrimSpace(f.Search))
 	}
 	if f.Before != "" {
 		add("(e.at,"+order+")<(SELECT cursor.at,"+cursor+" FROM events cursor WHERE cursor.id=?)", f.Before)
@@ -311,7 +332,7 @@ type PondQuery struct {
 }
 type Detail struct {
 	IndividualMonths []IndividualMonth `json:"individualMonths,omitempty" doc:"眼標觀測逐月統計，不併入全池抽樣"`
-	Checklists       []ChecklistEntry  `json:"checklists,omitempty" doc:"有效巡檢紙單，死亡觀察不扣庫存"`
+	Checklists       []ChecklistEntry  `json:"checklists,omitempty" doc:"有效巡檢，死亡觀察不扣庫存"`
 	Cycles           []Cycle           `json:"cycles" nullable:"false"`
 	Current          string            `json:"current,omitempty"`
 	Metrics          Metrics           `json:"metrics"`
@@ -405,6 +426,10 @@ type cycleEvent struct {
 // and samples establish the scope and ADG baseline. Only two feed months are
 // needed for FCR, and cross-midnight entries follow the explicit working day.
 func cycleInputs(tx *sql.Tx, cycle, month, through string, visit func(cycleEvent)) ([]MetricInput, error) {
+	return cycleWindow(tx, cycle, month, through, "", visit)
+}
+
+func cycleWindow(tx *sql.Tx, cycle, month, through, since string, visit func(cycleEvent)) ([]MetricInput, error) {
 	query := `SELECT e.id,e.at,e.source,e.pond=t.pond,e.batch_id,e.payload,
    (SELECT SUM(l.delta) FROM legs l WHERE l.event_id=e.id AND l.cycle_id=t.cycle_id)
    FROM event_ponds t JOIN events e ON e.id=t.event_id
@@ -413,6 +438,12 @@ func cycleInputs(tx *sql.Tx, cycle, month, through string, visit func(cycleEvent
 	if through != "" {
 		query += " AND e.at<=?"
 		args = append(args, through)
+	}
+	if since != "" {
+		// Only stock events preceding the window can affect today's population.
+		query += ` AND (e.kind IN ('stock','move','receive','harvest','brood') OR
+  (e.kind IN ('sample','feed','additive') AND e.at>=?))`
+		args = append(args, since)
 	}
 	var next string
 	if month != "" {

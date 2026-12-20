@@ -1,3 +1,4 @@
+import { Modes } from "@/app/Navigation";
 import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
 import {
   LayoutGrid,
@@ -5,9 +6,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ArrowRight,
-  ChevronDown,
   Box,
-  Check,
   AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
@@ -71,7 +70,6 @@ export function Overview() {
     "overviewStatus-" + site,
     "",
   );
-  const [switching, setSwitching] = useState(false);
   const [request, locate] = useState(0);
   const [find, setFind] = useState(false);
   const compact = useCompact();
@@ -157,20 +155,6 @@ export function Overview() {
     name: k === "attention" ? "待追蹤" : statusNames[k],
     n: ponds.filter((p) => (k === "attention" ? p.attention : p.status === k)).length,
   }));
-  const title = (
-    <h1>
-      <button
-        className="choose-site"
-        type="button"
-        aria-label={sites[site]}
-        aria-haspopup="dialog"
-        onClick={() => setSwitching(true)}
-      >
-        {sites[site]}
-        <ChevronDown size={16} />
-      </button>
-    </h1>
-  );
   const lookup = <FindTrigger compact={compact} onClick={() => setFind(true)} />;
   const attention = counts.find((s) => s.key === "attention")?.n ?? 0;
   const filterLabel = counts.find((s) => s.key === status)?.name;
@@ -231,7 +215,6 @@ export function Overview() {
       <div className="field-workspace" data-inspector={pinned || undefined}>
         {compact && (
           <HandheldTitle>
-            {title}
             {view !== "list" && (
               <>
                 {filterButton}
@@ -277,12 +260,13 @@ export function Overview() {
                 </Button>
               )}
               <div className="field-title">
-                {title}
+                <h1>{sites[site]}</h1>
                 <span className="sync-time">
                   {ponds.length} 個池位 <i /> {shortDate(board.now)}{" "}
                   {formatTime(board.now).slice(-5)} 更新
                 </span>
               </div>
+              <Modes analysis />
               {!pinned && lookup}
               {view === "list" ? legend : filterButton}
             </div>
@@ -367,30 +351,6 @@ export function Overview() {
         </div>
       </Dialog>
       <PondSheet source={summary} open={phoneDetail} onOpenChange={setPhoneDetail} />
-      <Dialog open={switching} onOpenChange={setSwitching} title="切換場域">
-        <div className="site-menu">
-          {(["annan", "hualien"] as const).map((s) => (
-            <button
-              className="split"
-              type="button"
-              key={s}
-              onClick={() => {
-                select(s);
-                setSwitching(false);
-              }}
-            >
-              <span>
-                <b>{sites[s]}</b>
-                <small>
-                  {s === "annan" ? "繁殖、育苗與留種" : "育成、抽樣與收成"} ·{" "}
-                  {board.ponds.filter((p) => p.site === s).length} 池
-                </small>
-              </span>
-              {site === s ? <Check size={20} /> : <ArrowRight size={17} />}
-            </button>
-          ))}
-        </div>
-      </Dialog>
       <Lookup open={find} close={() => setFind(false)} choose={found} />
     </>
   );

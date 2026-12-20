@@ -1,3 +1,4 @@
+import { switchEast } from "./location";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -41,7 +42,7 @@ test("場域圖切換、鍵盤操作及回頁保留選池，不重取新鮮資�
     const path = new URL(r.url()).pathname;
     if (path.startsWith("/api/v1/")) requests.push(path);
   });
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("[data-pond-code]")).toHaveCount(72);
   await expect(heading(page, "NR2-3")).toBeVisible();
   await expect(page.locator(".trend-value")).toBeVisible();
@@ -105,7 +106,7 @@ test("虛擬列表逐頁讀取，保留捲動位置、查詢條件與快取", as
 });
 
 test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await button(page, "測水質").click();
   const dlg = dialog(page);
   const temperature = dlg.locator('[name="temperature"]');
@@ -154,7 +155,7 @@ test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) 
 
 test("兩位人員同時新增，過期表單需核對才可重送", async ({ page, context }) => {
   const other = await context.newPage();
-  await Promise.all([page.goto("/"), other.goto("/")]);
+  await Promise.all([page.goto("/dashboard"), other.goto("/dashboard")]);
   for (const [p, value] of [
     [page, "7.52"],
     [other, "7.62"],
@@ -184,7 +185,7 @@ test("兩位人員同時新增，過期表單需核對才可重送", async ({ pa
 });
 
 test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await button(page, "批次巡池").click();
   const dlg = dialog(page);
   await dlg.getByLabel("NR2-1 水溫").fill("27.9");
@@ -203,6 +204,8 @@ test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
 
 test("跨場差額與分池核實，餘數不會被逕列死亡", async ({ page }) => {
   await page.goto("/transfers");
+  await expect(button(page, "簽收與分池")).toHaveCount(0);
+  await switchEast(page);
   await button(page, "簽收與分池").first().click();
   const dlg = dialog(page);
   await dlg.locator('[name="received"]').fill("22796");
@@ -257,7 +260,7 @@ test("回看不提供寫入，查閱池期後可下載 CSV 與 JSON", async ({ p
 
 test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/dashboard");
   await pond(page, "NR2-3").click();
   await expect(heading(page, "NR2-3 池況")).toBeVisible();
   await button(dialog(page), "測水質").click();
@@ -267,8 +270,7 @@ test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => 
   await expect(heading(page, "NR2-3 池況")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: /開啟導覽/ }).click();
-  await dialog(page).getByRole("link", { name: "池期報表" }).click();
+  await page.getByRole("link", { name: "池期報表" }).click();
   await expect(heading(page, "養殖趨勢")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
@@ -309,7 +311,7 @@ gateway("登出或授權失效後隔離草稿及已快取的查詢", async ({ pa
     if (r.url().endsWith("/board")) n++;
     return route.continue();
   });
-  await page.goto("/");
+  await page.goto("/dashboard");
   async function login(key: string) {
     await page.getByLabel("存取金鑰").fill(key);
     await button(page, "登入").click();
@@ -502,7 +504,7 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
 
 test("從作業紀錄篩選後，新增會沿用指定的場別與池位", async ({ page }) => {
   await page.goto("/records");
-  await page.getByRole("combobox", { name: "場別", exact: true }).selectOption("hualien");
+  await switchEast(page);
   await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12A-1");
   await button(page, "新增紀錄").click();
   await expect(dialog(page).getByLabel("登記池缸")).toHaveValue("12A-1");

@@ -51,7 +51,12 @@ function makeOrder(shipment: Shipment, batch: Batch | undefined) {
 
 // The board arrives sorted by dispatch time. Keep that order within each
 // queue, with actionable arrivals before orders sent to the other station.
-export function orderIndex(shipments: Shipment[], batches: Batch[], user: Session) {
+export function orderIndex(
+  shipments: Shipment[],
+  batches: Batch[],
+  user: Session,
+  site?: Shipment["source"],
+) {
   const byId = new Map(batches.map((b) => [b.id, b]));
   const incoming: Order[] = [];
   const outgoing: Order[] = [];
@@ -59,7 +64,7 @@ export function orderIndex(shipments: Shipment[], batches: Batch[], user: Sessio
   for (const s of shipments) {
     const row = makeOrder(s, byId.get(s.batchId));
     if (row.delta !== undefined) signed.push(row);
-    else if (writable(user, s.target)) incoming.push(row);
+    else if ((!site || site === s.target) && writable(user, s.target)) incoming.push(row);
     else outgoing.push(row);
   }
   return [...incoming, ...outgoing, ...signed];

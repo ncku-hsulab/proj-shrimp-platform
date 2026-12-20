@@ -17,7 +17,7 @@ import type { WorkItem, WorkStart } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { Loading, Problem, Empty } from "@/components/States";
-import { SearchBox, SitePicker } from "@/components/FarmControls";
+import { SearchBox } from "@/components/FarmControls";
 import { WorkbookButton } from "@/components/WorkbookButton";
 import { writable, fmt } from "@/lib/farm";
 import { currentMonth, today } from "@/lib/time";
@@ -26,6 +26,7 @@ import { WorkThread } from "./WorkThread";
 import { WorkList } from "./WorkList";
 import {
   categories,
+  supportsWork,
   matchWork,
   summary,
   measurements,
@@ -87,7 +88,7 @@ export function SiteLogbook() {
 function Logbook() {
   const { site, user, queries } = useApp();
   const scope = "logbook/" + site + "/";
-  const [month, pick] = useWorkspaceState("workMonth", currentMonth);
+  const [month, pick] = useWorkspaceState(scope + "month", currentMonth);
   const [tab, choose] = useWorkspaceState<View>(scope + "view", "all");
   const [filter, setFilter] = useWorkspaceState<WorkStart["kind"] | "">(scope + "category", "");
   const [search, setSearch] = useWorkspaceState(scope + "search", "");
@@ -188,21 +189,23 @@ function Logbook() {
             )}
           </div>
           <fieldset className="work-views" aria-label="場務檢視">
-            {views.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tab === id}
-                data-view={id}
-                onClick={() => show(id)}
-              >
-                <Icon size={15} aria-hidden />
-                <span>{label}</span>
-                <small data-priority={(id === "priority" && counts[id] > 0) || undefined}>
-                  {counts[id]}
-                </small>
-              </button>
-            ))}
+            {views
+              .filter((v) => supportsWork(site, v.id))
+              .map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={tab === id}
+                  data-view={id}
+                  onClick={() => show(id)}
+                >
+                  <Icon size={15} aria-hidden />
+                  <span>{label}</span>
+                  <small data-priority={(id === "priority" && counts[id] > 0) || undefined}>
+                    {counts[id]}
+                  </small>
+                </button>
+              ))}
           </fieldset>
           <div
             className="work-filters"
@@ -244,9 +247,6 @@ function Logbook() {
           <div className="work-reveal" data-visible={expanded}>
             <div>
               <div className="work-options" ref={options} id={criteria}>
-                <div className="work-site">
-                  <SitePicker />
-                </div>
                 <div className="work-period">
                   <button
                     type="button"
@@ -298,11 +298,13 @@ function Logbook() {
                       onChange={(e) => setFilter(e.target.value as WorkStart["kind"] | "")}
                     >
                       <option value="">所有類別</option>
-                      {Object.entries(categories).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
+                      {Object.entries(categories)
+                        .filter(([k]) => supportsWork(site, k))
+                        .map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        ))}
                     </select>
                   )}
                   <select

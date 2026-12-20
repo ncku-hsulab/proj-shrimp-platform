@@ -8,7 +8,7 @@
 }
 .log-panel .toolbar {
   display: grid;
-  grid-template-columns: minmax(224px, 1.65fr) repeat(3, minmax(102px, 0.68fr)) repeat(
+  grid-template-columns: minmax(224px, 1.65fr) repeat(2, minmax(102px, 0.68fr)) repeat(
       2,
       minmax(144px, 0.83fr)
     );

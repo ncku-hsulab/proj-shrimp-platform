@@ -19,7 +19,6 @@ import { dayCount, localSecond, defaultSnapshot, timestamp, today } from "@/lib/
 import { latestReadings } from "@/lib/water";
 import { statusNames } from "@/lib/farm";
 import { HandheldTitle } from "@/app/HandheldTitle";
-import { SitePicker } from "@/components/FarmControls";
 import { Problem } from "@/components/States";
 import { AtTime } from "./AtTime";
 import { MapFrame } from "./MapFrame";
@@ -104,14 +103,14 @@ export function History() {
         className="return-live"
         aria-label="回到即時總覽"
         type="button"
-        onClick={() => void navigate({ to: "/" })}
+        onClick={() => void navigate({ to: "/dashboard" })}
       >
         <ArrowLeft size={17} />
         <span>
           回到即時<span>總覽</span>
         </span>
       </button>
-      {compact ? <SitePicker /> : <span className="read-only">唯讀 · 台北時間</span>}
+      {!compact && <span className="read-only">唯讀 · 台北時間</span>}
     </div>
   );
   return (
@@ -120,7 +119,6 @@ export function History() {
         <div className="field-detail">
           <header className="replay-heading">
             <h1>場域回看</h1>
-            <SitePicker />
           </header>
           {info ?? missing}
         </div>

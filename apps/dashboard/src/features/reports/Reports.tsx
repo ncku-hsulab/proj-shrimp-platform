@@ -25,7 +25,7 @@ import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
 import { fmt, getBatch, sexNames, sites, statusNames } from "@/lib/farm";
 import { currentMonth, shortDate } from "@/lib/time";
-import { Segments, SitePicker } from "@/components/FarmControls";
+import { Segments } from "@/components/FarmControls";
 import { Loading, Empty, Problem } from "@/components/States";
 
 import { EventLine } from "@/features/ledger/EventLine";
@@ -50,9 +50,9 @@ export function Reports() {
   const { board, user, queries, site, select, selected: p } = useApp();
   const jump = useJump();
   const navigate = useNavigate();
-  const [, setSiteMonth] = useWorkspaceState("siteMonth", currentMonth);
-  const [month, setMonth] = useWorkspaceState("reportMonth", "");
-  const [cycle, setCycle] = useWorkspaceState("reportCycle", "");
+  const [, setSiteMonth] = useWorkspaceState("siteMonth/" + site, currentMonth);
+  const [month, setMonth] = useWorkspaceState("reportMonth/" + site, "");
+  const [cycle, setCycle] = useWorkspaceState("reportCycle/" + site, "");
   const requested = cycle.startsWith(p.code + "/") ? cycle.slice(p.code.length + 1) : "";
   const query = useQuery(
     queries.pond(site, p.code, { cycle: requested || undefined, month: month || undefined }),
@@ -112,7 +112,6 @@ export function Reports() {
         retry={detail && query.error ? () => void query.refetch() : undefined}
       >
         <div className="refiner toolbar">
-          <SitePicker onSwitch={() => setCycle("")} />
           <Field label="池缸">
             <select
               value={p.code}

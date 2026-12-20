@@ -3,6 +3,7 @@ import type {Client} from 'openapi-fetch'
 import type {paths} from './generated'
 import type {Entry} from './types'
 export type Command =
+| {kind:'additive';data:paths['/api/v1/additive']['post']['requestBody']['content']['application/json']['data']}
 | {kind:'brood';data:paths['/api/v1/brood']['post']['requestBody']['content']['application/json']['data']}
 | {kind:'check';data:paths['/api/v1/check']['post']['requestBody']['content']['application/json']['data']}
 | {kind:'feed';data:paths['/api/v1/feed']['post']['requestBody']['content']['application/json']['data']}
@@ -18,6 +19,7 @@ export type Command =
 
 export function dispatch(client:Client<paths>,entry:Entry,command:Command){
  switch(command.kind){
+ case 'additive': return client.POST('/api/v1/additive',{body:{entry,data:command.data}})
  case 'brood': return client.POST('/api/v1/brood',{body:{entry,data:command.data}})
  case 'check': return client.POST('/api/v1/check',{body:{entry,data:command.data}})
  case 'feed': return client.POST('/api/v1/feed',{body:{entry,data:command.data}})

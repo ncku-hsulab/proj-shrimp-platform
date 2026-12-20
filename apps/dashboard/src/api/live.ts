@@ -3,7 +3,7 @@ import { ApiError, type Api, type WriteGroup } from "./client";
 import type { Board } from "./types";
 
 type Revisions = Record<WriteGroup | "board", number> & { day: string };
-const groups = ["work", "paper", "photos"] as const;
+const groups = ["work", "paper", "photos", "materials"] as const;
 const boardKey = ["board"] as const;
 
 function parse(frame: string): Revisions | undefined {
@@ -65,6 +65,8 @@ async function listen(
 
 function groupOf(q: Query): WriteGroup | undefined {
   switch (q.queryKey[0]) {
+    case "materials":
+      return "materials";
     case "logbook":
       return "work";
     case "paper":

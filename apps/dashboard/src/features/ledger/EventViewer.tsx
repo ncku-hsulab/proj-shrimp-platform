@@ -10,13 +10,14 @@ import { Photos } from "./Photos";
 import { details } from "./details";
 
 export default function EventViewer({ event: e, close }: { event: Event; close: () => void }) {
-  const { board, user, edit } = useApp();
+  const { board, user, edit, site } = useApp();
   const [open, setOpen] = useState(true);
   const jump = useJump();
   const pond = board.ponds.find((p) => p.site === e.site && p.code === e.pond);
   const batch = getBatch(board, e.batchId);
   const correctable =
     pond &&
+    pond.site === site &&
     pond.cycleId === e.cycleId &&
     (e.data.observation || e.data.lab) &&
     !e.replacedBy &&

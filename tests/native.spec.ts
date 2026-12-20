@@ -27,7 +27,7 @@ test.describe("單手場務", () => {
     return { x, y };
   }
   test("兩指以落點縮放，切頁記住位置，一步回到全場", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const locator = page.getByLabel("定位區域");
     await locator.selectOption({ label: "全場" });
     const sheet = page.locator(".plan-size");
@@ -46,9 +46,11 @@ test.describe("單手場務", () => {
         2,
       );
     }
-    await page.getByRole("link", { name: "紙單作業" }).tap();
+    await page.getByRole("link", { name: "作業", exact: true }).tap();
+    await page.locator("#station-tasks").getByRole("link", { name: "水質紀錄" }).tap();
+    await page.getByRole("link", { name: "掃描水質紀錄紙單" }).tap();
     await expect(page.getByRole("navigation", { name: "紙單流程" })).toBeVisible();
-    await page.getByRole("link", { name: "場域總覽" }).tap();
+    await page.getByRole("link", { name: "總覽", exact: true }).tap();
     await expect(page.locator(".zone-locator span")).toHaveText("300%");
     await expect
       .poll(async () => Math.abs((await sheet.boundingBox())!.x - after.x))
@@ -58,7 +60,7 @@ test.describe("單手場務", () => {
     expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   });
   test("直橫切換錨定檢疫室，橫向池況與回看不落入導覽列", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.locator(".pond-switcher").tap();
     const input = page.getByRole("searchbox");
     await input.fill("D6");
@@ -110,7 +112,7 @@ test.describe("單手場務", () => {
   });
 
   test("搜尋選擇池號後登記跟隨，切入紙單不留下原抽屜", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const search = page.getByRole("button", { name: "搜尋池號或批次" });
     await search.tap();
     const input = page.getByRole("searchbox");
@@ -121,9 +123,11 @@ test.describe("單手場務", () => {
     await entry.tap();
     const tray = page.getByRole("dialog", { name: "D6 · 登記作業" });
     await expect(tray).toBeVisible();
-    await tray.getByRole("link", { name: "列印與掃描紙單" }).tap();
+    await tray.getByRole("link", { name: "作業流程" }).tap();
+    await page.getByRole("link", { name: "全場巡水" }).tap();
+    await page.getByRole("link", { name: "列印水質紀錄紙單" }).tap();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("link", { name: "場域總覽" }).tap();
+    await page.getByRole("link", { name: "總覽", exact: true }).tap();
     await expect(entry).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -134,7 +138,7 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   page.on("request", (r) => {
     if (r.url().includes("/api/v1/history")) hits.push(r.url());
   });
-  await page.goto("/");
+  await page.goto("/dashboard");
   const track = page.locator(".ruler-track input");
   await expect(track).toHaveValue("168");
   const box = await track.boundingBox();
@@ -162,7 +166,7 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
 
 test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/dashboard");
   const find = page.locator(".pond-switcher");
   await find.focus();
   await page.keyboard.press("Control+k");
@@ -197,7 +201,7 @@ test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態",
 test("舊版雙色偏好會全頁套用純黑，列印仍用白紙", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("field.appearance", "split"));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/dashboard");
   for (const selector of ["html", ".masthead", ".field-canvas", ".pond-peek", ".tab-bar"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
   }
@@ -206,7 +210,7 @@ test("舊版雙色偏好會全頁套用純黑，列印仍用白紙", async ({ pa
 });
 
 test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   // A machine without a GPU still exercises the fallback test below.
   const webgl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   test.skip(!webgl, "沒有 WebGL2");
@@ -235,7 +239,7 @@ test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({
 
 test("窄螢幕排序與搜尋顯示完整池列，按 Enter 開啟排序後第一列", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 620 });
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByRole("button", { name: "清單", exact: true }).click();
   const sort = page.getByLabel("清單排序");
   await sort.selectOption("count");
@@ -256,7 +260,7 @@ test("窄螢幕排序與搜尋顯示完整池列，按 Enter 開啟排序後第�
 test("放著一班後，場域回看採用操作當下的時間，拖動中不飄移", async ({ page }) => {
   const time = (s: string) => new Date("2026-11-03T" + s + "+08:00");
   await page.clock.setFixedTime(time("01:00:00"));
-  await page.goto("/");
+  await page.goto("/dashboard");
   const open = page.locator(".time-link");
   await expect(open).toBeVisible();
   await page.clock.setFixedTime(time("08:05:32"));
@@ -275,7 +279,7 @@ test("放著一班後，場域回看採用操作當下的時間，拖動中不�
 });
 
 test("各池先顯示有資料的趨勢，切換後記住各自選擇", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const panel = page.getByRole("group", { name: "趨勢項目" });
   const metric = (name: string) => panel.getByRole("button", { name, exact: true });
   await expect(metric("均重")).toHaveAttribute("aria-pressed", "true");

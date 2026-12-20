@@ -44,12 +44,12 @@ function Distribution({ order }: { order: Order }) {
 }
 
 function Receive({ order, pin }: Pick<Props, "order" | "pin">) {
-  const { board, user, edit } = useApp();
+  const { board, user, edit, site } = useApp();
   const { shipment: s } = order;
   // The editor uses an actual pond as site context. It must never preselect
   // that pond as a destination, even if it is the only one on this site.
   const context = board.ponds.find((p) => p.site === s.target);
-  if (!writable(user, s.target))
+  if (site !== s.target || !writable(user, s.target))
     return (
       <p className="exchange-note">
         <Clock3 size={15} /> 等待收方簽收

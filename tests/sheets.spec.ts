@@ -59,7 +59,7 @@ async function track(sheet: Locator) {
 }
 
 test("點背景或下滑時面板保持清晰，退到底才卸載，短拉能取消", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   for (const method of ["outside", "drag"]) {
     const sheet = await openSheet(page);
     if (method === "drag") {
@@ -88,7 +88,7 @@ test("點背景或下滑時面板保持清晰，退到底才卸載，短拉能�
 
 test("減少動態時原地淡出，關閉後能繼續操作", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/dashboard");
   const sheet = await openSheet(page);
   await expect(sheet).toHaveCSS("opacity", "1");
   const trace = await track(sheet);
@@ -125,7 +125,7 @@ test("開立紙單的日期與表單同寬，原生日期框額外佔用內距�
 });
 
 test("觸碰數值展開池況，下拉時池號回到原列，登記仍可獨立操作", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const source = page.locator(".pond-peek");
   const label = source.locator("[data-dialog-label]");
   const metric = source.locator(".peek-data");

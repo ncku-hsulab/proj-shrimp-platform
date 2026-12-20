@@ -135,6 +135,7 @@ const GridRow = memo(function GridRow({
                 <input
                   type="text"
                   data-cell={key}
+                  list={key === "code" ? "rounds-feed-items" : undefined}
                   aria-label={name}
                   autoComplete="off"
                   enterKeyHint="next"

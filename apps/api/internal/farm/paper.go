@@ -140,6 +140,11 @@ func (s *Store) IssuePaper(ctx context.Context, a Actor, x PaperIssue) (PaperFor
 	if !errors.Is(err, errPaperMissing) {
 		return empty, err
 	}
+	if x.Kind == "feed" {
+		if _, err = resolveMaterial(tx, x.Site, x.FeedCode, "g", nil, false, nil); err != nil {
+			return empty, err
+		}
+	}
 	form := PaperForm{ID: x.ID, Site: x.Site, Date: x.Date, Kind: x.Kind, FeedCode: x.FeedCode, Meal: x.Meal, IssuedAt: timestamp(s.now()), IssuedBy: a.Name}
 	_, err = tx.Exec(`INSERT INTO paper_forms(id,site,work_date,kind,feed_code,meal,issued_at,issued_by)
 		VALUES(?,?,?,?,?,?,?,?)`, form.ID, form.Site, form.Date, form.Kind, form.FeedCode, form.Meal, form.IssuedAt, form.IssuedBy)

@@ -25,6 +25,12 @@ export function details(event: Event) {
     for (const key of Object.keys(readings) as Array<keyof typeof readings>)
       append(readings[key], water[key]);
   }
+  if (o?.additive) {
+    const x = o.additive;
+    append("品號", x.code);
+    append("添加量", x.amount, " " + x.unit);
+    append("產品批號", x.lot);
+  }
   if (o?.feed) {
     const feed = o.feed;
     append("作業日", feed.day ?? event.at.slice(0, 10));
@@ -69,6 +75,16 @@ export function details(event: Event) {
     const j = o.journal;
     append("類別", journals[j.kind]);
     append("記事", j.text);
+    if (j.inspection) {
+      const r = j.inspection;
+      append("在池隻數", r.count);
+      append("母蝦隻數", r.femaleCount);
+      append("公蝦隻數", r.maleCount);
+      append("脫殼數", r.molts);
+      append("死亡觀察數", r.deaths);
+      append("殘餌 M", r.residualM ? (r.residualM === "yes" ? "有" : "無") : undefined);
+      append("殘餌 K", r.residualK ? (r.residualK === "yes" ? "有" : "無") : undefined);
+    }
     append("原因", j.cause);
     append("處置", j.action);
     append("結果", j.result);

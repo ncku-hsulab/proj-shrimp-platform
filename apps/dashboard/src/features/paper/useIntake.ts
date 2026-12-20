@@ -1,3 +1,4 @@
+import { belongsToTask, paperKey, type PaperContext } from "./context";
 import { useApp } from "@/app/context";
 import { useWorkspaceRef, useWorkspaceState } from "@/app/state";
 import type { Board, PaperForm, PaperSubmit } from "@/api/types";
@@ -41,9 +42,9 @@ function append(
   };
 }
 
-export function useIntake() {
+export function useIntake(scope?: PaperContext) {
   const { site, board, api, queries, client, notice } = useApp();
-  const key = "paperQueue-" + site;
+  const key = "paperQueue-" + paperKey(site, scope);
   const [state, update] = useWorkspaceState<Batch>(key, empty);
   const controllerRef = useWorkspaceRef<AbortController | null>(key + "-job", null);
   const lockRef = useWorkspaceRef(key + "-posting", false);
@@ -53,6 +54,10 @@ export function useIntake() {
     update((prev) => ({ ...prev, failures: [...prev.failures, label] }));
   }
   function manual(form: PaperForm) {
+    if (form.site !== site || !belongsToTask(form, latest(), scope)) {
+      failure("請回到原作業核對這張紙單。");
+      return;
+    }
     try {
       update((prev) => ({
         ...append(prev, form, latest(), "手動回填"),
@@ -96,6 +101,8 @@ export function useIntake() {
           signal.throwIfAborted();
           if (form.site !== site)
             throw new Error("這是" + sites[form.site] + "的紙單，請切換場別再掃描。");
+          if (!belongsToTask(form, latest(), scope))
+            throw new Error("表單類型或池區不符，請回到原作業掃描。");
           client.setQueryData(queries.paper(form.id).queryKey, form);
           update((prev) => append(prev, form, latest(), source, scan));
         } catch (error) {

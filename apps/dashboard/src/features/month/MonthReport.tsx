@@ -1,12 +1,13 @@
+import { Link } from "@tanstack/react-router";
 import { ExportTools } from "@/components/ExportTools";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileJson } from "lucide-react";
+import { Download, FileJson, ArrowUpRight } from "lucide-react";
 import { Button, Field } from "@ui";
 import type { MonthRow } from "@/api/types";
 import { useApp } from "@/app/context";
-import { useWorkspaceState } from "@/app/state";
-import { SearchBox, Segments, SitePicker } from "@/components/FarmControls";
+import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
+import { SearchBox, Segments } from "@/components/FarmControls";
 import { WorkbookButton } from "@/components/WorkbookButton";
 import { Loading, Empty, Problem } from "@/components/States";
 import { fmt, sites } from "@/lib/farm";
@@ -39,8 +40,9 @@ const notes: Record<View, string> = {
 
 export function MonthReport() {
   const { site, user, queries, board } = useApp();
-  const [month, setMonth] = useWorkspaceState("siteMonth", currentMonth);
-  const [view, setView] = useWorkspaceState<View>("monthView", "growth");
+  const write = useWorkspaceWriter();
+  const [month, setMonth] = useWorkspaceState("siteMonth/" + site, currentMonth);
+  const [view, setView] = useWorkspaceState<View>("monthView/" + site, "growth");
   const [filter, setFilter] = useWorkspaceState("monthFilter/" + site, "");
   const [search, setSearch] = useWorkspaceState("monthSearch/" + site, "");
   const selected =
@@ -109,7 +111,6 @@ export function MonthReport() {
         retry={report && query.error ? () => void query.refetch() : undefined}
       >
         <div className="toolbar month-toolbar">
-          <SitePicker />
           <Field label="月結月份">
             <input
               type="month"
@@ -139,6 +140,23 @@ export function MonthReport() {
         </div>
       </ReportScope>
       <div className="stack month-content">
+        {selected && (
+          <Link
+            className="month-to-notes"
+            to="/journal"
+            onClick={() => {
+              const pond = board.ponds.find(
+                (p) => p.site === site && p.code === search.trim(),
+              )?.code;
+              write("diaryMonth/" + site, month);
+              write("diaryPond/" + site, pond ?? "");
+              write("diaryView/" + site, "month");
+            }}
+          >
+            查看月記
+            <ArrowUpRight size={15} />
+          </Link>
+        )}
         {!selected ? (
           <div className="panel">
             <Empty title="請選擇已開始的月份" />

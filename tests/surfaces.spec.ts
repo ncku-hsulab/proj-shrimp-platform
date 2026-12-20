@@ -48,7 +48,7 @@ test.describe("直向操作", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("點搜尋、取消和定位不拉伸按鈕，觸控返回不殘留焦點圈", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const open = button(page, "搜尋池號或批次");
     await expect(open).toBeVisible();
     const before = await open.boundingBox();
@@ -123,7 +123,7 @@ test.describe("直向操作", () => {
 
 test("桌機不預留品牌列，搜尋選取隨鍵盤捲動且返回焦點可見", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/dashboard");
   const open = button(page, "搜尋池號或批次");
   await expect(open).toBeVisible();
   expect(await page.locator(".masthead").evaluate((el) => el.clientHeight)).toBe(0);
@@ -167,7 +167,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
   await client.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
-  await page.goto("/");
+  await page.goto("/dashboard");
   for (const mode of ["純黑", "亮色"]) {
     await page.locator(".account").click();
     await button(page, mode).click();
@@ -219,7 +219,7 @@ test("鍵盤推高可視範圍時能選搜尋結果、看見輸入欄及儲存�
       },
       [height, shift] as const,
     );
-  await page.goto("/");
+  await page.goto("/dashboard");
   await button(page, "搜尋池號或批次").click();
   const find = page.getByRole("searchbox");
   await find.fill("NR");
@@ -315,7 +315,7 @@ test.describe("延遲載入歷史資料", () => {
         await hold;
         await route.continue();
       });
-      await page.goto("/");
+      await page.goto("/dashboard");
       const position = page.locator(".pond-peek .peek-expand b");
       const code = await page
         .locator('.plan-pond[aria-pressed="true"]')

@@ -111,6 +111,9 @@ func (o *AlgaeOutput) validate() error {
 }
 
 func (w WorkStart) validate(tx *sql.Tx) error {
+	if w.Site != "annan" && (w.Kind == "algae" || w.Kind == "preparation") {
+		return errors.New("本場未啟用藻房或備餌庫存作業")
+	}
 	if strings.TrimSpace(w.Title) == "" || textTooLong(120, w.Title) || textTooLong(400, w.Equipment) {
 		return errors.New("請核對工作標題及器具")
 	}

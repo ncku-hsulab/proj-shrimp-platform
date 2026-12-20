@@ -7,7 +7,7 @@ const button = (root: Page | Locator, name: string) =>
 const dialog = (page: Page) => page.getByRole("dialog").last();
 
 async function openHualien(page: Page) {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await button(page, "安南試驗場").click();
   await dialog(page)
     .getByRole("button", { name: /花蓮場/ })

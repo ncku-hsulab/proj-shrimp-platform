@@ -8,6 +8,7 @@ import type { AlgaeOutput, WorkStart } from "@/api/types";
 import { sites } from "@/lib/farm";
 import {
   categories,
+  supportsWork,
   makeStart,
   measurements,
   quantities,
@@ -59,10 +60,12 @@ function AlgaeFields({ values, set }: { values: AlgaeOutput; set: (v: AlgaeOutpu
 }
 export function WorkEditor({
   initialKind,
+  date,
   close,
   saved,
 }: {
   initialKind: WorkStart["kind"];
+  date?: string;
   close: () => void;
   saved: (task: WorkStart) => void;
 }) {
@@ -73,7 +76,7 @@ export function WorkEditor({
     "newWork-" + site,
     undefined,
   );
-  const [initial, setInitial] = useState(() => startDraft(site, initialKind));
+  const [initial, setInitial] = useState(() => startDraft(site, initialKind, date));
   const [resumed, resume] = useState(!!stored);
   const draft = stored ?? initial;
   const [error, setError] = useState("");
@@ -132,7 +135,7 @@ export function WorkEditor({
                 className="inline-link"
                 type="button"
                 onClick={() => {
-                  setInitial(startDraft(site, initialKind));
+                  setInitial(startDraft(site, initialKind, date));
                   remember(undefined);
                   resume(false);
                   setError("");
@@ -151,11 +154,13 @@ export function WorkEditor({
                 change({ kind, done: kind === "visit" || kind === "algae", due: undefined });
               }}
             >
-              {Object.entries(categories).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
+              {Object.entries(categories)
+                .filter(([k]) => supportsWork(site, k))
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
             </select>
           </Field>
           <TimeField

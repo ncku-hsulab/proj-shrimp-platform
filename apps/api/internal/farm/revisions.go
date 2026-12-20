@@ -8,11 +8,12 @@ import (
 // Revisions is the complete public shape of a change notification. A version
 // identifies a newer snapshot, never a row, user, account, or device.
 type Revisions struct {
-	Board  int    `json:"board"`
-	Work   int    `json:"work"`
-	Paper  int    `json:"paper"`
-	Photos int    `json:"photos"`
-	Day    string `json:"day"`
+	Board     int    `json:"board"`
+	Work      int    `json:"work"`
+	Paper     int    `json:"paper"`
+	Photos    int    `json:"photos"`
+	Materials int    `json:"materials"`
+	Day       string `json:"day"`
 }
 
 // Keep both site counts private even if the unfiltered snapshot is marshalled.
@@ -41,9 +42,10 @@ func (s *Store) RevisionSnapshot(ctx context.Context) (RevisionSnapshot, error) 
 		SELECT (SELECT COALESCE(MAX(seq),0) FROM events),
 			(SELECT COALESCE(MAX(seq),0) FROM work_steps),
 			(SELECT COUNT(*) FROM event_photos),
+            (SELECT COALESCE(MAX(seq),0) FROM material_versions),
 			(SELECT revision FROM paper_revisions WHERE site='annan'),
 			(SELECT revision FROM paper_revisions WHERE site='hualien')`).
-		Scan(&v.shared.Board, &v.shared.Work, &v.shared.Photos, &v.annan, &v.hualien)
+		Scan(&v.shared.Board, &v.shared.Work, &v.shared.Photos, &v.shared.Materials, &v.annan, &v.hualien)
 	v.shared.Day = s.now().In(taipei).Format(time.DateOnly)
 	return v, err
 }

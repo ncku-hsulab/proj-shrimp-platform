@@ -8,17 +8,22 @@ import {
   ClipboardList,
   NotebookTabs,
   Dna,
-  ScanLine,
+  Workflow,
   PanelLeft,
   ExternalLink,
   MapPinned,
-  Ellipsis,
+  CalendarRange,
+  ChartSpline,
+  NotebookPen,
   Shrimp,
+  Wheat,
   SquareArrowOutUpRight,
   UserRound,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button, Dialog } from "@ui";
+import { useCompact } from "@/hooks/useCompact";
+import { LocationSwitch } from "./LocationSwitch";
 import { Appearance } from "./Appearance";
 import { InstallApp } from "./pwa";
 import { useApp } from "./context";
@@ -28,21 +33,63 @@ import "@/styles/navigation.css";
 
 const tabBounce = { scale: [0.86, 1.06, 1] };
 const tabRest = { scale: 1 };
-const nav = [
-  { to: "/", label: "場域總覽", short: "場域", Icon: MapPinned },
+
+const operations = [
+  { to: "/", label: "作業流程", short: "流程", Icon: Workflow },
   { to: "/records", label: "作業紀錄", short: "紀錄", Icon: ClipboardList },
+  { to: "/journal", label: "月記", short: "月記", Icon: NotebookPen },
   { to: "/logbook", label: "場務交班", short: "場務", Icon: NotebookTabs },
-  { to: "/batches", label: "批次追溯", short: "批次", Icon: Dna },
   { to: "/transfers", label: "跨場交接", short: "交接", Icon: ArrowLeftRight },
   { to: "/breeding", label: "種蝦與繁殖", short: "種蝦", Icon: Shrimp },
-  { to: "/reports", label: "池期報表", short: "報表", Icon: ChartNoAxesCombined },
-  { to: "/paper", label: "紙單作業", short: "紙單", Icon: ScanLine },
+  { to: "/materials", label: "餌料與添加劑", short: "品項", Icon: Wheat },
 ] as const;
+const dashboard = [
+  { to: "/dashboard", label: "場域總覽", short: "場域", Icon: MapPinned },
+  { to: "/analysis", label: "育成分析", short: "分析", Icon: ChartSpline },
+  { to: "/reports", label: "池期報表", short: "池期", Icon: ChartNoAxesCombined },
+  { to: "/month", label: "全場月報", short: "月報", Icon: CalendarRange },
+  { to: "/batches", label: "批次追溯", short: "批次", Icon: Dna },
+] as const;
+const nav = [...operations, ...dashboard];
+export function Modes({ analysis }: { analysis: boolean }) {
+  return (
+    <nav aria-label="工作模式" className="workspace-modes">
+      {(["/", "/dashboard"] as const).map((to) => {
+        const active = (to === "/dashboard") === analysis;
+        return (
+          <Link
+            key={to}
+            to={to}
+            data-selected={active || undefined}
+            aria-current={active ? "page" : undefined}
+            activeOptions={{ exact: true }}
+          >
+            {active && (
+              <motion.span
+                className="mode-slider"
+                layoutId="mode-slider"
+                transition={{ type: "spring", stiffness: 460, damping: 38 }}
+              />
+            )}
+            {to === "/" ? "作業" : "總覽"}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 export function Navigation({ logout }: { logout: () => void }) {
-  const { user, board } = useApp();
+  const { user, board, site } = useApp();
+  const compact = useCompact();
   const current = useRouterState({ select: (s) => s.location.pathname });
-  const active = current === "/month" ? "/reports" : current === "/history" ? "/" : current;
+  const active =
+    current === "/history"
+      ? "/dashboard"
+      : current.startsWith("/tasks/") || current === "/paper"
+        ? "/"
+        : current;
+  const analysis = dashboard.some((item) => item.to === active);
   const [profile, setProfile] = useState(false);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
@@ -65,12 +112,12 @@ export function Navigation({ logout }: { logout: () => void }) {
       window.removeEventListener("keydown", escape);
     };
   }, [expanded]);
-  const [menu, setMenu] = useState(false);
-  const pending = board.shipments.filter((s) => s.received === undefined).length;
-  const available = nav.filter(
-    (item) => item.to !== "/paper" || user.role === "operator" || user.role === "admin",
-  );
-  function navItem(item: (typeof nav)[number], mode: "rail" | "tabs" | "menu") {
+
+  const pending = board.shipments.filter(
+    (s) => s.target === site && s.received === undefined,
+  ).length;
+  const available = nav.filter((item) => item.to !== "/breeding" || site === "annan");
+  function navItem(item: (typeof nav)[number], mode: "rail" | "tabs") {
     const { to, label, Icon, short } = item;
     const selected = active === to;
     return (
@@ -83,16 +130,13 @@ export function Navigation({ logout }: { logout: () => void }) {
         data-label={label}
         activeOptions={{ exact: true }}
         className={
-          "nav-link" +
-          (selected ? " active" : "") +
-          (mode === "rail" && to === "/paper" ? " paper-launch" : "")
+          "nav-link" + (selected ? " active" : "") + (to === "/" ? " workflow-launch" : "")
         }
         onClick={() => {
-          setMenu(false);
           setExpanded(false);
         }}
       >
-        {selected && mode !== "menu" && (
+        {selected && (
           <motion.span
             layoutId={"nav-" + mode}
             className="nav-current"
@@ -117,20 +161,12 @@ export function Navigation({ logout }: { logout: () => void }) {
       </Link>
     );
   }
-  const mobileTabs: readonly (typeof nav)[number][] = [
-    nav[0],
-    nav[1],
-    available.includes(nav[7]) ? nav[7] : nav[6],
-    nav[2],
-  ];
-  const moreActive = !mobileTabs.some(({ to }) => to === active);
   const accountName = user.demo ? "示範資料" : user.name;
-  const profileButton = (inMenu = false) => (
+  const profileButton = (
     <button
-      className={inMenu ? "menu-profile" : "account"}
+      className="account"
       type="button"
       onClick={() => {
-        setMenu(false);
         setExpanded(false);
         setProfile(true);
       }}
@@ -141,7 +177,7 @@ export function Navigation({ logout }: { logout: () => void }) {
         <UserRound size={17} />
       </span>
       <span className="account-name">{accountName}</span>
-      {user.demo && !inMenu && <small aria-hidden="true">示範</small>}
+      {user.demo && <small aria-hidden="true">示範</small>}
     </button>
   );
   return (
@@ -149,9 +185,16 @@ export function Navigation({ logout }: { logout: () => void }) {
       <a className="skip-link" href="#content">
         跳到主要內容
       </a>
-      <header className="masthead" data-field={active === "/" || undefined}>
-        {active === "/" && <div id="handheld-title" />}
+      <header
+        className="masthead"
+        data-field={active === "/dashboard" || undefined}
+        data-overview={analysis || undefined}
+        data-replay={current === "/history" || undefined}
+      >
         <div className="rail-shell" data-expanded={expanded || undefined}>
+          <LocationSwitch collapse={() => setExpanded(false)} />
+          {compact && current !== "/history" && <Modes analysis={analysis} />}
+          <div id="handheld-title" />
           <button
             aria-label={expanded ? "收合導覽" : "展開導覽"}
             type="button"
@@ -169,11 +212,9 @@ export function Navigation({ logout }: { logout: () => void }) {
             className="rail-nav"
             data-wide={expanded || undefined}
           >
-            {[nav[0], nav[1], nav[7], nav[2], nav[3], nav[4], nav[5], nav[6]]
-              .filter((item) => available.includes(item))
-              .map((item) => navItem(item, "rail"))}
+            {available.map((item) => navItem(item, "rail"))}
           </nav>
-          {profileButton()}
+          {profileButton}
           {user.demo && (
             <small className="rail-demo" aria-hidden="true">
               示範
@@ -181,39 +222,11 @@ export function Navigation({ logout }: { logout: () => void }) {
           )}
         </div>
       </header>
-      <nav className="tab-bar" aria-label="行動導覽">
-        {mobileTabs.map((item) => navItem(item, "tabs"))}
-        <button
-          type="button"
-          className={"nav-link more-tab" + (moreActive ? " active" : "")}
-          aria-label={"更多" + (pending ? " " + pending + " 筆待簽收" : "") + "，開啟導覽"}
-          onClick={() => setMenu(true)}
-        >
-          {moreActive && (
-            <motion.span
-              className="nav-current"
-              layoutId="nav-tabs"
-              transition={{ type: "spring", stiffness: 440, damping: 38 }}
-            />
-          )}
-          <Ellipsis size={23} />
-          <span>更多</span>
-          {pending > 0 && (
-            <span className="count" aria-label={pending + " 筆待簽收"}>
-              {pending}
-            </span>
-          )}
-        </button>
-      </nav>
-      <Dialog title="更多作業" open={menu} onOpenChange={setMenu}>
-        <nav className="drawer-nav">
-          {menu &&
-            available
-              .filter((item) => !mobileTabs.includes(item))
-              .map((item) => navItem(item, "menu"))}
+      {analysis && (
+        <nav className="tab-bar" aria-label="總覽導覽">
+          {dashboard.map((item) => navItem(item, "tabs"))}
         </nav>
-        {profileButton(true)}
-      </Dialog>
+      )}
       <Dialog
         title={user.name}
         description={

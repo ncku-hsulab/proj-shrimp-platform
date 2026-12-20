@@ -535,6 +535,15 @@ a svg.lucide {
   overflow: auto;
   overscroll-behavior: contain;
 }
+.editor-fields .field > :is(input:not([type="checkbox"], [type="radio"]), select) {
+  min-height: 44px;
+}
+.editor-fields {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

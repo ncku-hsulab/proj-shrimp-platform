@@ -1,22 +1,16 @@
 import { useNavigate } from "@tanstack/react-router";
 import { defaultSnapshot, localSecond, timestamp } from "@/lib/time";
 import { useApp } from "@/app/context";
-import { useWorkspaceState } from "@/app/state";
+import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
 import type { Site, EventFilter } from "@/api/client";
 import type { Pond } from "@/api/types";
 
 export function useJump() {
-  const { select, client, queries } = useApp();
+  const { site: here, select, client, queries } = useApp();
+  const write = useWorkspaceWriter();
   const navigate = useNavigate();
   const [, setSnapshot] = useWorkspaceState("snapshotTime", defaultSnapshot);
-  const [, setBatch] = useWorkspaceState("focusBatch", "");
-  const [, setSearch] = useWorkspaceState("batchSearch", "");
-  const [, setStage] = useWorkspaceState<"all" | "cross">("batchList", "all");
-  const [, setOffset] = useWorkspaceState("logScroll", 0);
-  const [, setMonth] = useWorkspaceState("reportMonth", "");
   const [, setTag] = useWorkspaceState("focusTag", "");
-  const [, setFilter] = useWorkspaceState<EventFilter>("log", {});
-  const [, setCycle] = useWorkspaceState("reportCycle", "");
   const [, setView] = useWorkspaceState<"list" | "map">("overviewView", "map");
   return {
     snapshot: (pond: Pond, at: string) => {
@@ -29,29 +23,32 @@ export function useJump() {
       void navigate({ to: "/history" });
     },
     batch: (id: string) => {
-      setSearch("");
-      setStage("all");
-      setBatch(id);
+      write("batchSearch/" + here, "");
+      write("batchList/" + here, "all");
+      write("focusBatch/" + here, id);
       void navigate({ to: "/batches" });
     },
     tag: (tag: string) => {
+      if (here !== "annan") select("annan");
       setTag(tag);
       void navigate({ to: "/breeding" });
     },
     records: (filter: EventFilter) => {
-      setOffset(0);
-      setFilter(filter);
+      const scope = filter.site ?? here;
+      if (scope !== here) select(scope, filter.pond);
+      write("logScroll/" + scope, 0);
+      write("log/" + scope, { ...filter, site: scope });
       void navigate({ to: "/records" });
     },
     pond: (site: Site, code: string) => {
       select(site, code);
       setView("map");
-      void navigate({ to: "/" });
+      void navigate({ to: "/dashboard" });
     },
     report: (pond: Pond, cycle = "", month = "") => {
       select(pond.site, pond.code);
-      setMonth(month);
-      setCycle(cycle ? pond.code + "/" + cycle : "");
+      write("reportMonth/" + pond.site, month);
+      write("reportCycle/" + pond.site, cycle ? pond.code + "/" + cycle : "");
       void navigate({ to: "/reports" });
     },
   };

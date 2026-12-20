@@ -8,7 +8,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test("區域放大、切換平面、跨區查找與切頁返回", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const zone = page.getByLabel("定位區域");
   await zone.selectOption({ label: "催熟區" });
   await expect(page.locator('[data-pond-code="M1"]')).toBeInViewport({ ratio: 0.7 });
@@ -50,16 +50,19 @@ test.describe("手機工作區", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+    await page.getByRole("link", { name: "作業", exact: true }).click();
     await page.getByRole("link", { name: "作業紀錄" }).click();
     await expect(page.getByRole("combobox", { name: "池缸", exact: true })).toBeHidden();
+    await expect(page.locator(".choose-site")).toHaveAccessibleName("花蓮場");
     await button(page, "篩選").click();
-    await page.getByRole("combobox", { name: "場別", exact: true }).selectOption("hualien");
     await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12E-1");
     await button(page, "套用篩選").click();
-    await expect(button(page, "篩選 2")).toBeVisible();
+    await expect(button(page, "篩選 1")).toBeVisible();
     await expect(page.locator(".filter-selection")).toContainText("花蓮場 · 12E-1");
     await expect(page.locator(".log-row").first()).toContainText("12E-1");
+    await page.getByRole("link", { name: "作業", exact: true }).click();
     await page.getByRole("link", { name: "場務交班" }).click();
+    await page.getByRole("link", { name: "作業", exact: true }).click();
     await page.getByRole("link", { name: "作業紀錄" }).click();
     await expect(page.locator(".filter-selection")).toContainText("花蓮場 · 12E-1");
     await button(page, "重設").click();
@@ -67,7 +70,7 @@ test.describe("手機工作區", () => {
   });
 
   test("亮色及純黑的池圖控制和讀值保持足夠對比", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     for (const mode of ["亮色", "純黑"]) {
       await page.locator(".account").click();
       await button(page, mode).click();
@@ -82,7 +85,7 @@ test.describe("手機工作區", () => {
   });
 
   test("池況可上滑展開、下滑收合", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const client = await page.context().newCDPSession(page);
     async function swipe(selector: string, distance: number) {
       const element = page.locator(selector).last();

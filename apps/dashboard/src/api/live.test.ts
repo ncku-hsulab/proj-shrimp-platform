@@ -5,7 +5,7 @@ import { isStreaming, watchChanges } from "./live";
 import { createServices } from "./queries";
 
 const baseUrl = "https://pond.test";
-const initial = { board: 1, work: 3, paper: 4, photos: 2, day: "2028-03-31" };
+const initial = { board: 1, work: 3, paper: 4, photos: 2, materials: 0, day: "2028-03-31" };
 const cleanup: (() => void)[] = [];
 const advance = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 function deferred<T>() {

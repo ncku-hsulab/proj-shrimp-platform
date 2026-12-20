@@ -1,3 +1,4 @@
+import { switchEast } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -28,8 +29,8 @@ test("手機報表先顯示趨勢，捲動後仍可改場、池與月份，展�
   await expect(month).toBeHidden();
   await expect(page.locator(".report-trends .trend-plot")).toBeInViewport({ ratio: 0.6 });
   await sticky(page);
+  await switchEast(page);
   await toggle.click();
-  await button(page, "花蓮場").click();
   await pond.selectOption("12E-1");
   await button(page, "本月").click();
   await expect(page.locator(".report-stats")).toContainText("飼料轉換率");

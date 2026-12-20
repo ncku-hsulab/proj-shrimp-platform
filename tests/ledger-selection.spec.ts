@@ -1,3 +1,4 @@
+import { switchEast } from "./location";
 import type { Page as EventPage } from "../apps/dashboard/src/api/types";
 import { readFile } from "node:fs/promises";
 import { test, expect, type Locator, type Page } from "@playwright/test";
@@ -113,6 +114,10 @@ test.describe("單手巡查", () => {
     await expect(bar(page)).toContainText("已選 2 筆");
     await expect(button(bar(page), "匯出所選")).toBeInViewport({ ratio: 0.95 });
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
+    await search.fill("12E-1");
+    await expect(rows(page)).toHaveCount(0);
+    await switchEast(page);
+    await expect(search).toHaveValue("");
     await search.fill("12E-1");
     await expect(rows(page).first().locator("strong mark")).toHaveText("12E-1");
     await expect(bar(page)).toHaveCount(0);

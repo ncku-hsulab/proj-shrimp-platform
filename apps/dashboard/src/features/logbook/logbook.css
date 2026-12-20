@@ -8,7 +8,7 @@
   --work-rail: clamp(183px, 17cqi, 220px);
   position: relative;
   grid-template-columns: var(--work-rail) minmax(0, 1fr) auto min-content;
-  grid-template-areas: "title month export actions" "site search criteria criteria" "views records records records";
+  grid-template-areas: "title month export actions" "views search criteria criteria" "views records records records";
   gap: 18px var(--work-gap);
   grid-template-rows: auto auto 1fr;
   align-items: start;
@@ -64,18 +64,6 @@
 }
 .work-period input[type="month"]:hover {
   background: var(--hover);
-}
-.work-site {
-  grid-area: site;
-  min-width: 0;
-}
-.work-site .segments {
-  width: 100%;
-  min-height: 38px;
-}
-.work-site .segments button {
-  flex: 1;
-  padding-inline: 4px;
 }
 .work-views {
   grid-area: views;
@@ -413,14 +401,11 @@
     --work-gap: 12px;
     grid-template-columns: minmax(170px, 0.6fr) minmax(0, 1fr) auto min-content;
     grid-template-rows: auto;
-    grid-template-areas: "title title export actions" "site month month month" "views views views views" "search search criteria criteria" "records records records records";
+    grid-template-areas: "title title export actions" "month month month month" "views views views views" "search search criteria criteria" "records records records records";
     gap: 12px;
   }
   .work-layout::before {
     display: none;
-  }
-  .work-site {
-    max-width: 230px;
   }
   .work-period {
     justify-content: end;
@@ -520,7 +505,7 @@
     grid-area: options;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "site month";
+    grid-template-areas: "month month";
     gap: 10px;
     border-bottom: 1px solid var(--line);
     padding: 2px 0 14px;
@@ -570,13 +555,6 @@
   }
   .work-options .work-download span {
     display: block;
-  }
-  .work-site {
-    max-width: none;
-  }
-  .work-site .segments button {
-    font-size: 12px;
-    min-height: 36px;
   }
   .work-period button {
     display: none;
@@ -679,10 +657,6 @@
   }
 }
 @container work (max-width:325px) {
-  .work-site .segments button {
-    padding-inline: 2px;
-    font-size: 11.5px;
-  }
   .work-space .work-period input[type="month"] {
     font-size: 12px;
   }

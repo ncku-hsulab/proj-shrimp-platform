@@ -19,19 +19,17 @@ import "./ledger.css";
 
 export function Records() {
   const { board, api, queries, selected, edit, user, site, notice } = useApp();
-  const [filter, setFilter] = useWorkspaceState<EventFilter>("log", {});
-  const filters = [filter.site, filter.pond, filter.kind, filter.from, filter.to].filter(Boolean);
+  const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
+  const filters = [filter.pond, filter.kind, filter.from, filter.to].filter(Boolean);
   const [exporting, setExporting] = useState(false);
   const activeExport = useRef<AbortController | null>(null);
   useEffect(() => () => activeExport.current?.abort(), []);
   const target = filter.pond
-    ? board.ponds.find((p) => p.code === filter.pond && (!filter.site || p.site === filter.site))
-    : filter.site && filter.site !== site
-      ? board.ponds.find((p) => p.site === filter.site)
-      : selected;
+    ? board.ponds.find((p) => p.code === filter.pond && p.site === site)
+    : selected;
   const canEnter =
     target && writable(user, target.site) && (!filter.cycle || filter.cycle === target.cycleId);
-  const [, setOffset] = useWorkspaceState("logScroll", 0);
+  const [, setOffset] = useWorkspaceState("logScroll/" + site, 0);
   const [previewOpen, setPreviewOpen] = useWorkspaceState("logPreview", true);
   const batches = useMemo(
     () => new Map(board.batches.flatMap((batch) => (batch.id ? [[batch.id, batch] as const] : []))),
@@ -42,7 +40,7 @@ export function Records() {
   const rows = useMemo(() => query.data?.pages.flatMap((v) => v.items) ?? [], [query.data]);
   const changing = filter !== deferred;
   function update(changes: EventFilter, clear = false) {
-    const next: EventFilter = clear ? changes : { ...filter, ...changes };
+    const next: EventFilter = { ...(clear ? {} : filter), ...changes, site };
     setFilter(
       Object.fromEntries(
         Object.entries(next).filter(([, v]) => v !== "" && v !== undefined && v !== false),
@@ -110,7 +108,7 @@ export function Records() {
             className="filter-toggle"
             count={filters.length}
             value={filter}
-            reset={{ search: filter.search, audit: filter.audit, batch: filter.batch }}
+            reset={{ site, search: filter.search, audit: filter.audit, batch: filter.batch }}
             apply={(next) => update(next, true)}
           >
             {(values, change) => <RecordFields filter={values} update={change} />}
@@ -146,7 +144,7 @@ export function Records() {
               <span className="chip">{getBatch(board, filter.batch)?.name} · 指定批次</span>
             )}
             {filter.cycle && <span className="chip">指定池期</span>}
-            {Object.keys(filter).length > 0 && (
+            {Object.keys(filter).some((k) => k !== "site") && (
               <Button size="sm" variant="ghost" onClick={() => update({}, true)}>
                 <RotateCcw size={14} />
                 重設
@@ -205,29 +203,6 @@ function RecordFields({
   return (
     <>
       {" "}
-      <Field label="場別">
-        <select
-          value={filter.site ?? ""}
-          onChange={(e) =>
-            update({
-              site: (e.target.value || undefined) as EventFilter["site"],
-              kind:
-                e.target.value === "hualien" && (filter.kind === "check" || filter.kind === "brood")
-                  ? undefined
-                  : filter.kind,
-              pond: undefined,
-              cycle: undefined,
-            })
-          }
-        >
-          <option value="">兩場</option>
-          {Object.entries(sites).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </Field>
       <Field label="池缸">
         <select
           value={filter.pond ?? ""}
@@ -235,13 +210,13 @@ function RecordFields({
         >
           <option value="">全部池位</option>
           {board.ponds
-            .filter((p) => !filter.site || p.site === filter.site)
+            .filter((p) => p.site === filter.site)
             .map((p) => (
               <option key={p.code}>{p.code}</option>
             ))}
         </select>
       </Field>
-      <Field className="span" label="類別">
+      <Field label="類別">
         <select value={filter.kind ?? ""} onChange={(e) => update({ kind: e.target.value })}>
           <option value="">全部作業</option>
           {Object.entries(kinds)

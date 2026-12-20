@@ -1,3 +1,6 @@
+import { paperKey, type PaperContext } from "../context";
+import { inStage, feedDayKey } from "@/lib/workflow";
+import { MaterialField } from "@/features/materials/MaterialField";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardCheck, Droplets, FilePlus2, Scale, Wheat } from "lucide-react";
@@ -7,7 +10,6 @@ import { useWorkspaceRef, useWorkspaceState } from "@/app/state";
 import { ApiError } from "@/api/client";
 import type { PaperForm } from "@/api/types";
 import { sites, writable } from "@/lib/farm";
-import { today } from "@/lib/time";
 import type { Kind } from "../schema";
 import { Picker } from "./Picker";
 import {
@@ -22,7 +24,7 @@ import {
 } from "./plan";
 import "./issue.css";
 
-type Props = { onIssued: (pages: PaperForm[]) => void };
+type Props = { scope?: PaperContext; onIssued: (pages: PaperForm[]) => void };
 type Draft = Omit<Settings, "site"> & { picks: Partial<Record<Kind, Target[]>> };
 type Batch = Plan & { busy: boolean; error?: string; editable?: boolean; mismatch?: boolean };
 
@@ -33,18 +35,23 @@ const types = [
   { kind: "checklist", name: "肥育巡檢", icon: ClipboardCheck, detail: "隻數、脫殼、死亡與殘餌" },
 ] as const;
 
-export function Issue({ onIssued }: Props) {
+export function Issue({ onIssued, scope }: Props) {
   const { user, site } = useApp();
   if (!writable(user, site)) return <p className="fine">此帳號無法在{sites[site]}開立紙單。</p>;
-  return <SiteIssue key={site} onIssued={onIssued} />;
+  return <SiteIssue key={paperKey(site, scope)} scope={scope} onIssued={onIssued} />;
 }
 
-function SiteIssue({ onIssued }: Props) {
+function SiteIssue({ onIssued, scope }: Props) {
   const { board, site, queries, api } = useApp();
-  const key = "paper/issue/" + site;
+  const now = board.now.slice(0, 10);
+  const [day] = useWorkspaceState(feedDayKey(site, now), now);
+  const fromDailyFeed = scope?.kind === "feed" && site === "hualien";
+  const selectedDate =
+    fromDailyFeed && day.length === 10 && day >= "1900-01-01" && day <= now ? day : now;
+  const key = "paper/issue/" + paperKey(site, scope) + (fromDailyFeed ? "/" + selectedDate : "");
   const [draft, setDraft] = useWorkspaceState<Draft>(key, () => ({
-    kind: "water",
-    date: today(),
+    kind: scope?.kind ?? "water",
+    date: selectedDate,
     feedCode: "",
     meal: "",
     picks: {},
@@ -63,7 +70,11 @@ function SiteIssue({ onIssued }: Props) {
   const eyes = kind === "weigh";
   const brood = useQuery({ ...queries.brood(), enabled: eyes && site === "annan" });
   const settings = { site, kind, date, feedCode, meal };
-  const available = targets(board.ponds, brood.data?.animals ?? [], settings);
+  const available = targets(
+    scope ? board.ponds.filter((p) => inStage(p, site, scope.stage)) : board.ponds,
+    brood.data?.animals ?? [],
+    settings,
+  );
   const selected = draft.picks[kind] ?? [];
   const live = new Set(available.map((row) => row.key));
   const remaining = selected.filter((row) => live.has(row.key));
@@ -138,28 +149,29 @@ function SiteIssue({ onIssued }: Props) {
     <div className="paper-issue">
       <div className="issue-grid">
         <fieldset className="issue-setup" disabled={!!batch}>
-          <legend>表單類型</legend>
-          {types.map(({ kind: id, name, detail, icon: Icon }) => {
-            if (site === "hualien" && (id === "weigh" || id === "checklist")) return null;
-            return (
-              <label className="issue-type" key={id}>
-                <Icon size={19} aria-hidden />
-                <span>
-                  <strong>{name}</strong>
-                  <small>
-                    {id === "feed" && site === "hualien" ? "每日實投總量與停餌註記" : detail}
-                  </small>
-                </span>
-                <input
-                  type="radio"
-                  name="paper-kind"
-                  checked={kind === id}
-                  value={id}
-                  onChange={() => setDraft({ ...draft, kind: id })}
-                />
-              </label>
-            );
-          })}
+          {!scope && <legend>表單類型</legend>}
+          {!scope &&
+            types.map(({ kind: id, name, detail, icon: Icon }) => {
+              if (site === "hualien" && (id === "weigh" || id === "checklist")) return null;
+              return (
+                <label className="issue-type" key={id}>
+                  <Icon size={19} aria-hidden />
+                  <span>
+                    <strong>{name}</strong>
+                    <small>
+                      {id === "feed" && site === "hualien" ? "每日實投總量與停餌註記" : detail}
+                    </small>
+                  </span>
+                  <input
+                    type="radio"
+                    name="paper-kind"
+                    checked={kind === id}
+                    value={id}
+                    onChange={() => setDraft({ ...draft, kind: id })}
+                  />
+                </label>
+              );
+            })}
           <div className="issue-fields">
             <Field label="作業日期">
               <input
@@ -172,15 +184,14 @@ function SiteIssue({ onIssued }: Props) {
             </Field>
             {kind === "feed" && (
               <div className="issue-feed">
-                <Field label="料號" required>
-                  <input
-                    required
-                    maxLength={80}
-                    placeholder="整張使用同一料號"
-                    value={feedCode}
-                    onChange={(e) => setDraft({ ...draft, feedCode: e.target.value })}
-                  />
-                </Field>
+                <MaterialField
+                  site={site}
+                  values={{ code: feedCode }}
+                  update={(v) => setDraft({ ...draft, feedCode: v.code })}
+                  label="料號"
+                  required
+                  kind="paper"
+                />
                 {site === "annan" && (
                   <Field label="餐次" required>
                     <input

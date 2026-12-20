@@ -6,6 +6,7 @@ export const sexNames = { mixed: "混養", female: "母", male: "公", unknown: 
 export const kinds: Record<Event["kind"], string> = {
   water: "水質",
   feed: "投餵",
+  additive: "添加劑",
   sample: "秤重",
   check: "鏡檢",
   stock: "放養",

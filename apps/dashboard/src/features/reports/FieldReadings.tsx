@@ -45,8 +45,11 @@ export function FieldReadings({ individualMonths, checklists, pond, cycle }: Pro
         </section>
       )}
       {!!checklists?.length && (
-        <section className="report-field" aria-label="巡檢紙單">
-          <h2>巡檢紙單</h2>
+        <section
+          className="report-field"
+          aria-label={checklists.every((r) => r.paperId) ? "巡檢紙單" : "肥育巡檢"}
+        >
+          <h2>{checklists.every((r) => r.paperId) ? "巡檢紙單" : "肥育巡檢"}</h2>
           <p>{checkBasis}</p>
           <ul>
             {checklists.map(({ id, at, paperId, reading: r }) => (
@@ -58,9 +61,13 @@ export function FieldReadings({ individualMonths, checklists, pond, cycle }: Pro
                   <button
                     type="button"
                     className="inline-link"
-                    onClick={() => jump.records({ site: "annan", pond, cycle, search: paperId })}
+                    onClick={() =>
+                      jump.records({ site: "annan", pond, cycle, search: paperId || id })
+                    }
                   >
-                    {paperId.slice(0, 8).toUpperCase()} · 第 {r.index + 1} 列{" "}
+                    {paperId
+                      ? paperId.slice(0, 8).toUpperCase() + " · 第 " + (r.index + 1) + " 列"
+                      : "手動登記"}{" "}
                     <ArrowUpRight size={14} />
                   </button>
                 </div>

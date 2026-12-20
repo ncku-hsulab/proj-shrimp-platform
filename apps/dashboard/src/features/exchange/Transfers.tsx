@@ -73,18 +73,27 @@ function Summary({ order }: { order: Order }) {
 }
 
 export function Transfers() {
-  const { board, user } = useApp();
-  const [stage, setStage] = useWorkspaceState<Stage>("exchangeStage", "all");
-  const [search, setSearch] = useWorkspaceState("exchangeQuery", "");
-  const [direction, setDirection] = useWorkspaceState<Direction>("exchangeDirection", "both");
+  const { board, user, site } = useApp();
+  const [stage, setStage] = useWorkspaceState<Stage>("exchangeStage/" + site, "all");
+  const [search, setSearch] = useWorkspaceState("exchangeQuery/" + site, "");
+  const [direction, setDirection] = useWorkspaceState<Direction>(
+    "exchangeDirection/" + site,
+    "both",
+  );
   // Empty string follows the first match. Null is an explicit collapse.
-  const [focus, setFocus] = useWorkspaceState<string | null>("exchangeFocus", "");
-  const [limit, setLimit] = useWorkspaceState("exchangeLimit", pageSize);
+  const [focus, setFocus] = useWorkspaceState<string | null>("exchangeFocus/" + site, "");
+  const [limit, setLimit] = useWorkspaceState("exchangeLimit/" + site, pageSize);
   const reduced = useReducedMotion();
   const list = useRef<HTMLDivElement>(null);
   const indexed = useMemo(
-    () => orderIndex(board.shipments, board.batches, user),
-    [board.shipments, board.batches, user],
+    () =>
+      orderIndex(
+        board.shipments.filter((s) => s.source === site || s.target === site),
+        board.batches,
+        user,
+        site,
+      ),
+    [board.shipments, board.batches, user, site],
   );
   const { rows, counts } = useMemo(
     () => filterOrders(indexed, stage, direction, search),

@@ -114,7 +114,7 @@ test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
 for (const width of [390, 1440]) {
   test("繁中、圖示與按鈕實際中心 · " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 880 });
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.locator(".zone-locator")).toBeVisible();
     const list =
       width === 390
@@ -148,7 +148,7 @@ for (const width of [390, 1440]) {
     await page.goto("/records");
     await expect(page.locator(".log-row").first()).toBeVisible();
     const ledger = await alignment(page, [
-      ".paper-launch",
+      ".workflow-launch",
       ".account",
       ".ledger-heading .btn",
       ".filter-toggle",
@@ -156,15 +156,15 @@ for (const width of [390, 1440]) {
 
     if (width === 1440) {
       await page.getByRole("button", { name: "展開導覽" }).click();
-      await expect(page.locator(".paper-launch .nav-text")).toBeVisible();
-      const rail = await alignment(page, [".paper-launch", ".account", ".panel-trigger"]);
+      await expect(page.locator(".workflow-launch .nav-text")).toBeVisible();
+      const rail = await alignment(page, [".workflow-launch", ".account", ".panel-trigger"]);
       expect(
-        rail.filter((item) => item.selector === ".paper-launch").map((item) => item.part),
+        rail.filter((item) => item.selector === ".workflow-launch").map((item) => item.part),
       ).toEqual(["文字", "圖示"]);
       ledger.push(...rail);
     }
 
-    for (const selector of width === 390 ? list : [...list, ".paper-launch"])
+    for (const selector of width === 390 ? list : [...list, ".workflow-launch"])
       expect(
         [...map, ...ledger].some((measure) => measure.selector === selector),
         selector,

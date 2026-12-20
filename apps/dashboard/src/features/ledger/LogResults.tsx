@@ -45,9 +45,12 @@ export function LogResults({
   exporting,
   download,
 }: ResultProps) {
-  const { inspect } = useApp();
-  const [offset, setOffset] = useWorkspaceState("logScroll", 0);
-  const [state, setState] = useWorkspaceState<LedgerState>("logSelection", { filter, ids: empty });
+  const { inspect, site } = useApp();
+  const [offset, setOffset] = useWorkspaceState("logScroll/" + site, 0);
+  const [state, setState] = useWorkspaceState<LedgerState>("logSelection/" + site, {
+    filter,
+    ids: empty,
+  });
   const [focused, setFocused] = useState<string>();
   const compact = useCompact();
   const [editing, edit] = useState(false);

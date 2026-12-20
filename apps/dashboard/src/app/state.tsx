@@ -63,3 +63,10 @@ export function useWorkspaceRef<T>(key: string, initial: T) {
   if (!memory) throw new Error("Missing workspace");
   return memory.get(key, () => ({ current: initial }));
 }
+
+// Cross-page links update the destination location, even before its route mounts.
+export function useWorkspaceWriter() {
+  const memory = useContext(Context);
+  if (!memory) throw new Error("Missing workspace");
+  return useCallback(<T,>(key: string, value: T) => memory.update<T>(key, value), [memory]);
+}

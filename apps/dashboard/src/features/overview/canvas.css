@@ -1,3 +1,14 @@
+.field-head .workspace-modes {
+  margin-left: auto;
+}
+.field-head .workspace-modes ~ .brief-scope {
+  margin-left: 0;
+}
+@media (min-width: 961px) and (max-width: 1120px) {
+  .field-head .workspace-modes a {
+    min-width: 50px;
+  }
+}
 .page:has(.field-workspace) {
   margin: 0 0 0 var(--rail);
   padding: 0;
@@ -34,7 +45,6 @@
   background: var(--paper);
 }
 .field-head,
-.choose-site,
 .sync-time,
 .inbound-note,
 .legend,
@@ -58,19 +68,7 @@
 .field-head .legend button {
   border-radius: 5px;
 }
-.choose-site {
-  gap: 10px;
-  font-size: clamp(24px, 2.05vw, 34px);
-  font-weight: 480;
-  letter-spacing: 0.01em;
-  text-align: left;
-}
-.choose-site svg {
-  color: var(--muted);
-}
-.choose-site:hover svg {
-  color: var(--ink);
-}
+
 .sync-time {
   font-size: 12px;
   gap: 9px;
@@ -507,9 +505,6 @@
   .history-ruler {
     margin-block: 13px 8px;
     padding-top: 12px;
-  }
-  .choose-site {
-    font-size: 25px;
   }
 }
 @media (max-width: 1120px) {

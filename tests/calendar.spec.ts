@@ -1,3 +1,4 @@
+import { switchEast } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { strFromU8, unzipSync } from "fflate";
@@ -55,8 +56,8 @@ test("花蓮手機日總量避免重複，回查月結與 FCR，下載原始品�
   await page.setViewportSize({ width: 375, height: 812 });
   const { month } = previousMonth();
   await page.goto("/reports");
+  await switchEast(page);
   await button(page, "切換報表條件").click();
-  await button(page, "花蓮場").click();
   await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12E-1");
   await page.getByLabel("報表月份").fill(month);
   await button(page, "切換報表條件").click();

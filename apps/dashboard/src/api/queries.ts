@@ -29,8 +29,10 @@ function affectedByBoard(previous: Board, current: Board) {
     switch (resource) {
       case "pond":
         return touched(param as Site, code as string);
+      case "analysis":
       case "month":
         return touched(param as Site);
+      case "diary":
       case "history":
         return (
           touched(param as Site) || transfers.some((s) => s.source === param || s.target === param)
@@ -86,11 +88,12 @@ async function loadBoard(api: Api, client: QueryClient, signal: AbortSignal) {
       // A monthly report includes elapsed days even with no overnight events.
       const [resource, , month] = query.queryKey;
       const elapsed =
-        newDay &&
-        resource === "month" &&
-        typeof month === "string" &&
-        month >= priorDay.slice(0, 7) &&
-        month <= day.slice(0, 7);
+        (newDay && resource === "analysis") ||
+        (newDay &&
+          resource === "month" &&
+          typeof month === "string" &&
+          month >= priorDay.slice(0, 7) &&
+          month <= day.slice(0, 7));
       if (!elapsed && !affected(query)) continue;
       // A slow read already in flight before this poll may contain the old
       // revision. Don't let it overwrite the new board, even on first load.
@@ -123,10 +126,26 @@ export function resources(api: Api) {
         queryKey: ["paper", id],
         queryFn: ({ signal }) => api.paper(id, signal),
       }),
+    materials: (site: Site, id?: string) =>
+      queryOptions({
+        queryKey: ["materials", site, id],
+        queryFn: ({ signal }) => api.materials(site, id, signal),
+      }),
     logbook: (site: Site, month: string) =>
       queryOptions({
         queryKey: ["logbook", site, month],
         queryFn: ({ signal }) => api.logbook(site, month, signal),
+        enabled: !!month,
+      }),
+    analysis: (site: Site) =>
+      queryOptions({
+        queryKey: ["analysis", site],
+        queryFn: ({ signal }) => api.analysis(site, signal),
+      }),
+    diary: (site: Site, month: string, pond: string) =>
+      queryOptions({
+        queryKey: ["diary", site, month, pond],
+        queryFn: ({ signal }) => api.diary(site, month, pond, signal),
         enabled: !!month,
       }),
     month: (site: Site, month: string) =>
@@ -214,6 +233,7 @@ export async function refreshChange(client: QueryClient, entry: Entry, command: 
     predicate: (q) => {
       const [resource, site, code] = q.queryKey;
       switch (resource) {
+        case "analysis":
         case "month":
           return site === entry.site;
         case "pond":
@@ -221,6 +241,7 @@ export async function refreshChange(client: QueryClient, entry: Entry, command: 
         case "brood":
           return command.kind === "brood";
         case "board":
+        case "diary":
         case "history":
         case "events":
         case "trace":

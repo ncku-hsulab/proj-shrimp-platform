@@ -1,12 +1,14 @@
+import type { RoundScope } from "./Rounds";
 import { lazy, Suspense } from "react";
 import { useApp } from "@/app/context";
 
 const Rounds = lazy(() => import("./Rounds").then((m) => ({ default: m.Rounds })));
-export function RoundsDialog({ close }: { close: () => void }) {
+export function RoundsDialog({ close, scope }: { close: () => void; scope?: RoundScope }) {
   const { board, site, api, client, notice } = useApp();
   return (
     <Suspense fallback={null}>
       <Rounds
+        scope={scope}
         board={board}
         site={site}
         close={close}

@@ -12,11 +12,12 @@ import (
 // Observation carries exactly one kind of field record. A nil measurement is
 // unknown. Zero is a measurement and must survive JSON round trips.
 type Observation struct {
-	Water   *Water   `json:"water,omitempty"`
-	Feed    *Feed    `json:"feed,omitempty"`
-	Sample  *Sample  `json:"sample,omitempty"`
-	Check   *Check   `json:"check,omitempty"`
-	Journal *Journal `json:"journal,omitempty"`
+	Additive *Additive `json:"additive,omitempty"`
+	Water    *Water    `json:"water,omitempty"`
+	Feed     *Feed     `json:"feed,omitempty"`
+	Sample   *Sample   `json:"sample,omitempty"`
+	Check    *Check    `json:"check,omitempty"`
+	Journal  *Journal  `json:"journal,omitempty"`
 }
 
 type Water struct {
@@ -45,20 +46,22 @@ type Feed struct {
 }
 
 type FeedLine struct {
-	Code         string   `json:"code" minLength:"1" maxLength:"80" doc:"料號或餌料名稱"`
-	Unit         string   `json:"unit" enum:"g,kg,mL,L,尾,隻,顆,塊"`
-	Planned      *float64 `json:"planned,omitempty" minimum:"0" doc:"原訂量"`
-	Offered      *float64 `json:"offered,omitempty" minimum:"0" doc:"實投量，零代表確認未投"`
-	Residual     *float64 `json:"residual,omitempty" minimum:"0" doc:"回秤殘餌量"`
-	ResidualSeen *bool    `json:"residualSeen,omitempty" doc:"僅目視有無殘餌，無法替代回秤值"`
+	Material     *MaterialRef `json:"material,omitempty"`
+	Code         string       `json:"code" minLength:"1" maxLength:"80" doc:"料號或餌料名稱"`
+	Unit         string       `json:"unit" enum:"g,kg,mL,L,尾,隻,顆,塊"`
+	Planned      *float64     `json:"planned,omitempty" minimum:"0" doc:"原訂量"`
+	Offered      *float64     `json:"offered,omitempty" minimum:"0" doc:"實投量，零代表確認未投"`
+	Residual     *float64     `json:"residual,omitempty" minimum:"0" doc:"回秤殘餌量"`
+	ResidualSeen *bool        `json:"residualSeen,omitempty" doc:"僅目視有無殘餌，無法替代回秤值"`
 }
 
 type Sample struct {
-	TotalWeightG   *float64 `json:"totalWeightG,omitempty" minimum:"0" doc:"樣本總重 g"`
-	SampleCount    *int     `json:"sampleCount,omitempty" minimum:"1" doc:"秤重樣本尾數"`
-	EstimatedCount *int     `json:"estimatedCount,omitempty" minimum:"0" doc:"本期推估尾數，非樣本數"`
-	FeedCode       string   `json:"feedCode,omitempty" maxLength:"80" doc:"採樣時使用的料號"`
-	Sex            string   `json:"sex,omitempty" enum:"mixed,male,female" doc:"未分性別填 mixed 或省略"`
+	Material       *MaterialRef `json:"material,omitempty"`
+	TotalWeightG   *float64     `json:"totalWeightG,omitempty" minimum:"0" doc:"樣本總重 g"`
+	SampleCount    *int         `json:"sampleCount,omitempty" minimum:"1" doc:"秤重樣本尾數"`
+	EstimatedCount *int         `json:"estimatedCount,omitempty" minimum:"0" doc:"本期推估尾數，非樣本數"`
+	FeedCode       string       `json:"feedCode,omitempty" maxLength:"80" doc:"採樣時使用的料號"`
+	Sex            string       `json:"sex,omitempty" enum:"mixed,male,female" doc:"未分性別填 mixed 或省略"`
 }
 
 type Check struct {
@@ -78,13 +81,29 @@ type StageShare struct {
 	Percent *float64 `json:"percent,omitempty" minimum:"0" maximum:"100" doc:"觀察比例 %，未估算則省略"`
 }
 
+// Inspection and a scanned checklist describe the same non-inventory observation.
+type Inspection struct {
+	Count       *int   `json:"count,omitempty" minimum:"0" maximum:"1000000000" doc:"現場觀察總隻數"`
+	FemaleCount *int   `json:"femaleCount,omitempty" minimum:"0" maximum:"1000000000" doc:"現場觀察母蝦隻數"`
+	MaleCount   *int   `json:"maleCount,omitempty" minimum:"0" maximum:"1000000000" doc:"現場觀察公蝦隻數"`
+	Molts       *int   `json:"molts,omitempty" minimum:"0" maximum:"1000000000" doc:"脫殼數"`
+	Deaths      *int   `json:"deaths,omitempty" minimum:"0" maximum:"1000000000" doc:"觀察死亡數，不扣除庫存"`
+	ResidualM   string `json:"residualM,omitempty" enum:"yes,no" doc:"M 有無殘餌，未確認則省略"`
+	ResidualK   string `json:"residualK,omitempty" enum:"yes,no" doc:"K 有無殘餌，未確認則省略"`
+}
+
+func (v Inspection) reading() PaperReading {
+	return PaperReading{Count: v.Count, FemaleCount: v.FemaleCount, MaleCount: v.MaleCount, Molts: v.Molts, Deaths: v.Deaths, ResidualM: v.ResidualM, ResidualK: v.ResidualK}
+}
+
 type Journal struct {
-	Kind               string   `json:"kind" enum:"monthly,incident,operation,handover" doc:"池月誌、異常、作業或交班"`
-	Text               string   `json:"text" minLength:"1" maxLength:"20000" doc:"事件或月誌內容"`
-	Cause              string   `json:"cause,omitempty" maxLength:"2000" doc:"可能原因"`
-	Action             string   `json:"action,omitempty" maxLength:"2000" doc:"已採取處置"`
-	Result             string   `json:"result,omitempty" maxLength:"2000" doc:"追蹤結果"`
-	WaterChangePercent *float64 `json:"waterChangePercent,omitempty" minimum:"0" maximum:"100" doc:"換水比例 %"`
+	Inspection         *Inspection `json:"inspection,omitempty"`
+	Kind               string      `json:"kind" enum:"monthly,incident,operation,handover" doc:"池月誌、異常、作業或交班"`
+	Text               string      `json:"text" minLength:"1" maxLength:"20000" doc:"事件或月誌內容"`
+	Cause              string      `json:"cause,omitempty" maxLength:"2000" doc:"可能原因"`
+	Action             string      `json:"action,omitempty" maxLength:"2000" doc:"已採取處置"`
+	Result             string      `json:"result,omitempty" maxLength:"2000" doc:"追蹤結果"`
+	WaterChangePercent *float64    `json:"waterChangePercent,omitempty" minimum:"0" maximum:"100" doc:"換水比例 %"`
 }
 
 // Validate also protects importers and callers that bypass HTTP validation.
@@ -106,7 +125,7 @@ func (o Observation) Validate(site, status string) (string, error) {
 		return "", fmt.Errorf("無法辨識池位狀態")
 	}
 	n := 0
-	for _, set := range []bool{o.Water != nil, o.Feed != nil, o.Sample != nil, o.Check != nil, o.Journal != nil} {
+	for _, set := range []bool{o.Additive != nil, o.Water != nil, o.Feed != nil, o.Sample != nil, o.Check != nil, o.Journal != nil} {
 		if set {
 			n++
 		}
@@ -119,6 +138,8 @@ func (o Observation) Validate(site, status string) (string, error) {
 	switch {
 	case o.Water != nil:
 		kind, err = "water", o.Water.validate()
+	case o.Additive != nil:
+		kind, err = "additive", o.Additive.validate()
 	case o.Feed != nil:
 		kind, err = "feed", o.Feed.validate(site)
 	case o.Sample != nil:
@@ -126,6 +147,9 @@ func (o Observation) Validate(site, status string) (string, error) {
 	case o.Check != nil:
 		kind, err = "check", o.Check.validate()
 	case o.Journal != nil:
+		if o.Journal.Inspection != nil && site != "annan" {
+			return "", fmt.Errorf("本場未啟用肥育巡檢")
+		}
 		kind, err = "journal", o.Journal.validate()
 	}
 	if err != nil {
@@ -340,6 +364,14 @@ func (c Check) validate() error {
 }
 
 func (j Journal) validate() error {
+	if j.Inspection != nil {
+		if j.Kind != "operation" {
+			return fmt.Errorf("巡檢應登記為作業")
+		}
+		if _, err := j.Inspection.reading().checklist(); err != nil {
+			return err
+		}
+	}
 	switch j.Kind {
 	case "monthly", "incident", "operation", "handover":
 	default:

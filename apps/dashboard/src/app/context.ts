@@ -11,6 +11,9 @@ export type EditRequest = {
   shipment?: Shipment;
   send?: boolean;
   feedDay?: string;
+  assignment?: import("@/lib/workflow").Assignment;
+  journalKind?: "operation" | "incident" | "monthly" | "handover";
+  journalDate?: string;
 };
 export type AppContext = Services & {
   user: Session;

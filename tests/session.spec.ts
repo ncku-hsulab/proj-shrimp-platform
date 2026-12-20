@@ -76,7 +76,7 @@ test("切換帳號會取消舊匯出，下一位使用者不會接續前一份�
 });
 
 test("鍵盤關閉量測視窗後，焦點回到開啟它的按鈕", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   const edit = button(page, "測水質");
   await edit.focus();
   await page.keyboard.press("Enter");

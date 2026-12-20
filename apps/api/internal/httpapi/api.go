@@ -48,6 +48,12 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	}) (*Result[farm.Snapshot], error) {
 		return response(db.History(ctx, q.Site, q.At))
 	})
+	huma.Get(api, "/api/v1/analysis/{site}", func(ctx context.Context, q *struct {
+		Site string `path:"site" enum:"annan,hualien"`
+	}) (*Result[farm.SiteAnalysis], error) { return response(db.Analysis(ctx, q.Site)) })
+	huma.Get(api, "/api/v1/diary/{site}", func(ctx context.Context, q *farm.DiaryQuery) (*Result[farm.Diary], error) {
+		return response(db.Diary(ctx, *q))
+	})
 	huma.Get(api, "/api/v1/month/{site}", func(ctx context.Context, q *struct {
 		Site  string `path:"site" enum:"annan,hualien"`
 		Month string `query:"month" required:"true" pattern:"^[0-9]{4}-(0[1-9]|1[0-2])$"`
@@ -81,6 +87,16 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 		return response(db.SaveRound(ctx, access.Current(ctx), q.Body))
 	})
 	write(api, db, "water", func(x *farm.Water) farm.Payload { return observation(farm.Observation{Water: x}) })
+	huma.Get(api, "/api/v1/materials/{site}", func(ctx context.Context, q *struct {
+		Site string `path:"site" enum:"annan,hualien"`
+		ID   string `query:"id" format:"uuid"`
+	}) (*Result[farm.Catalog], error) {
+		return response(db.Catalog(ctx, q.Site, q.ID))
+	})
+	huma.Register(api, huma.Operation{OperationID: "save-material", Method: "POST", Path: "/api/v1/materials", MaxBodyBytes: 16384, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct{ Body farm.MaterialChange }) (*Result[farm.MaterialRecord], error) {
+		return response(db.SaveMaterial(ctx, access.Current(ctx), q.Body))
+	})
+	write(api, db, "additive", func(x *farm.Additive) farm.Payload { return observation(farm.Observation{Additive: x}) })
 	write(api, db, "feed", func(x *farm.Feed) farm.Payload { return observation(farm.Observation{Feed: x}) })
 	write(api, db, "sample", func(x *farm.Sample) farm.Payload { return observation(farm.Observation{Sample: x}) })
 	write(api, db, "check", func(x *farm.Check) farm.Payload { return observation(farm.Observation{Check: x}) })

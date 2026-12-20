@@ -6,6 +6,7 @@ import type {
   ErrorModel,
   RoundItem,
   Photo,
+  MaterialChange,
   WorkStart,
   WorkUpdate,
   PaperIssue,
@@ -15,7 +16,7 @@ import { dispatch, type Command } from "./commands.generated";
 
 export type EventFilter = NonNullable<operations["get-api-v1-events"]["parameters"]["query"]>;
 export type Site = Pond["site"];
-export type WriteGroup = "work" | "paper" | "photos";
+export type WriteGroup = "work" | "paper" | "photos" | "materials";
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -195,6 +196,15 @@ export function createApi({
         unwrap(client.POST("/api/v1/paper/{id}/submit", { params: { path: { id } }, body })),
         body.rows.length,
       ),
+    analysis: (site: Site, signal?: AbortSignal) =>
+      unwrap(client.GET("/api/v1/analysis/{site}", { params: { path: { site } }, signal })),
+    diary: (site: Site, month: string, pond: string, signal?: AbortSignal) =>
+      unwrap(
+        client.GET("/api/v1/diary/{site}", {
+          params: { path: { site }, query: { month, pond: pond || undefined } },
+          signal,
+        }),
+      ),
     month: (site: Site, month: string, signal?: AbortSignal) =>
       unwrap(
         client.GET("/api/v1/month/{site}", {
@@ -209,6 +219,15 @@ export function createApi({
           signal,
         }),
       ),
+    materials: (site: Site, id?: string, signal?: AbortSignal) =>
+      unwrap(
+        client.GET("/api/v1/materials/{site}", {
+          params: { path: { site }, query: { id } },
+          signal,
+        }),
+      ),
+    saveMaterial: (body: MaterialChange) =>
+      saved("materials", unwrap(client.POST("/api/v1/materials", { body }))),
     startWork: (body: WorkStart) => saved("work", unwrap(client.POST("/api/v1/work", { body }))),
     updateWork: (id: string, body: WorkUpdate) =>
       saved("work", unwrap(client.POST("/api/v1/work/{id}", { params: { path: { id } }, body }))),

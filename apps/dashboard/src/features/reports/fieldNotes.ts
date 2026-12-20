@@ -45,7 +45,7 @@ export function notesSheets({
     });
   if (checklists?.length)
     result.push({
-      name: "巡檢紙單",
+      name: checklists.every((r) => r.paperId) ? "巡檢紙單" : "肥育巡檢",
       rows: [
         [
           "觀測時間",
@@ -72,7 +72,7 @@ export function notesSheets({
           residual(r.residualK),
           r.note,
           paperId,
-          r.index + 1,
+          paperId ? r.index + 1 : undefined,
           id,
         ]),
       ],

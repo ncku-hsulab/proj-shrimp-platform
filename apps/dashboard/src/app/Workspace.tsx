@@ -16,6 +16,17 @@ import { Navigation } from "./Navigation";
 const Editor = lazy(() => import("@/features/editor/Editor"));
 const EventViewer = lazy(() => import("@/features/ledger/EventViewer"));
 
+// A location preference lives for one tab. Drafts and queries never enter storage.
+const siteKey = "field.location";
+function initialSite(user: Session): Site {
+  try {
+    const saved = sessionStorage.getItem(siteKey);
+    if (saved === "annan" || saved === "hualien") return saved;
+  } catch {
+    /* A webview may restrict storage. */
+  }
+  return user.site ?? "annan";
+}
 const defaults = { annan: "NR2-3", hualien: "12E-1" };
 export function Workspace({
   services,
@@ -31,7 +42,7 @@ export function Workspace({
   const { client, api, queries } = services;
   const boardQuery = useQuery(queries.board());
   useEffect(() => watchChanges(api, client), [api, client]);
-  const [site, setSite] = useWorkspaceState<Site>("site", user.site ?? "annan");
+  const [site, setSite] = useWorkspaceState<Site>("site", () => initialSite(user));
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
   const [editor, setEditor] = useState<EditRequest>();
   const [event, setEvent] = useState<Event>();
@@ -53,6 +64,11 @@ export function Workspace({
   }, [toast]);
   const select = useCallback(
     (next: Site, code?: string) => {
+      try {
+        sessionStorage.setItem(siteKey, next);
+      } catch {
+        /* Keep using the in-memory value. */
+      }
       setSite(next);
       if (code) setLocations((v) => ({ ...v, [next]: code }));
     },
@@ -101,7 +117,16 @@ export function Workspace({
         notice,
       }}
     >
-      <Navigation logout={logout} />
+      <Navigation
+        logout={() => {
+          try {
+            sessionStorage.removeItem(siteKey);
+          } catch {
+            /* No storage permission. */
+          }
+          logout();
+        }}
+      />
       {(!online || boardQuery.isError) && (
         <div aria-live="polite" className="offline">
           <CloudOff size={16} />

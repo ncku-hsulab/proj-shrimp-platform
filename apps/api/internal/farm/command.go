@@ -153,6 +153,15 @@ func (s *Store) apply(tx *sql.Tx, a Actor, cmd Command) (Saved, error) {
 	if !noArrival {
 		c.touch(cmd.Pond, p.cycle, false)
 	}
+	if cmd.Observation != nil {
+		if cmd.Site == "hualien" && cmd.Observation.Check != nil {
+			return saved, errors.New("花蓮育成作業不含育苗鏡檢")
+		}
+		cmd.Observation, err = bindMaterials(tx, cmd)
+		if err != nil {
+			return saved, err
+		}
+	}
 	kind, summary, slot, err := c.execute(tx, cmd, p, when)
 	if err != nil {
 		return saved, err
@@ -320,8 +329,8 @@ func (c *Change) observe(tx *sql.Tx, cmd Command, p state, when time.Time) (stri
 	if err != nil {
 		return "", "", "", err
 	}
-	if (o.Water != nil || o.Feed != nil) && c.BatchID != "" {
-		return "", "", "", errors.New("水質與投餵以池缸為單位，無須指定批次")
+	if (o.Water != nil || o.Feed != nil || o.Additive != nil) && c.BatchID != "" {
+		return "", "", "", errors.New("水質、投餵與添加劑以池缸為單位，無須指定批次")
 	}
 	var slot string
 	if f := o.Feed; f != nil {
@@ -358,6 +367,12 @@ func describe(o Observation) string {
 		}
 		if len(words) == 0 {
 			words = append(words, "水質量測")
+		}
+	case o.Additive != nil:
+		x := o.Additive
+		words = append(words, fmt.Sprintf("%s %g %s", x.Code, x.Amount, x.Unit))
+		if x.Lot != "" {
+			words = append(words, "批號 "+x.Lot)
 		}
 	case o.Feed != nil:
 		if o.Feed.Stopped {

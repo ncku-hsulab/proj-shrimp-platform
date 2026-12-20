@@ -1,3 +1,4 @@
+import { belongsToTask, paperKey, type PaperContext } from "./context";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, FileCheck2, FileText, PenLine, Printer } from "lucide-react";
@@ -15,13 +16,15 @@ type Action = "manual" | "print";
 export function Archive({
   print,
   manual,
+  scope,
 }: {
+  scope?: PaperContext;
   print: (forms: PaperForm[]) => void;
   manual: (form: PaperForm) => void;
 }) {
-  const { site, client, queries, api } = useApp();
+  const { site, board, client, queries, api } = useApp();
   const jump = useJump();
-  const [search, change] = useWorkspaceState("paperSearch" + site, "");
+  const [search, change] = useWorkspaceState("paperSearch" + paperKey(site, scope), "");
   const [task, wait] = useState("");
   const [failure, fail] = useState("");
   const history = useQuery(queries.papers(site));
@@ -31,7 +34,7 @@ export function Archive({
     enabled: isIdentifier(needle),
     retry: false,
   });
-  const rows = isIdentifier(needle)
+  const matches = isIdentifier(needle)
     ? direct.data?.site === site
       ? [direct.data]
       : []
@@ -48,6 +51,7 @@ export function Archive({
           .toLowerCase()
           .includes(needle),
       );
+  const rows = matches?.filter((f) => belongsToTask(f, board, scope));
   async function open(id: string, mode: Action) {
     if (task) return;
     fail("");
@@ -55,6 +59,7 @@ export function Archive({
     try {
       const form = await api.paper(id);
       if (form.site !== site) throw new Error("紙單場別不符，請切換到原場別");
+      if (!belongsToTask(form, board, scope)) throw new Error("請回到原作業開啟這張紙單。");
       client.setQueryData(queries.paper(id).queryKey, form);
       if (mode === "manual") manual(form);
       else print([form]);

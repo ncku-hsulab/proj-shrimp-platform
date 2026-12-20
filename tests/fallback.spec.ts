@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ launchOptions: { args: ["--disable-webgl"] } });
 test("不支援 WebGL 的內嵌瀏覽器可直接操作向量場圖", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   expect(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))).toBe(
     false,
   );

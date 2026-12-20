@@ -52,7 +52,7 @@ func openChanges(s apiFixture, server *httptest.Server, user string) testStream 
 // bearer credentials, comments from non-visible operations or other event types.
 func (stream testStream) expect(want farm.Revisions) {
 	stream.t.Helper()
-	body := fmt.Sprintf(`{"board":%d,"work":%d,"paper":%d,"photos":%d,"day":%q}`, want.Board, want.Work, want.Paper, want.Photos, want.Day)
+	body := fmt.Sprintf(`{"board":%d,"work":%d,"paper":%d,"photos":%d,"materials":%d,"day":%q}`, want.Board, want.Work, want.Paper, want.Photos, want.Materials, want.Day)
 	for _, line := range []string{"event: revisions\n", "data: " + body + "\n", "\n"} {
 		got, err := stream.ReadString('\n')
 		if err != nil || got != line {

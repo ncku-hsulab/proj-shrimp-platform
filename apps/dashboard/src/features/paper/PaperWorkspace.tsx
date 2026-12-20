@@ -1,10 +1,11 @@
-import { lazy, Suspense } from "react";
+import { useState, lazy, Suspense, type ReactNode } from "react";
+import { paperKey, type PaperContext } from "./context";
+import { titles } from "./common";
 import { AnimatePresence, motion } from "motion/react";
 import { Files, ScanLine, Printer } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { writable, sites } from "@/lib/farm";
-import { SitePicker } from "@/components/FarmControls";
 import type { PaperForm } from "@/api/types";
 import { Empty, Loading } from "@/components/States";
 import { Issue } from "./issue/Issue";
@@ -20,15 +21,28 @@ const sections = [
   { id: "archive", label: "已開紙單", Icon: Files },
 ] as const;
 type Mode = (typeof sections)[number]["id"];
-export function PaperWorkspace() {
+type Props = {
+  scope?: PaperContext;
+  tab?: Mode;
+  onTabChange?: (mode: Mode) => void;
+  back?: ReactNode;
+};
+export function PaperWorkspace({ scope, tab, onTabChange, back }: Props) {
   const { user, site, queries, client } = useApp();
-  const [mode, choose] = useWorkspaceState<Mode>("paper-tab-" + site, "issue");
-  const [printing, print] = useWorkspaceState<PaperForm[]>("paper-preview-" + site, []);
-  const inbox = useIntake();
+  const key = paperKey(site, scope);
+  const [saved, choose] = useWorkspaceState<Mode>("paper-tab-" + key, "issue");
+  const mode = scope ? (tab ?? "scan") : saved;
+  // An explicit task link always opens the requested action. Keep intake and
+  // pending issue batches in the workspace, but drop the transient preview.
+  const commonPreview = useWorkspaceState<PaperForm[]>("paper-preview-" + key, []);
+  const taskPreview = useState<PaperForm[]>([]);
+  const [printing, print] = scope ? taskPreview : commonPreview;
+  const inbox = useIntake(scope);
   const allowed = writable(user, site);
   function open(next: Mode) {
     print([]);
-    choose(next);
+    if (scope) onTabChange?.(next);
+    else choose(next);
   }
   function issued(forms: PaperForm[]) {
     for (const f of forms) client.setQueryData(queries.paper(f.id).queryKey, f);
@@ -38,8 +52,8 @@ export function PaperWorkspace() {
   return (
     <section className="paper-workspace">
       <div className="page-head paper-head">
-        <h1>紙單作業</h1>
-        <SitePicker />
+        {back}
+        <h1>{scope ? titles[scope.kind] + "紙單" : "紙單作業"}</h1>
       </div>
       {!allowed ? (
         <Empty title={sites[site] + "無法開立或回填"} detail="請切換至有登記權限的場別。" />
@@ -75,11 +89,12 @@ export function PaperWorkspace() {
                 {printing.length ? (
                   <PrintView pages={printing} back={() => print([])} scan={() => open("scan")} />
                 ) : mode === "issue" ? (
-                  <Issue onIssued={issued} />
+                  <Issue scope={scope} onIssued={issued} />
                 ) : mode === "scan" ? (
                   <ScanDesk intake={inbox} archive={() => open("archive")} />
                 ) : (
                   <Archive
+                    scope={scope}
                     print={print}
                     manual={(form) => {
                       inbox.manual(form);

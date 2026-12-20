@@ -17,18 +17,20 @@ import "./trace.css";
 export { groupLegs } from "./flow";
 
 export function Batches() {
-  const { board, queries, client, user } = useApp();
-  const [focus, setFocus] = useWorkspaceState("focusBatch", "");
-  const [needle, setNeedle] = useWorkspaceState("batchSearch", "");
-  const [stage, setStage] = useWorkspaceState<"all" | "cross">("batchList", "all");
+  const { board, queries, client, user, site } = useApp();
+  const [focus, setFocus] = useWorkspaceState("focusBatch/" + site, "");
+  const [needle, setNeedle] = useWorkspaceState("batchSearch/" + site, "");
+  const [stage, setStage] = useWorkspaceState<"all" | "cross">("batchList/" + site, "all");
   const cross = useMemo(() => new Set(board.shipments.map((x) => x.batchId)), [board.shipments]);
   const ranked = useMemo(
     () =>
-      board.batches.toSorted((a, b) => {
-        const rank = (x: Batch) => (x.n5 ? 2 : cross.has(x.id ?? "") ? 1 : 0);
-        return rank(b) - rank(a);
-      }),
-    [board.batches, cross],
+      board.batches
+        .filter((b) => !board.batchSites || board.batchSites[b.id ?? ""]?.includes(site))
+        .toSorted((a, b) => {
+          const rank = (x: Batch) => (x.n5 ? 2 : cross.has(x.id ?? "") ? 1 : 0);
+          return rank(b) - rank(a);
+        }),
+    [board.batches, board.batchSites, site, cross],
   );
   const filtered = ranked.filter((b) => {
     if (stage === "cross" && !cross.has(b.id ?? "")) return false;
