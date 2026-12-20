@@ -95,6 +95,9 @@ test.describe("手機選項", () => {
     await pause.tap();
     await expect(pause).toBeChecked();
     await expect(toggle).not.toBeChecked();
+    // Chromium releases the tap's :active state after click. If that release
+    // falls between Space down and up, even a native checkbox loses the click.
+    await expect.poll(() => pause.evaluate((el) => el.matches(":active"))).toBe(false);
     await pause.press("Space");
     await expect(pause).not.toBeChecked();
   });
