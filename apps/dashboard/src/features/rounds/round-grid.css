@@ -145,8 +145,17 @@
     display: none;
   }
 }
+.rounds-table tr.rounds-expanded {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rounds-table tr.rounds-expanded .rounds-originals {
+  margin-block: 6px 8px;
+}
 .rounds-table tr.rounds-expanded > td {
-  padding: 0 8px 8px;
+  padding: 0 8px;
+  border: 0;
   white-space: normal;
   grid-column: 1 / -1;
 }

@@ -126,7 +126,27 @@
   display: none;
 }
 .month-query .btn {
-  padding-inline: 9px;
+  flex: none;
+  overflow: clip;
+  min-width: 0;
+  width: 3.6em;
+  padding-inline: 0;
+  border: 0;
+  outline-offset: -2px;
+}
+.month-query .btn:disabled {
+  width: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .month-query .btn {
+    transition:
+      width 220ms ease-out,
+      opacity 160ms ease,
+      background var(--fast),
+      visibility 220ms;
+  }
 }
 .month-count {
   color: var(--muted);

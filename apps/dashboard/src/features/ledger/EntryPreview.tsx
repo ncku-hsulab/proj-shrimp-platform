@@ -8,6 +8,7 @@ import { details } from "./details";
 import { EntryIcon, Hit } from "./EntryText";
 
 type Props = {
+  visible: boolean;
   event: Event;
   batch?: Batch;
   search: string;
@@ -17,10 +18,19 @@ type Props = {
   open: () => void;
 };
 
-export function EntryPreview({ event, batch, search, pinned, toggle, close, open }: Props) {
+export function EntryPreview({
+  visible,
+  event,
+  batch,
+  search,
+  pinned,
+  toggle,
+  close,
+  open,
+}: Props) {
   const state = event.replacedBy ? "已更正" : event.supersedes ? "修訂版" : undefined;
   return (
-    <aside className="log-preview" aria-label="作業預覽">
+    <aside inert={!visible} aria-hidden={!visible} className="log-preview" aria-label="作業預覽">
       <header>
         <h2>{pinned ? "已釘選" : "預覽"}</h2>
         <button

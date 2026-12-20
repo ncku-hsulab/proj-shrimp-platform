@@ -126,7 +126,9 @@ export function LogResults({
     rows.length,
   ]);
 
-  const firstVisible = positions.find((r) => r.end > offset)?.index ?? 0;
+  // A sliver under the top fade should not drive the date or default preview.
+  const firstVisible =
+    positions.find((r) => r.start + r.size / 2 >= offset)?.index ?? positions.at(-1)?.index ?? 0;
   const day = localInput(new Date(rows[firstVisible].at)).slice(0, 10).replaceAll("-", "/");
   const preview = pinned ?? (focused ? events.get(focused) : undefined) ?? rows[firstVisible];
   const search = filter.search?.trim() ?? "";
@@ -240,8 +242,9 @@ export function LogResults({
           download={() => download(selected)}
         />
       </div>
-      {previewOpen && preview && (
+      {preview && (
         <EntryPreview
+          visible={previewOpen}
           event={preview}
           batch={preview.batchId ? batches.get(preview.batchId) : undefined}
           search={search}

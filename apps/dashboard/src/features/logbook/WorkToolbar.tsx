@@ -214,7 +214,9 @@ export function WorkToolbar({ filters, book, day, table, appliedSearch }: Toolba
     requestedSearch.current = null;
     const input = tools.current?.querySelector<HTMLInputElement>('input[type="search"]:focus');
     if (input?.value === appliedSearch)
-      table.current?.querySelector<HTMLButtonElement>("button.work-row")?.focus();
+      table.current
+        ?.querySelector<HTMLButtonElement>("button.work-row:not([data-folded] *)")
+        ?.focus();
   }, [appliedSearch, table]);
   useLayoutEffect(focusRow, [focusRow]);
   const toolbar = useRef<HTMLDivElement>(null);

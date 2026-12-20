@@ -9,10 +9,11 @@
   pointer-events: none;
 }
 .scroll-edge {
-  --depth: var(--edge-depth, 32px);
+  --depth: var(--edge-depth, 36px);
   display: block;
   position: sticky;
   z-index: 1;
+  --towards: bottom;
   bottom: 0;
   height: var(--depth);
   margin-top: calc(-1 * var(--depth));
@@ -25,7 +26,7 @@
   margin: 0 0 -1px;
 }
 .scroll-edge[data-start] {
-  --depth: var(--edge-top-depth, 26px);
+  --depth: var(--edge-top-depth, 30px);
   --towards: top;
   top: var(--edge-top, 0px);
   bottom: auto;
@@ -38,10 +39,36 @@
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .scroll-edge,
   .scroll-edge[data-start] {
-    background: color-mix(in srgb, var(--edge-color, var(--paper)) 95%, transparent);
+    background: color-mix(in srgb, var(--edge-color, var(--paper)) 76%, transparent);
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
-    mask-image: linear-gradient(to var(--towards, bottom), transparent, #0005 40%, black 96%);
+    mask-image: linear-gradient(
+      to var(--towards, bottom),
+      transparent,
+      #0002 24%,
+      #0009 62%,
+      black 85%
+    );
+  }
+}
+/* Backdrop blur alone still shows a slice of text at the clipping plane.
+   Finish the fade on the surface, including fractional scroll offsets. */
+@media screen {
+  .scroll-edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to var(--towards),
+      transparent 42%,
+      var(--edge-color, var(--paper)) 85%
+    );
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .scroll-edge,
+  .scroll-edge[data-start] {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

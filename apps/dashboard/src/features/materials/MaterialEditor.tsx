@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Selector, Button, Dialog, Field, SquishSwitch } from "@ui";
+import { Selector, Button, Dialog, Disclosure, Field, SquishSwitch } from "@ui";
 import { History } from "lucide-react";
 import type { Material, MaterialChange } from "@/api/types";
 import { ApiError } from "@/api/client";
@@ -232,41 +232,34 @@ export function MaterialEditor({
           </p>
         )}
         {!newItem && (
-          <>
-            <button
-              className="material-history-trigger"
-              type="button"
-              aria-expanded={history}
-              onClick={() => expand(!history)}
-            >
-              <History size={16} />
-              異動紀錄
-            </button>
-            {history && (
-              <div className="material-history">
-                {trail.isError ? (
-                  <p role="alert">{trail.error.message}</p>
-                ) : trail.isPending ? (
-                  <span>讀取中…</span>
-                ) : (
-                  trail.data.items.map(({ item: m, at, actor }) => (
-                    <div key={m.version}>
-                      <span>
-                        {m.name} · {m.unit}
-                        {m.fromWeightG !== undefined ? " · " + m.fromWeightG + " g／尾起" : ""}
-                        {m.packKg ? " · " + m.packKg + " kg／包" : ""} ·{" "}
-                        {m.active ? "啟用" : "停用"}
-                      </span>
-                      {m.note && <span>{m.note}</span>}
-                      <small>
-                        {at.slice(0, 4)}/{formatTime(at)} · {actor} · 第 {m.version} 版
-                      </small>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </>
+          <Disclosure
+            icon={<History size={16} />}
+            label="異動紀錄"
+            open={history}
+            onOpenChange={expand}
+          >
+            <div className="material-history">
+              {trail.isError ? (
+                <p role="alert">{trail.error.message}</p>
+              ) : trail.isPending ? (
+                <span>讀取中…</span>
+              ) : (
+                trail.data.items.map(({ item: m, at, actor }) => (
+                  <div key={m.version}>
+                    <span>
+                      {m.name} · {m.unit}
+                      {m.fromWeightG !== undefined ? " · " + m.fromWeightG + " g／尾起" : ""}
+                      {m.packKg ? " · " + m.packKg + " kg／包" : ""} · {m.active ? "啟用" : "停用"}
+                    </span>
+                    {m.note && <span>{m.note}</span>}
+                    <small>
+                      {at.slice(0, 4)}/{formatTime(at)} · {actor} · 第 {m.version} 版
+                    </small>
+                  </div>
+                ))
+              )}
+            </div>
+          </Disclosure>
         )}
       </form>
     </Dialog>

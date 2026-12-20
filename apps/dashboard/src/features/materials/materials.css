@@ -68,15 +68,6 @@
 .material-list time {
   font-size: 12px;
 }
-.material-history-trigger {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  font-weight: 550;
-  color: var(--accent);
-}
 .material-history > div {
   display: flex;
   flex-direction: column;

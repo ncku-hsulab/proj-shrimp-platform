@@ -1,4 +1,4 @@
-import { Selector, SpringCheck } from "@ui";
+import { Reveal, Selector, SpringCheck } from "@ui";
 import { useState } from "react";
 import { Check, MessageSquareText, TriangleAlert } from "lucide-react";
 import type { PaperForm } from "@/api/types";
@@ -224,7 +224,7 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
           </button>
         )}
       </div>
-      {note && !locked && (
+      <Reveal open={note && !locked}>
         <input
           type="text"
           maxLength={1000}
@@ -234,7 +234,7 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
           value={draft.note}
           onChange={(e) => update({ ...draft, chosen: true, note: e.target.value })}
         />
-      )}
+      </Reveal>
       {locked && row.reading?.note && <p className="fine">{row.reading.note}</p>}
       {(issue || mismatch) && (
         <p className="reading-error">

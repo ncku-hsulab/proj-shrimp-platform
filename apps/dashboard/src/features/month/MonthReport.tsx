@@ -106,21 +106,20 @@ export function MonthReport() {
           </Selector>
           <div className="month-query">
             <SearchBox value={search} onChange={setSearch} placeholder="搜尋池號、區域或批次" />
-            {(filter || search) && (
-              <Button
-                variant="ghost"
-                aria-label="清除篩選"
-                onClick={(e) => {
-                  if (e.detail === 0)
-                    e.currentTarget.parentElement
-                      ?.querySelector("input")
-                      ?.focus({ preventScroll: true });
-                  clear();
-                }}
-              >
-                清除
-              </Button>
-            )}
+            <Button
+              disabled={!filter && !search}
+              variant="ghost"
+              aria-label="清除篩選"
+              onClick={(e) => {
+                if (e.detail === 0)
+                  e.currentTarget.parentElement
+                    ?.querySelector("input")
+                    ?.focus({ preventScroll: true });
+                clear();
+              }}
+            >
+              清除
+            </Button>
           </div>
         </div>
       </ReportScope>

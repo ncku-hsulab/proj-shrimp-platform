@@ -14,7 +14,7 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
-import { Button, Segments, Trend } from "@ui";
+import { AutoHeight, Button, Segments, Trend } from "@ui";
 import type { BroodSpawn } from "@/api/types";
 import { formatTime } from "@/lib/time";
 import { useWorkspaceState } from "@/app/state";
@@ -336,19 +336,21 @@ export function Individual({ profile, open }: Props) {
           </p>
         )}
         {open && (!!operations.length || !!profile.pending.length) && (
-          <div className="brood-actions">
-            {controls[0]}
-            <button
-              type="button"
-              className="brood-more"
-              aria-expanded={more}
-              onClick={() => toggle((value) => !value)}
-            >
-              {more ? "收起作業" : "更多作業"}
-              <ChevronDown size={15} aria-hidden="true" />
-            </button>
-            {controls.slice(1)}
-          </div>
+          <AutoHeight className="brood-action-height">
+            <div className="brood-actions">
+              {controls[0]}
+              <button
+                type="button"
+                className="brood-more"
+                aria-expanded={more}
+                onClick={() => toggle((value) => !value)}
+              >
+                {more ? "收起作業" : "更多作業"}
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {controls.slice(1)}
+            </div>
+          </AutoHeight>
         )}
         <FollowUp profile={profile} open={open} />
       </section>

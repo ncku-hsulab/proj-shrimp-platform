@@ -1,5 +1,6 @@
 import { useContext, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { Reveal } from "@ui";
 import { Context } from "@/app/context";
 import { useJump } from "@/hooks/useJump";
 import { useWorkspaceState } from "@/app/state";
@@ -166,7 +167,9 @@ export function Family({ profile: p }: { profile: Profile }) {
               </span>
               <ChevronDown size={15} aria-hidden="true" />
             </button>
-            {active && <SpawnRecord spawn={s} visit={visits.get(s.visitId)} />}
+            <Reveal open={active}>
+              <SpawnRecord spawn={s} visit={visits.get(s.visitId)} />
+            </Reveal>
           </div>
         );
       })}

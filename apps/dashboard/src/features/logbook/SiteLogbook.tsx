@@ -140,7 +140,9 @@ function Logbook() {
     // After a status change the original row can belong to a new group or leave the view.
     requestAnimationFrame(() => {
       if (document.activeElement !== document.body) return;
-      const row = table.current?.querySelector<HTMLButtonElement>("button.work-row[data-selected]");
+      const row = table.current?.querySelector<HTMLButtonElement>(
+        "button.work-row:not([data-folded] *)[data-selected]",
+      );
       if (row) row.focus();
       else
         table.current

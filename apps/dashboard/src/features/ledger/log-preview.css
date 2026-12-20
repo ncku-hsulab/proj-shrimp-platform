@@ -3,8 +3,34 @@
 }
 @media (min-width: 961px) {
   @container ledger (min-width:815px) {
+    .log-results {
+      grid-template-columns: minmax(0, 1fr) 0px;
+      column-gap: 0;
+      overflow: clip;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .log-results {
+        transition:
+          grid-template-columns 280ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          column-gap 280ms ease;
+      }
+      .log-preview {
+        transition:
+          opacity 180ms ease,
+          transform 260ms ease,
+          visibility 0s;
+      }
+      .log-results[data-preview="false"] .log-preview {
+        transition-delay: 0s, 0s, 180ms;
+      }
+    }
+    .log-results[data-preview="false"] .log-preview {
+      visibility: hidden;
+      opacity: 0;
+      transform: translateX(12px);
+    }
     .log-results[data-preview="true"] {
-      grid-template-columns: minmax(0, 1fr) clamp(280px, 27%, 365px);
+      grid-template-columns: minmax(0, 1fr) clamp(280px, 27cqi, 365px);
       gap: clamp(20px, 2.4vw, 46px);
     }
     .log-list {
@@ -29,6 +55,7 @@
     .log-preview {
       display: flex;
       flex-direction: column;
+      width: clamp(280px, 27cqi, 365px);
       min-width: 0;
       min-height: 0;
     }

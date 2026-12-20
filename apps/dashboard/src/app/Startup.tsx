@@ -18,17 +18,42 @@ function dwell(frame: number) {
   return 410;
 }
 
-// Pace only the presentation. Queries and the destination route run underneath.
+// A fresh tab or explicit reload gets the full introduction. A second deep
+// link in the same tab should follow the network without replaying it.
+const visitedKey = "field.started";
+function returning() {
+  try {
+    const entry = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    return entry?.type !== "reload" && sessionStorage.getItem(visitedKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Account and board queries run while the milestones play.
 // A slow request holds the cursor. Fast responses queue up in their original order.
 function usePlayback(target: number, paused: boolean) {
   const reduced = useReducedMotion();
   const [frame, setFrame] = useState(0);
+  const [warm] = useState(returning);
+  const skip = warm || reduced;
+  const done = target === finished && (skip || frame === finished);
   useEffect(() => {
-    if (reduced || frame >= target) return;
+    if (!done || warm) return;
+    try {
+      sessionStorage.setItem(visitedKey, "1");
+    } catch {
+      /* Private storage may be unavailable. */
+    }
+  }, [done, warm]);
+  useEffect(() => {
+    if (skip || frame >= target) return;
     const timer = window.setTimeout(() => setFrame(frame + 1), paused ? 0 : dwell(frame));
     return () => window.clearTimeout(timer);
-  }, [frame, target, paused, reduced]);
-  return reduced ? target : Math.min(frame, target);
+  }, [frame, target, paused, skip]);
+  return skip ? target : Math.min(frame, target);
 }
 
 function Tick() {
@@ -67,7 +92,7 @@ export function Startup({
   return (
     <>
       {!done && (
-        <div className="startup" data-exit={frame > ready}>
+        <div className="startup" data-exit={frame > ready} inert={frame > ready}>
           <img src="/brand.svg" width="52" height="52" alt="" />
           <div className="startup-window" aria-hidden="true">
             <ol style={{ transform: "translateY(" + ((1 - step) * 100) / labels.length + "%)" }}>
@@ -93,11 +118,7 @@ export function Startup({
           </a>
         </div>
       )}
-      {children && (
-        <div className="startup-content" inert={!done} data-covered={frame <= ready}>
-          {children}
-        </div>
-      )}
+      {frame >= exit && children}
     </>
   );
 }

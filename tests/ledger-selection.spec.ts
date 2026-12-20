@@ -133,3 +133,26 @@ test.describe("單手巡查", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
   });
 });
+
+test("作業紀錄只在還能捲動的一側淡出，預覽跟著可讀的列", async ({ page }) => {
+  await page.route("**/api/v1/events?*", async (route) => {
+    const data: EventPage = await (await route.fetch()).json();
+    await route.fulfill({ json: { items: data.items.slice(0, 28) } });
+  });
+  await page.goto("/records");
+  const list = page.locator(".log-window");
+  const top = list.locator(".scroll-edge[data-start]");
+  const bottom = list.locator(".scroll-edge:not([data-start])");
+  await expect(rows(page).first()).toBeVisible();
+  await expect(top).toHaveCSS("opacity", "0");
+  await expect(bottom).toHaveCSS("opacity", "1");
+  const second = page.locator(".log-item").nth(1);
+  await list.evaluate((el) => (el.scrollTop = el.querySelector(".log-item")!.clientHeight - 14));
+  await expect(top).toHaveCSS("opacity", "1");
+  await expect(second).toHaveAttribute("data-active", "true");
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(bottom).toHaveCSS("opacity", "0");
+  await expect(rows(page).last()).toBeInViewport({ ratio: 0.99 });
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await expect(top).toHaveCSS("opacity", "0");
+});

@@ -51,10 +51,31 @@
   flex: 1;
   height: 40px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .water-color-head input[type="text"] {
+    transform-origin: right;
+    transition:
+      opacity 160ms ease,
+      transform 220ms ease,
+      display 220ms allow-discrete;
+  }
+  .water-color-head input[type="text"][hidden] {
+    opacity: 0;
+    transform: scaleX(0.95);
+    pointer-events: none;
+  }
+  @starting-style {
+    .water-color-head input[type="text"]:not([hidden]) {
+      opacity: 0;
+      transform: scaleX(0.95);
+    }
+  }
+}
 .water-color-head label {
   flex: none;
 }
 .water-color-head button {
+  min-width: 50px;
   min-height: 40px;
   display: flex;
   gap: 5px;

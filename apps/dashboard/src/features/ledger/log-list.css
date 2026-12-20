@@ -50,7 +50,9 @@
   height: var(--log-head);
 }
 .log-window {
-  --edge-depth: max(32px, var(--operation-gap, 0px));
+  --edge-top-depth: clamp(36px, 5vh, 44px);
+  --edge-depth: max(var(--edge-top-depth), var(--operation-gap, 0px));
+  scroll-padding-top: var(--edge-top-depth);
   scroll-padding-bottom: var(--edge-depth);
   overflow: auto;
   overflow-anchor: none;

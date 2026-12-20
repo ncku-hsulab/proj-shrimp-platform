@@ -94,6 +94,7 @@ describe("勾選匯出", () => {
 it("預覽使用同一事件的資料與發生秒數，保留未測和實測零的區別", () => {
   const html = renderToStaticMarkup(
     <EntryPreview
+      visible
       event={{ ...water, replacedBy: "e3" }}
       search="nr2-3"
       pinned={false}

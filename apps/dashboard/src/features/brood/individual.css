@@ -108,8 +108,7 @@
   .brood-detail,
   .brood-pairings,
   .brood-ledger,
-  .brood-growth,
-  .brood-offspring {
+  .brood-growth {
     animation: brood-in 0.17s cubic-bezier(0.2, 0.75, 0.25, 1);
   }
   @keyframes brood-in {
@@ -125,7 +124,7 @@
 }
 @container brood (max-width:590px) {
   .brood-next .brood-actions,
-  .brood-summary > .brood-actions {
+  .brood-action-height .brood-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
@@ -179,10 +178,13 @@
   .brood-summary[data-more="false"] .brood-next .btn.sm {
     padding-inline: 14px;
   }
+  .brood-more svg {
+    transition: transform var(--fast);
+  }
   .brood-summary[data-more="true"] .brood-more svg {
     transform: rotate(180deg);
   }
-  .brood-summary > .brood-actions {
+  .brood-action-height .brood-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

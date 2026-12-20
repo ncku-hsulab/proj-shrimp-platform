@@ -127,6 +127,7 @@ function WaterColor({ value, apply }: { value: string; apply: (v: string) => voi
           maxLength={80}
           value={value}
           hidden={!editing && !custom}
+          inert={!editing && !custom}
           onChange={(e) => apply(e.target.value)}
         />
         <button

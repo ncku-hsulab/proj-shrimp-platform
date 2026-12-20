@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Dialog } from "@ui";
+import { AutoHeight, Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
@@ -102,32 +102,34 @@ function WorkHistory({ item, search }: { item: WorkItem; search: string }) {
       <h3>
         交班歷程 <small>{item.steps.length} 筆</small>
       </h3>
-      <ol className="work-history" aria-label="交班歷程，由新到舊">
-        {history.toReversed().map((v) => (
-          <li key={v.id} data-match={v.id === match?.id || undefined}>
-            {!expanded && earlier > 0 && v.action === "start" && (
-              <button className="inline-link" type="button" onClick={() => expand(true)}>
-                顯示中間 {earlier} 筆紀錄
-              </button>
-            )}
-            <div className="split wrap">
-              <b>
-                {actions[v.action]}　{v.actor}
-              </b>
-              <time className="fine" dateTime={v.at} title={"登錄於 " + v.recorded}>
-                {v.at.slice(0, 16).replace("T", " ")}
-              </time>
-            </div>
-            {v.quantity !== undefined && (
-              <div className="fine">
-                {v.pond && v.pond + " · "}
-                {fmt(v.quantity)} {w.unit}
+      <AutoHeight>
+        <ol className="work-history" aria-label="交班歷程，由新到舊">
+          {history.toReversed().map((v) => (
+            <li key={v.id} data-match={v.id === match?.id || undefined}>
+              {!expanded && earlier > 0 && v.action === "start" && (
+                <button className="inline-link" type="button" onClick={() => expand(true)}>
+                  顯示中間 {earlier} 筆紀錄
+                </button>
+              )}
+              <div className="split wrap">
+                <b>
+                  {actions[v.action]}　{v.actor}
+                </b>
+                <time className="fine" dateTime={v.at} title={"登錄於 " + v.recorded}>
+                  {v.at.slice(0, 16).replace("T", " ")}
+                </time>
               </div>
-            )}
-            <p>{v.detail}</p>
-          </li>
-        ))}
-      </ol>
+              {v.quantity !== undefined && (
+                <div className="fine">
+                  {v.pond && v.pond + " · "}
+                  {fmt(v.quantity)} {w.unit}
+                </div>
+              )}
+              <p>{v.detail}</p>
+            </li>
+          ))}
+        </ol>
+      </AutoHeight>
     </div>
   );
 }

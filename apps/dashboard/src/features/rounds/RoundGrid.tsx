@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, type KeyboardEvent } from "react";
-import { Selector, SpringCheck } from "@ui";
+import { Reveal, Selector, SpringCheck } from "@ui";
 import { materialOptions } from "@/features/materials/MaterialShelf";
 import { ChevronDown, Eraser } from "lucide-react";
 import type { Event, Pond, Material } from "@/api/types";
@@ -209,10 +209,12 @@ const GridRow = memo(function GridRow({
           )}
         </td>
       </tr>
-      {expanded && prior && inspect && (
-        <tr className="rounds-expanded">
+      {prior && inspect && (
+        <tr className="rounds-expanded" aria-hidden={!expanded}>
           <td colSpan={columns.length + 2}>
-            <ExistingEntries existing={prior} inspect={inspect} />
+            <Reveal open={expanded}>
+              <ExistingEntries existing={prior} inspect={inspect} />
+            </Reveal>
           </td>
         </tr>
       )}

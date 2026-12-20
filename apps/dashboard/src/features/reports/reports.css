@@ -123,7 +123,7 @@
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
-.cycle-conversion:has(.fcr-basis[open]) .fcr-basis {
+.cycle-conversion .fcr-basis {
   width: 100%;
 }
 .formula-note {

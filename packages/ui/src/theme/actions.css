@@ -56,6 +56,14 @@ a svg.lucide {
   background: #a31d24;
   color: white;
 }
+/* Light surfaces already separate the actions from the page. */
+:where(:root[data-theme="light"]) .btn:is(.primary, .danger, .secondary) {
+  box-shadow: none;
+  background-image: none;
+}
+:where(:root[data-theme="light"]) .dialog-footer .btn.secondary {
+  background-color: var(--tint);
+}
 .btn.ghost {
   color: var(--muted);
 }

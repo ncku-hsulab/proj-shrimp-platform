@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronRight, NotebookPen } from "lucide-react";
+import { Reveal } from "@ui";
 import type { WorkItem, WorkUpdate } from "@/api/types";
 import { useWorkspaceState } from "@/app/state";
 import { fmt } from "@/lib/farm";
@@ -26,7 +27,9 @@ function moveFocus(event: KeyboardEvent<HTMLButtonElement>) {
     return;
   const button = event.currentTarget;
   const rows = Array.from(
-    button.closest(".work-table")?.querySelectorAll<HTMLButtonElement>("button.work-row") ?? [],
+    button
+      .closest(".work-table")
+      ?.querySelectorAll<HTMLButtonElement>("button.work-row:not([data-folded] *)") ?? [],
   );
   const index = rows.indexOf(button);
   const target =
@@ -134,7 +137,7 @@ export function WorkList({ items, sort, ...rest }: Props) {
         <span>狀態與期限</span>
       </div>
       {workGroups(items, rest.day, sort).map((group) => (
-        <section key={group.key}>
+        <section key={group.key} data-folded={folded[group.key] || undefined}>
           <h2>
             <button
               type="button"
@@ -148,8 +151,11 @@ export function WorkList({ items, sort, ...rest }: Props) {
               {group.key === "priority" && <small>逾期、今日到期或未結案的異常</small>}
             </button>
           </h2>
-          {!folded[group.key] &&
-            group.rows.map((item) => <WorkRow key={item.start.id} item={item} {...rest} />)}
+          <Reveal open={!folded[group.key]}>
+            {group.rows.map((item) => (
+              <WorkRow key={item.start.id} item={item} {...rest} />
+            ))}
+          </Reveal>
         </section>
       ))}
     </div>
