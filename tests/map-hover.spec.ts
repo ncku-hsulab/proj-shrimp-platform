@@ -77,6 +77,25 @@ test("原倍率及放大後拖曳都不誤選，下次點選仍有效", async ({
   await selected(page, "M3");
 });
 
+test("滑鼠移到新位置後才收到的捲動通知不清掉懸停，繼續捲動才清除", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "放大", exact: true }).click();
+  const frame = page.locator(".plan-scroll");
+  const result = await frame.evaluate((el) => {
+    // Browsers can deliver the scroll notification after pointermove even
+    // though hit testing already used the new scroll offset.
+    el.scrollTo({ left: 80, behavior: "instant" });
+    el.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse" }));
+    el.dispatchEvent(new Event("scroll"));
+    const kept = el.hasAttribute("data-mouse");
+    el.scrollTo({ left: 100, behavior: "instant" });
+    el.dispatchEvent(new Event("scroll"));
+    return { left: el.scrollLeft, kept, cleared: !el.hasAttribute("data-mouse") };
+  });
+  expect(result).toEqual({ left: 100, kept: true, cleared: true });
+});
+
 test.describe("觸控螢幕", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test("點池清掉滑鼠提示，池況跟著點選而非滑過", async ({ page }) => {

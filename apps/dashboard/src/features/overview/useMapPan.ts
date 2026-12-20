@@ -8,6 +8,8 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, canPan: boole
     if (!el) return;
     let origin: { x: number; y: number; left: number; top: number; id: number } | undefined;
     let dragged = false;
+    let hoverLeft = 0;
+    let hoverTop = 0;
     function clearHover() {
       el?.removeAttribute("data-mouse");
     }
@@ -30,6 +32,8 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, canPan: boole
       // Gate CSS :hover on actual mouse motion. Touch can leave it stuck,
       // and the map can move underneath a stationary pointer during a pan.
       if (!e.buttons) {
+        hoverLeft = el.scrollLeft;
+        hoverTop = el.scrollTop;
         el.toggleAttribute("data-mouse", true);
         return;
       }
@@ -58,7 +62,16 @@ export function useMapPan(frame: RefObject<HTMLDivElement | null>, canPan: boole
     el.addEventListener("pointermove", move, { signal });
     el.addEventListener("pointerup", end, { signal });
     el.addEventListener("pointercancel", end, { signal });
-    for (const type of ["pointerleave", "focusin", "keydown", "scroll"]) {
+    // A scroll notification may arrive after a move hit-tested at the new
+    // offset. Only clear the highlight if the map moved under the pointer.
+    el.addEventListener(
+      "scroll",
+      () => {
+        if (el.scrollLeft !== hoverLeft || el.scrollTop !== hoverTop) clearHover();
+      },
+      { signal, passive: true },
+    );
+    for (const type of ["pointerleave", "focusin", "keydown"]) {
       el.addEventListener(type, clearHover, { signal, passive: true });
     }
     el.addEventListener("click", click, { signal, capture: true });
