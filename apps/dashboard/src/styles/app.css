@@ -10,15 +10,9 @@
   top: 4px;
 }
 .page {
-  margin-inline: var(--rail) 0;
+  margin-left: max(var(--tool-space, 0px), calc((100% - 1800px) / 2));
   padding: clamp(24px, 2vw, 36px) clamp(26px, 2.6vw, 48px) 60px;
   max-width: 1800px;
-}
-@media (min-width: 1900px) {
-  .page {
-    margin-inline: auto;
-    padding-left: calc(var(--rail) + 28px);
-  }
 }
 .offline {
   padding: 10px 15px;

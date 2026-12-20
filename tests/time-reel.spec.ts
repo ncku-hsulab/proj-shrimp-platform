@@ -59,7 +59,7 @@ test("回看時間可點、滑、鍵入，完成才更新一次，無效時間�
   expect(times[1]).toBe("2026-10-08T07:22:00+08:00");
 });
 test("巢狀時間面板取消時保留原值，完成不會送出外層表單", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   await page.locator(".peek-expand").tap();
   await button(page, "測水質").first().tap();
   const open = page.locator(".time-trigger").first();
@@ -83,10 +83,9 @@ test("補登餐次的時間預設未填，午夜與跨日分開選", async ({ pa
   const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0))
     .toISOString()
     .slice(0, 10);
-  await page.goto("/reports");
-  await button(page, "切換報表條件").tap();
-  await page.getByLabel("報表月份").fill(day.slice(0, 7));
-  await button(page, "切換報表條件").tap();
+  await page.goto("/tasks/grow/feed");
+  await button(page, "單池月曆").tap();
+  await page.getByLabel("作業月份").fill(day.slice(0, 7));
   await page.locator('[data-day="' + day + '"]').click();
   await button(page, "新增餐次").tap();
   const input = page.locator('input[name="feedTime"]');

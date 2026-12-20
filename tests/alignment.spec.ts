@@ -116,26 +116,16 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 880 });
     await page.goto("/dashboard");
     await expect(page.locator(".zone-locator")).toBeVisible();
-    const list =
-      width === 390
-        ? [
-            ".account",
-            ".choose-site",
-            ".brief-scope",
-            ".pond-switcher",
-            ".plan-controls .segments button",
-            ".zone-locator",
-            ".quick-entry",
-          ]
-        : [
-            ".account",
-            ".choose-site",
-            ".pond-switcher",
-            ".plan-controls .segments button",
-            ".zone-locator",
-            ".entry-action",
-            ".rounds-action",
-          ];
+    const list = [
+      ".account",
+      ".site-caption",
+      ".pond-switcher",
+      ".plan-controls .segments button",
+      ".zone-locator",
+      ...(width === 390
+        ? [".home-link", ".brief-scope"]
+        : [".bar-tabs > .nav-link", ".tool-dock .home-link"]),
+    ];
     const map = await alignment(page, list);
     await page.locator(".account").click();
     await expect(page.locator(".dialog")).toHaveCSS("opacity", "1");
@@ -148,23 +138,27 @@ for (const width of [390, 1440]) {
     await page.goto("/records");
     await expect(page.locator(".log-row").first()).toBeVisible();
     const ledger = await alignment(page, [
-      ".workflow-launch",
+      width === 390 ? ".work-menu" : ".bar-tabs > .nav-link",
       ".account",
       ".ledger-heading .btn",
       ".filter-toggle",
     ]);
 
     if (width === 1440) {
-      await page.getByRole("button", { name: "展開導覽" }).click();
-      await expect(page.locator(".workflow-launch .nav-text")).toBeVisible();
-      const rail = await alignment(page, [".workflow-launch", ".account", ".panel-trigger"]);
+      await page.getByRole("button", { name: "基本資料" }).click();
+      await expect(page.locator(".bar-links")).toBeVisible();
+      await expect(page.locator(".bar-links")).toHaveCSS("opacity", "1");
+      const items = await alignment(page, [".bar-links .nav-link"]);
       expect(
-        rail.filter((item) => item.selector === ".workflow-launch").map((item) => item.part),
+        items.filter((item) => item.label === "餌料與添加劑").map((item) => item.part),
       ).toEqual(["文字", "圖示"]);
-      ledger.push(...rail);
+      ledger.push(...items);
     }
-
-    for (const selector of width === 390 ? list : [...list, ".workflow-launch"])
+    await page.goto("/ponds");
+    const actions = width === 390 ? [".quick-entry"] : [".entry-action", ".rounds-action"];
+    await expect(page.locator(actions[0]!)).toBeVisible();
+    ledger.push(...(await alignment(page, actions)));
+    for (const selector of [...list, ...actions])
       expect(
         [...map, ...ledger].some((measure) => measure.selector === selector),
         selector,

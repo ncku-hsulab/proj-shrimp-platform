@@ -1,5 +1,5 @@
-import { motion } from "motion/react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import type { CSSProperties } from "react";
 import { slideSelection } from "@ui";
 import type { Site } from "@/api/client";
 import { stages, stageLabel, supports, type Stage } from "@/lib/workflow";
@@ -68,48 +68,87 @@ function Glyph({ stage }: { stage: Stage }) {
   );
 }
 
+// Each node sits on the same circular path as its incoming arc. A short
+// drawing gesture marks a change of stage without a continuously moving dial.
 export function Cycle({
   site,
   value,
   choose,
+  active,
+  total,
 }: {
   site: Site;
-  value: Stage;
+  value?: Stage;
   choose: (stage: Stage) => void;
+  active: number;
+  total: number;
 }) {
+  const reduced = useReducedMotion();
+  const whole = supports(site, "mature");
   return (
-    <fieldset className="life-cycle" aria-label="標準養殖流程">
-      {stages.map((stage) => {
-        const selected = stage === value;
-        return (
-          <motion.button
-            key={stage}
-            type="button"
-            aria-pressed={selected}
-            aria-controls="station-tasks"
-            disabled={!supports(site, stage)}
-            className={"station s-" + stage}
-            onClick={() => choose(stage)}
-            whileTap={supports(site, stage) ? { scale: 0.96 } : undefined}
+    <fieldset className="cycle-group" aria-label="標準養殖流程">
+      <div className="life-cycle" data-limited={!whole || undefined}>
+        <svg className="cycle-track" viewBox="0 0 400 400" fill="none" aria-hidden>
+          {stages.map((stage, i) => (
+            <g
+              key={stage}
+              transform={"rotate(" + (60 * (i - 1) - 30) + " 200 200)"}
+              className={value === stage ? "arc-active" : ""}
+            >
+              <path d="M 245.07 45.44 A 161 161 0 0 1 309.8 82.25" />
+              {whole && value === stage && !reduced && (
+                <motion.path
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  d="M 245.07 45.44 A 161 161 0 0 1 309.8 82.25"
+                />
+              )}
+              <path d="m302 82 8 .4-.6-8" />
+            </g>
+          ))}
+        </svg>
+        {stages.map((stage, i) => {
+          const rad = ((i * 60 - 30) * Math.PI) / 180;
+          const selected = (value ?? (whole ? undefined : "grow")) === stage;
+          return (
+            <motion.button
+              type="button"
+              key={stage}
+              className="station"
+              aria-pressed={selected}
+              aria-controls={value ? "station-tasks" : undefined}
+              style={
+                {
+                  left: 50 + 40.25 * Math.sin(rad) + "%",
+                  top: 50 - 40.25 * Math.cos(rad) + "%",
+                } as CSSProperties
+              }
+              disabled={!supports(site, stage)}
+              onClick={() => choose(stage)}
+              whileTap={supports(site, stage) ? { scale: 0.94 } : undefined}
+            >
+              <span className="station-illustration">
+                {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}
+                <Glyph stage={stage} />
+              </span>
+              <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
+            </motion.button>
+          );
+        })}
+        <div className="cycle-center" aria-live="polite">
+          <motion.strong
+            key={value ?? "all"}
+            initial={reduced ? false : { opacity: 0.2, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
           >
-            <span className="station-illustration">
-              {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}
-              <Glyph stage={stage} />
-            </span>
-            {stageLabel[stage]}
-          </motion.button>
-        );
-      })}
-      {[ArrowRight, ArrowRight, ArrowDown, ArrowLeft, ArrowLeft, ArrowUp].map((Arrow, index) => (
-        <div
-          key={stages[index]}
-          className={"cycle-arrow a-" + stages[index]}
-          data-dim={!supports(site, "dispatch") || undefined}
-          aria-hidden
-        >
-          <Arrow size={16} />
+            {active}
+            <small> / {total}</small>
+          </motion.strong>
+          <span>{value ? stageLabel[value] : "全場"}池位在養</span>
         </div>
-      ))}
+      </div>
     </fieldset>
   );
 }

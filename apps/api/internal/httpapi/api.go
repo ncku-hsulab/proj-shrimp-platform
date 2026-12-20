@@ -98,6 +98,12 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	huma.Register(api, huma.Operation{OperationID: "save-material", Method: "POST", Path: "/api/v1/materials", MaxBodyBytes: 16384, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct{ Body farm.MaterialChange }) (*Result[farm.MaterialRecord], error) {
 		return response(db.SaveMaterial(ctx, access.Current(ctx), q.Body))
 	})
+	huma.Register(api, huma.Operation{OperationID: "save-batch-profile", Method: "POST", Path: "/api/v1/batches/{id}/profile", MaxBodyBytes: 16384, Errors: []int{401, 403, 409, 422}}, func(ctx context.Context, q *struct {
+		ID   string `path:"id" format:"uuid"`
+		Body farm.ProfileChange
+	}) (*Result[farm.ProfileVersion], error) {
+		return response(db.SaveProfile(ctx, access.Current(ctx), q.ID, q.Body))
+	})
 	write(api, db, "additive", func(x *farm.Additive) farm.Payload { return observation(farm.Observation{Additive: x}) })
 	write(api, db, "feed", func(x *farm.Feed) farm.Payload { return observation(farm.Observation{Feed: x}) })
 	write(api, db, "sample", func(x *farm.Sample) farm.Payload { return observation(farm.Observation{Sample: x}) })

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download } from "lucide-react";
 import { Button } from "@ui";
@@ -131,7 +130,6 @@ export function Orders({
           天最多四個不同日期的全池均重，以區間日增重中位數推估換料。日增重為負或只有一次秤重時沿用原均重。
         </p>
         <p>試算沿用近期日量，未扣現有庫存。缺少適用料號或均重的量列為未分配。</p>
-        <Link to="/materials">維護料號、均重下限及包裝重量</Link>
       </details>
       <h2>各池用量</h2>
       {rows.map((r) => (

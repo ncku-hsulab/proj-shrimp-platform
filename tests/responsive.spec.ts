@@ -1,3 +1,4 @@
+import { visit } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -26,8 +27,8 @@ test("區域放大、切換平面、跨區查找與切頁返回", async ({ page 
   await expect(page.getByRole("heading", { name: "D6", exact: true })).toBeVisible();
   await expect(page.locator('[data-pond-code="D6"]')).toBeInViewport({ ratio: 0.75 });
   await expect(zone).toHaveValue("");
-  await page.getByRole("link", { name: "作業紀錄" }).click();
-  await page.getByRole("link", { name: "場域總覽" }).click();
+  await visit(page, "/records");
+  await visit(page, "/dashboard");
   await expect(page.locator('[data-pond-code="D6"]')).toBeInViewport({ ratio: 0.75 });
   await button(page, "重設比例").click();
   await expect(button(page, "縮小")).toBeDisabled();
@@ -50,20 +51,17 @@ test.describe("手機工作區", () => {
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
     expect(result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
-    await page.getByRole("link", { name: "作業", exact: true }).click();
-    await page.getByRole("link", { name: "作業紀錄" }).click();
+    await visit(page, "/records", "花蓮場");
     await expect(page.getByRole("combobox", { name: "池缸", exact: true })).toBeHidden();
-    await expect(page.locator(".choose-site")).toHaveAccessibleName("花蓮場");
+    await expect(page.locator(".site-caption")).toHaveText("花蓮場");
     await button(page, "篩選").click();
     await page.getByRole("combobox", { name: "池缸", exact: true }).selectOption("12E-1");
     await button(page, "套用篩選").click();
     await expect(button(page, "篩選 1")).toBeVisible();
     await expect(page.locator(".filter-selection")).toContainText("花蓮場 · 12E-1");
     await expect(page.locator(".log-row").first()).toContainText("12E-1");
-    await page.getByRole("link", { name: "作業", exact: true }).click();
-    await page.getByRole("link", { name: "場務交班" }).click();
-    await page.getByRole("link", { name: "作業", exact: true }).click();
-    await page.getByRole("link", { name: "作業紀錄" }).click();
+    await visit(page, "/logbook");
+    await visit(page, "/records");
     await expect(page.locator(".filter-selection")).toContainText("花蓮場 · 12E-1");
     await button(page, "重設").click();
     await expect(button(page, "篩選")).toBeVisible();

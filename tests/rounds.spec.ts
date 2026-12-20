@@ -1,3 +1,4 @@
+import { visit } from "./location";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Board, Pond, RoundReferences } from "../apps/dashboard/src/api/types";
@@ -7,11 +8,8 @@ const button = (root: Page | Locator, name: string) =>
 const dialog = (page: Page) => page.getByRole("dialog").last();
 
 async function openHualien(page: Page) {
-  await page.goto("/dashboard");
-  await button(page, "安南試驗場").click();
-  await dialog(page)
-    .getByRole("button", { name: /花蓮場/ })
-    .click();
+  await page.goto("/");
+  await visit(page, "/ponds", "花蓮場");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button(page, "批次巡池").click();
   return dialog(page);

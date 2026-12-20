@@ -4,7 +4,7 @@ import type { Board, Entry, Pond, Trace } from "./types";
 import type { Command } from "./commands.generated";
 import { isStreaming } from "./live";
 
-// The board revision follows the event ledger. Per-pond versions also change
+// Board revisions track the ledger and family history. Per-pond versions also change
 // for backdated corrections and every destination of a multi-pond transfer.
 function affectedByBoard(previous: Board, current: Board) {
   const key = (p: Pond) => p.site + "/" + p.code;
@@ -12,7 +12,13 @@ function affectedByBoard(previous: Board, current: Board) {
   const ponds = current.ponds.filter((p) => before.get(key(p))?.version !== p.version);
   const touched = (site?: string, code?: string) =>
     ponds.some((p) => (!site || p.site === site) && (!code || p.code === code));
-  const batches = new Set<string>();
+  const profiles = new Set(
+    [
+      ...Object.keys(current.profileVersions ?? {}),
+      ...Object.keys(previous.profileVersions ?? {}),
+    ].filter((id) => current.profileVersions?.[id] !== previous.profileVersions?.[id]),
+  );
+  const batches = new Set(profiles);
   for (const p of ponds) {
     for (const h of p.holdings) batches.add(h.batchId);
     for (const h of before.get(key(p))?.holdings ?? []) batches.add(h.batchId);
@@ -30,8 +36,12 @@ function affectedByBoard(previous: Board, current: Board) {
       case "pond":
         return touched(param as Site, code as string);
       case "analysis":
-      case "month":
         return touched(param as Site);
+      case "month":
+        return (
+          touched(param as Site) ||
+          [...profiles].some((id) => current.batchSites?.[id]?.includes(param as string))
+        );
       case "diary":
       case "history":
         return (
@@ -40,6 +50,7 @@ function affectedByBoard(previous: Board, current: Board) {
       case "events": {
         const filter = param as EventFilter;
         return (
+          (profiles.size > 0 && !!filter.search) ||
           touched(filter.site, filter.pond) ||
           (!filter.pond &&
             transfers.some((s) => s.received === 0 && (!filter.site || filter.site === s.target)))

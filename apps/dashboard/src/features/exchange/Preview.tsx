@@ -189,6 +189,12 @@ export function Preview({ order, close, pin }: Props) {
           <dt>母蝦眼標</dt>
           <dd>{batch?.mother || "—"}</dd>
         </div>
+        {batch?.genes && (
+          <div>
+            <dt>基因</dt>
+            <dd>{batch.genes}</dd>
+          </div>
+        )}
         <div>
           <dt>移出群體</dt>
           <dd>{sex}</dd>

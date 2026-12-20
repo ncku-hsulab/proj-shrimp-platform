@@ -11,7 +11,7 @@ import "./photos.css";
 
 const viewpoints = { top: "上方", side: "側面", bottom: "下方", other: "其他" };
 export function Photos({ event }: { event: Event }) {
-  const { api, user, client } = useApp();
+  const { area, api, user, client } = useApp();
   const [expanded, expand] = useState(false);
   const [view, setView] = useState<Photo["view"]>("other");
   const [caption, setCaption] = useState("");
@@ -68,7 +68,7 @@ export function Photos({ event }: { event: Event }) {
           {photos.data?.map((p) => (
             <PhotoItem key={p.id} photo={p} />
           ))}
-          {writable(user, event.site) && !event.replacedBy ? (
+          {area === "work" && writable(user, event.site) && !event.replacedBy ? (
             <div className="stack">
               <div className="form-grid">
                 <Field label="拍攝視角">

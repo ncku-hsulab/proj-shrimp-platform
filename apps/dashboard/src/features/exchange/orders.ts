@@ -38,6 +38,7 @@ function makeOrder(shipment: Shipment, batch: Batch | undefined) {
     receipt && countBasis(receipt.basis),
     batch?.name,
     batch?.family,
+    batch?.genes,
     batch?.generation,
     batch?.mother,
     batch?.father,

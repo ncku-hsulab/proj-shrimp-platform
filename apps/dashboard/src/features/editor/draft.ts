@@ -394,6 +394,7 @@ export function serialize(
           batch: {
             name: f.name.trim(),
             family: txt("family"),
+            genes: txt("genes"),
             generation: txt("generation"),
             mother: txt("mother"),
             father: txt("father"),

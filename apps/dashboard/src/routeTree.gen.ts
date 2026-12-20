@@ -10,25 +10,38 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AnalysisRouteImport } from './routes/analysis'
 import { Route as BatchesRouteImport } from './routes/batches'
 import { Route as BreedingRouteImport } from './routes/breeding'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FamiliesRouteImport } from './routes/families'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as MonthRouteImport } from './routes/month'
+import { Route as NotesRouteImport } from './routes/notes'
 import { Route as PaperRouteImport } from './routes/paper'
+import { Route as PondsRouteImport } from './routes/ponds'
 import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as TagsRouteImport } from './routes/tags'
 import { Route as TransfersRouteImport } from './routes/transfers'
+import { Route as WorkRouteImport } from './routes/work'
+import { Route as SitesSiteRouteImport } from './routes/sites.$site'
+import { Route as StagesStageRouteImport } from './routes/stages.$stage'
 import { Route as PSitePondRouteImport } from './routes/p.$site.$pond'
 import { Route as TasksStageTaskRouteImport } from './routes/tasks.$stage.$task'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalysisRoute = AnalysisRouteImport.update({
@@ -49,6 +62,11 @@ const BreedingRoute = BreedingRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FamiliesRoute = FamiliesRouteImport.update({
+  id: '/families',
+  path: '/families',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -76,9 +94,19 @@ const MonthRoute = MonthRouteImport.update({
   path: '/month',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotesRoute = NotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaperRoute = PaperRouteImport.update({
   id: '/paper',
   path: '/paper',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PondsRoute = PondsRouteImport.update({
+  id: '/ponds',
+  path: '/ponds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecordsRoute = RecordsRouteImport.update({
@@ -91,9 +119,29 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TagsRoute = TagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransfersRoute = TransfersRouteImport.update({
   id: '/transfers',
   path: '/transfers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkRoute = WorkRouteImport.update({
+  id: '/work',
+  path: '/work',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitesSiteRoute = SitesSiteRouteImport.update({
+  id: '/sites/$site',
+  path: '/sites/$site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StagesStageRoute = StagesStageRouteImport.update({
+  id: '/stages/$stage',
+  path: '/stages/$stage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PSitePondRoute = PSitePondRouteImport.update({
@@ -109,56 +157,80 @@ const TasksStageTaskRoute = TasksStageTaskRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/analysis': typeof AnalysisRoute
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/dashboard': typeof DashboardRoute
+  '/families': typeof FamiliesRoute
   '/history': typeof HistoryRoute
   '/journal': typeof JournalRoute
   '/logbook': typeof LogbookRoute
   '/materials': typeof MaterialsRoute
   '/month': typeof MonthRoute
+  '/notes': typeof NotesRoute
   '/paper': typeof PaperRoute
+  '/ponds': typeof PondsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
+  '/tags': typeof TagsRoute
   '/transfers': typeof TransfersRoute
+  '/work': typeof WorkRoute
+  '/sites/$site': typeof SitesSiteRoute
+  '/stages/$stage': typeof StagesStageRoute
   '/p/$site/$pond': typeof PSitePondRoute
   '/tasks/$stage/$task': typeof TasksStageTaskRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/analysis': typeof AnalysisRoute
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/dashboard': typeof DashboardRoute
+  '/families': typeof FamiliesRoute
   '/history': typeof HistoryRoute
   '/journal': typeof JournalRoute
   '/logbook': typeof LogbookRoute
   '/materials': typeof MaterialsRoute
   '/month': typeof MonthRoute
+  '/notes': typeof NotesRoute
   '/paper': typeof PaperRoute
+  '/ponds': typeof PondsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
+  '/tags': typeof TagsRoute
   '/transfers': typeof TransfersRoute
+  '/work': typeof WorkRoute
+  '/sites/$site': typeof SitesSiteRoute
+  '/stages/$stage': typeof StagesStageRoute
   '/p/$site/$pond': typeof PSitePondRoute
   '/tasks/$stage/$task': typeof TasksStageTaskRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
   '/analysis': typeof AnalysisRoute
   '/batches': typeof BatchesRoute
   '/breeding': typeof BreedingRoute
   '/dashboard': typeof DashboardRoute
+  '/families': typeof FamiliesRoute
   '/history': typeof HistoryRoute
   '/journal': typeof JournalRoute
   '/logbook': typeof LogbookRoute
   '/materials': typeof MaterialsRoute
   '/month': typeof MonthRoute
+  '/notes': typeof NotesRoute
   '/paper': typeof PaperRoute
+  '/ponds': typeof PondsRoute
   '/records': typeof RecordsRoute
   '/reports': typeof ReportsRoute
+  '/tags': typeof TagsRoute
   '/transfers': typeof TransfersRoute
+  '/work': typeof WorkRoute
+  '/sites/$site': typeof SitesSiteRoute
+  '/stages/$stage': typeof StagesStageRoute
   '/p/$site/$pond': typeof PSitePondRoute
   '/tasks/$stage/$task': typeof TasksStageTaskRoute
 }
@@ -166,74 +238,106 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/activity'
     | '/analysis'
     | '/batches'
     | '/breeding'
     | '/dashboard'
+    | '/families'
     | '/history'
     | '/journal'
     | '/logbook'
     | '/materials'
     | '/month'
+    | '/notes'
     | '/paper'
+    | '/ponds'
     | '/records'
     | '/reports'
+    | '/tags'
     | '/transfers'
+    | '/work'
+    | '/sites/$site'
+    | '/stages/$stage'
     | '/p/$site/$pond'
     | '/tasks/$stage/$task'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/activity'
     | '/analysis'
     | '/batches'
     | '/breeding'
     | '/dashboard'
+    | '/families'
     | '/history'
     | '/journal'
     | '/logbook'
     | '/materials'
     | '/month'
+    | '/notes'
     | '/paper'
+    | '/ponds'
     | '/records'
     | '/reports'
+    | '/tags'
     | '/transfers'
+    | '/work'
+    | '/sites/$site'
+    | '/stages/$stage'
     | '/p/$site/$pond'
     | '/tasks/$stage/$task'
   id:
     | '__root__'
     | '/'
+    | '/activity'
     | '/analysis'
     | '/batches'
     | '/breeding'
     | '/dashboard'
+    | '/families'
     | '/history'
     | '/journal'
     | '/logbook'
     | '/materials'
     | '/month'
+    | '/notes'
     | '/paper'
+    | '/ponds'
     | '/records'
     | '/reports'
+    | '/tags'
     | '/transfers'
+    | '/work'
+    | '/sites/$site'
+    | '/stages/$stage'
     | '/p/$site/$pond'
     | '/tasks/$stage/$task'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivityRoute: typeof ActivityRoute
   AnalysisRoute: typeof AnalysisRoute
   BatchesRoute: typeof BatchesRoute
   BreedingRoute: typeof BreedingRoute
   DashboardRoute: typeof DashboardRoute
+  FamiliesRoute: typeof FamiliesRoute
   HistoryRoute: typeof HistoryRoute
   JournalRoute: typeof JournalRoute
   LogbookRoute: typeof LogbookRoute
   MaterialsRoute: typeof MaterialsRoute
   MonthRoute: typeof MonthRoute
+  NotesRoute: typeof NotesRoute
   PaperRoute: typeof PaperRoute
+  PondsRoute: typeof PondsRoute
   RecordsRoute: typeof RecordsRoute
   ReportsRoute: typeof ReportsRoute
+  TagsRoute: typeof TagsRoute
   TransfersRoute: typeof TransfersRoute
+  WorkRoute: typeof WorkRoute
+  SitesSiteRoute: typeof SitesSiteRoute
+  StagesStageRoute: typeof StagesStageRoute
   PSitePondRoute: typeof PSitePondRoute
   TasksStageTaskRoute: typeof TasksStageTaskRoute
 }
@@ -245,6 +349,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analysis': {
@@ -273,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/families': {
+      id: '/families'
+      path: '/families'
+      fullPath: '/families'
+      preLoaderRoute: typeof FamiliesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -310,11 +428,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MonthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/paper': {
       id: '/paper'
       path: '/paper'
       fullPath: '/paper'
       preLoaderRoute: typeof PaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ponds': {
+      id: '/ponds'
+      path: '/ponds'
+      fullPath: '/ponds'
+      preLoaderRoute: typeof PondsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/records': {
@@ -331,11 +463,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tags': {
+      id: '/tags'
+      path: '/tags'
+      fullPath: '/tags'
+      preLoaderRoute: typeof TagsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transfers': {
       id: '/transfers'
       path: '/transfers'
       fullPath: '/transfers'
       preLoaderRoute: typeof TransfersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/work': {
+      id: '/work'
+      path: '/work'
+      fullPath: '/work'
+      preLoaderRoute: typeof WorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sites/$site': {
+      id: '/sites/$site'
+      path: '/sites/$site'
+      fullPath: '/sites/$site'
+      preLoaderRoute: typeof SitesSiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stages/$stage': {
+      id: '/stages/$stage'
+      path: '/stages/$stage'
+      fullPath: '/stages/$stage'
+      preLoaderRoute: typeof StagesStageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$site/$pond': {
@@ -357,19 +517,27 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivityRoute: ActivityRoute,
   AnalysisRoute: AnalysisRoute,
   BatchesRoute: BatchesRoute,
   BreedingRoute: BreedingRoute,
   DashboardRoute: DashboardRoute,
+  FamiliesRoute: FamiliesRoute,
   HistoryRoute: HistoryRoute,
   JournalRoute: JournalRoute,
   LogbookRoute: LogbookRoute,
   MaterialsRoute: MaterialsRoute,
   MonthRoute: MonthRoute,
+  NotesRoute: NotesRoute,
   PaperRoute: PaperRoute,
+  PondsRoute: PondsRoute,
   RecordsRoute: RecordsRoute,
   ReportsRoute: ReportsRoute,
+  TagsRoute: TagsRoute,
   TransfersRoute: TransfersRoute,
+  WorkRoute: WorkRoute,
+  SitesSiteRoute: SitesSiteRoute,
+  StagesStageRoute: StagesStageRoute,
   PSitePondRoute: PSitePondRoute,
   TasksStageTaskRoute: TasksStageTaskRoute,
 }

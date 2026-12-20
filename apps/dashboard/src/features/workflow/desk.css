@@ -1,0 +1,92 @@
+main.page:has(.pond-desk) {
+  padding-block: 0;
+}
+.pond-desk {
+  display: flex;
+  height: calc(100dvh - var(--topbar) - var(--tabs));
+  margin: auto;
+  max-width: 1000px;
+  gap: clamp(36px, 6vw, 104px);
+}
+.desk-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 32px 0;
+  min-width: 0;
+}
+.desk-list header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.desk-list .pond-switcher {
+  max-width: 54%;
+}
+.desk-ponds {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.desk-ponds button {
+  display: grid;
+  grid-template-columns: 1fr auto 16px;
+  align-items: center;
+  padding: 12px 14px;
+  text-align: left;
+  width: 100%;
+  gap: 10px;
+  border-radius: 14px;
+}
+.desk-ponds button:hover {
+  background: var(--hover);
+}
+.desk-ponds button[aria-pressed="true"] {
+  background: var(--surface);
+}
+.desk-ponds small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-ponds strong {
+  font-size: 17px;
+  font-weight: 550;
+}
+.desk-ponds svg {
+  color: var(--muted);
+}
+.pond-desk .field-detail {
+  width: clamp(330px, 33vw, 460px);
+  border: 0;
+  padding-block: 24px;
+}
+@media (max-width: 960px) {
+  .pond-desk {
+    flex-direction: column;
+    gap: 0;
+    max-width: 640px;
+  }
+  .desk-list {
+    min-height: 0;
+    padding-block: 10px 0;
+  }
+  .desk-ponds button {
+    padding-block: 10px;
+  }
+  .desk-list .pond-switcher {
+    flex: none;
+    background: transparent;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .pond-desk .pond-peek {
+    padding-inline: 0;
+  }
+}

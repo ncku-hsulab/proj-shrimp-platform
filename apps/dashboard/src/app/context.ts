@@ -16,6 +16,7 @@ export type EditRequest = {
   journalDate?: string;
 };
 export type AppContext = Services & {
+  area: import("./routing/destinations").Area;
   user: Session;
   board: Board;
   site: Site;

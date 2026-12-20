@@ -1,20 +1,16 @@
-import { Modes } from "@/app/Navigation";
 import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
 import {
   LayoutGrid,
   List,
   PanelLeftClose,
   PanelLeftOpen,
-  ArrowRight,
   Box,
-  AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
+import { changeView } from "@/app/routing/changeView";
 import { HandheldTitle } from "@/app/HandheldTitle";
 import { FindTrigger, Lookup } from "./Lookup";
 import { useCompact } from "@/hooks/useCompact";
-import { RoundsDialog } from "@/features/rounds/RoundsDialog";
-import { useNavigate } from "@tanstack/react-router";
 import { Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -62,8 +58,6 @@ const views = [
 export function Overview() {
   const { board, site, selected, select } = useApp();
   const [pinned, pin] = useWorkspaceState("pinPond", true);
-  const [rounds, showRounds] = useState(false);
-  const navigate = useNavigate();
   const [view, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
   const [status, setStatus] = useWorkspaceState<Pond["status"] | "attention" | "">(
@@ -71,7 +65,7 @@ export function Overview() {
     "",
   );
   const [request, locate] = useState(0);
-  const [find, setFind] = useState(false);
+  const [find, setFind] = useWorkspaceState("pondLookup", false);
   const compact = useCompact();
   const [filters, showFilters] = useState(false);
   const [fromLabel, consume] = useWorkspaceState("phoneDetail", false);
@@ -80,22 +74,6 @@ export function Overview() {
   useEffect(() => {
     if (fromLabel) consume(false);
   }, [fromLabel, consume]);
-  useEffect(() => {
-    function searchKeys(e: KeyboardEvent) {
-      if (
-        document.querySelector('[role="dialog"]') ||
-        !(e.target instanceof Element) ||
-        e.target.closest("input,select,textarea,[contenteditable]")
-      )
-        return;
-      if (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
-        e.preventDefault();
-        setFind(true);
-      }
-    }
-    window.addEventListener("keydown", searchKeys);
-    return () => window.removeEventListener("keydown", searchKeys);
-  }, []);
   const ponds = useMemo(() => board.ponds.filter((p) => p.site === site), [board, site]);
   const matchingCodes = useMemo(
     () =>
@@ -123,11 +101,18 @@ export function Overview() {
   const pick = useCallback(
     (code: string) => {
       if (matchingCodes && !matchingCodes.has(code)) setStatus("");
+      if (!compact && !pinned) {
+        changeView("pond-resize", () => {
+          select(site, code);
+          pin(true);
+        });
+        return;
+      }
       select(site, code);
       pin(true);
       if (compact && (view === "list" || code === selected.code)) setPhoneDetail(true);
     },
-    [select, site, compact, view, selected.code, pin, matchingCodes, setStatus],
+    [select, site, compact, view, selected.code, pin, pinned, matchingCodes, setStatus],
   );
   const search = useDeferredValue(filter);
   const list = useMemo(
@@ -139,7 +124,6 @@ export function Overview() {
       ),
     [board.batches, ponds, status, search],
   );
-  const pending = board.shipments.filter((s) => s.target === site && s.received === undefined);
   function found(p?: Pond) {
     if (!p) return;
     if (p.site === site && matchingCodes && !matchingCodes.has(p.code)) setStatus("");
@@ -207,7 +191,9 @@ export function Overview() {
       name="場域檢視"
       value={view}
       items={views}
-      choose={setView}
+      choose={(next) => {
+        if (next !== view) changeView("map-change", () => setView(next));
+      }}
     />
   );
   return (
@@ -226,19 +212,19 @@ export function Overview() {
         {!compact && pinned && (
           <div className="field-detail" data-scroll-restoration-id="current-pond">
             <div className="find-pond">
-              {lookup}
+              <span>池況</span>
               <Button
                 variant="ghost"
                 size="sm"
                 className="icon-btn"
-                onClick={() => pin(false)}
+                onClick={() => changeView("pond-resize", () => pin(false))}
                 title="收合池況"
                 aria-label="收合池況"
               >
                 <PanelLeftClose size={16} />
               </Button>
             </div>
-            <PondPanel layout="inspector" rounds={() => showRounds(true)} />
+            <PondPanel layout="inspector" />
           </div>
         )}
         <section
@@ -252,7 +238,7 @@ export function Overview() {
                   size="sm"
                   variant="ghost"
                   className="icon-btn show-inspector"
-                  onClick={() => pin(true)}
+                  onClick={() => changeView("pond-resize", () => pin(true))}
                   title="展開池況"
                   aria-label="展開池況"
                 >
@@ -260,14 +246,12 @@ export function Overview() {
                 </Button>
               )}
               <div className="field-title">
-                <h1>{sites[site]}</h1>
+                <h1>場域總覽</h1>
                 <span className="sync-time">
                   {ponds.length} 個池位 <i /> {shortDate(board.now)}{" "}
                   {formatTime(board.now).slice(-5)} 更新
                 </span>
               </div>
-              <Modes analysis />
-              {!pinned && lookup}
               {view === "list" ? legend : filterButton}
             </div>
           ) : (
@@ -321,22 +305,12 @@ export function Overview() {
               </PondList>
             </div>
           )}
-          {pending.length > 0 && (
-            <button
-              className="inbound-note"
-              type="button"
-              onClick={() => void navigate({ to: "/transfers" })}
-            >
-              <AlertCircle size={17} />有 {pending.length} 筆跨場送達待簽收 <ArrowRight size={15} />
-            </button>
-          )}
           {view !== "list" && <Ruler />}
         </section>
         {compact && view !== "list" && (
           <PondPeek source={summary} expand={() => setPhoneDetail(true)} />
         )}
       </div>
-      {rounds && <RoundsDialog close={() => showRounds(false)} />}
       <Dialog
         open={filters}
         onOpenChange={showFilters}

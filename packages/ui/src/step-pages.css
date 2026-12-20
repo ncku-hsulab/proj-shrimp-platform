@@ -1,0 +1,31 @@
+.step-pages {
+  min-width: 0;
+}
+.step-pages > .segments {
+  width: 100%;
+  display: flex;
+}
+.step-pages > .segments button {
+  flex: 1;
+}
+.step-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0;
+  scrollbar-width: none;
+}
+.step-track::-webkit-scrollbar {
+  display: none;
+}
+.step-content {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  flex: none;
+  width: 100%;
+  padding: 6px 0;
+}
+.step-content :focus-visible {
+  outline-offset: -3px;
+}

@@ -1,0 +1,63 @@
+.tray {
+  display: grid;
+  gap: 2px;
+}
+.tray > :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  gap: 14px;
+  padding-inline: 8px;
+  font-size: 15px;
+  font-weight: 490;
+  color: var(--ink);
+  border-radius: 12px;
+  transition: background-color var(--fast);
+}
+.tray > :is(a, button):hover {
+  background: var(--hover);
+  text-decoration: none;
+}
+.tray > :is(a, button) svg {
+  color: var(--muted);
+}
+.tray > :is(a, button) svg:last-child {
+  margin-left: auto;
+}
+.shortcuts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0 -5px 16px;
+}
+.shortcuts button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 510;
+  padding-block: 4px;
+  border-radius: 12px;
+}
+.shortcuts button span {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  color: var(--shortcut, var(--ink));
+  background: color-mix(in srgb, var(--control), var(--shortcut, var(--ink)) 6%);
+  border-radius: 18px;
+  transition: background-color var(--fast);
+}
+.shortcuts button:hover span {
+  background: color-mix(in srgb, var(--control), var(--shortcut, var(--ink)) 12%);
+}
+.shortcuts [data-kind="water"] {
+  --shortcut: var(--accent);
+}
+.shortcuts [data-kind="feed"] {
+  --shortcut: var(--amber);
+}
+.shortcuts [data-kind="sample"] {
+  --shortcut: var(--teal);
+}

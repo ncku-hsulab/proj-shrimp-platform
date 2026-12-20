@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Segments } from "@ui";
 
@@ -36,19 +36,26 @@ function current(): Theme {
 export function barColor(mode = current()) {
   return mode === "light" ? lightBar : inkBar;
 }
-export function Appearance() {
-  const [theme, set] = useState(current);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", barColor(theme));
-  }, [theme]);
+
+function watchTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+export function useAppearance() {
+  const theme = useSyncExternalStore(watchTheme, current, current);
   function change(next: Theme) {
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", barColor(next));
     try {
       localStorage.setItem(preference, next);
     } catch {
-      /* Restricted storage still allows changes within the tab. */
+      /* Storage can be restricted in a webview. */
     }
-    set(next);
   }
+  return { theme, change };
+}
+export function Appearance() {
+  const { theme, change } = useAppearance();
   return <Segments name="顯示外觀" value={theme} items={modes} choose={change} />;
 }

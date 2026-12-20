@@ -38,6 +38,9 @@
   color: var(--ink);
   background: transparent;
 }
+#handheld-title .pond-switcher:focus-visible {
+  outline-offset: -3px;
+}
 #handheld-title .pond-switcher:active {
   background: var(--control);
 }

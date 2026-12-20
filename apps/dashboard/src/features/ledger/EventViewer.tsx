@@ -10,7 +10,7 @@ import { Photos } from "./Photos";
 import { details } from "./details";
 
 export default function EventViewer({ event: e, close }: { event: Event; close: () => void }) {
-  const { board, user, edit, site } = useApp();
+  const { area, board, user, edit, site } = useApp();
   const [open, setOpen] = useState(true);
   const jump = useJump();
   const pond = board.ponds.find((p) => p.site === e.site && p.code === e.pond);
@@ -22,6 +22,7 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
     (e.data.observation || e.data.lab) &&
     !e.replacedBy &&
     e.source === "manual" &&
+    area === "work" &&
     writable(user, e.site);
   const entries = details(e);
   const visit = (action: () => void) => {

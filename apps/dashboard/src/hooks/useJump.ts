@@ -6,7 +6,7 @@ import type { Site, EventFilter } from "@/api/client";
 import type { Pond } from "@/api/types";
 
 export function useJump() {
-  const { site: here, select, client, queries } = useApp();
+  const { area, site: here, select, client, queries } = useApp();
   const write = useWorkspaceWriter();
   const navigate = useNavigate();
   const [, setSnapshot] = useWorkspaceState("snapshotTime", defaultSnapshot);
@@ -31,14 +31,14 @@ export function useJump() {
     tag: (tag: string) => {
       if (here !== "annan") select("annan");
       setTag(tag);
-      void navigate({ to: "/breeding" });
+      void navigate({ to: area === "browse" ? "/tags" : "/breeding" });
     },
     records: (filter: EventFilter) => {
       const scope = filter.site ?? here;
       if (scope !== here) select(scope, filter.pond);
       write("logScroll/" + scope, 0);
       write("log/" + scope, { ...filter, site: scope });
-      void navigate({ to: "/records" });
+      void navigate({ to: area === "browse" ? "/activity" : "/records" });
     },
     pond: (site: Site, code: string) => {
       select(site, code);

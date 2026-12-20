@@ -134,3 +134,11 @@ export function eligiblePond(p: Pond, task: Assignment) {
 export function feedDayKey(site: Site, today: string) {
   return "feed-day/" + site + "/" + today;
 }
+
+export function actionLabel(stage: Scope, task: Action) {
+  return task === "feed" && stage === "nursery"
+    ? "育苗餵食"
+    : task === "sample" && stage === "finish"
+      ? "抽樣秤重"
+      : actions[task];
+}

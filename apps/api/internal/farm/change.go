@@ -11,6 +11,7 @@ import (
 )
 
 type Batch struct {
+	Genes      string `json:"genes,omitempty" maxLength:"160"`
 	ID         string `json:"id,omitempty"`
 	Name       string `json:"name" minLength:"1" maxLength:"96"`
 	Family     string `json:"family,omitempty" maxLength:"60"`
@@ -160,6 +161,10 @@ func (c *Change) leg(tx *sql.Tx, pond, batch, sex string, delta int, reason stri
 // External stocking never trusts a client-supplied batch ID.
 func (c *Change) Stock(tx *sql.Tx, pond string, b Batch, count int) (string, error) {
 	b.Name = strings.TrimSpace(b.Name)
+	b.Genes = strings.TrimSpace(b.Genes)
+	if textTooLong(160, b.Genes) {
+		return "", errors.New("基因欄位過長")
+	}
 	if b.Name == "" || count <= 0 || b.N5 < 0 {
 		return "", errors.New("請填批次名稱與正數尾數")
 	}
@@ -179,6 +184,9 @@ func (c *Change) Stock(tx *sql.Tx, pond string, b Batch, count int) (string, err
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		_, err = tx.Exec("INSERT INTO batches(id,name,family,generation,mother,father,spawn_date,method,stage,raw,sex,n5) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", b.ID, b.Name, b.Family, b.Generation, b.Mother, b.Father, b.SpawnDate, b.Method, b.Stage, b.Raw, b.Sex, b.N5)
+		if err == nil {
+			err = profileOrigin(tx, c, b)
+		}
 	}
 	if err != nil {
 		return "", err

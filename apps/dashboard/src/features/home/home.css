@@ -1,0 +1,177 @@
+main.page[data-area="home"] {
+  margin: 0;
+  max-width: none;
+  padding: calc(80px + env(safe-area-inset-top)) max(6vw, env(safe-area-inset-left))
+    calc(60px + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+.home-stage {
+  width: min(100%, 810px);
+}
+.home-stage h1 {
+  font-size: clamp(28px, 2.7vw, 39px);
+  font-weight: 590;
+  letter-spacing: -0.035em;
+  margin-bottom: clamp(20px, 4dvh, 38px);
+}
+.entry-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(22px, 3vw, 38px);
+}
+.entry-option {
+  --entry-tone: var(--teal);
+  --wall: color-mix(in srgb, var(--entry-tone) 15%, var(--raised));
+  --lip: var(--raised);
+  --sea: color-mix(in srgb, var(--entry-tone) 44%, var(--surface));
+  --shade: color-mix(in srgb, var(--entry-tone) 9%, var(--surface));
+  --subtle: var(--muted);
+  --lift-art: 0px;
+  display: grid;
+  color: var(--ink);
+  border-radius: 24px;
+  text-decoration: none;
+  align-items: center;
+}
+.entry-option:nth-child(2) {
+  --entry-tone: var(--accent);
+}
+.entry-option[href="/work"] {
+  --entry-tone: var(--brand);
+}
+.entry-scene {
+  background: color-mix(in srgb, var(--entry-tone) 4%, var(--surface));
+  color: color-mix(in srgb, var(--ink) 72%, var(--entry-tone));
+  display: block;
+  width: 100%;
+  padding: clamp(18px, 2vw, 27px);
+  aspect-ratio: 1.48;
+  border-radius: 24px;
+  transition:
+    translate 0.42s cubic-bezier(0.2, 0.9, 0.24, 1),
+    background-color 0.2s;
+  translate: 0 var(--lift-art);
+}
+.scene-check,
+.scene-bar,
+.surface-line {
+  transition: translate 340ms cubic-bezier(0.24, 0.86, 0.25, 1);
+}
+.entry-option:is(:hover, :focus-visible) .scene-bar {
+  translate: 0 -6px;
+}
+.entry-option:is(:hover, :focus-visible) .scene-check {
+  translate: 0 -11px;
+}
+.entry-option:is(:hover, :focus-visible) .surface-line {
+  translate: -3px 1px;
+}
+.surface-line {
+  stroke: var(--lip);
+  stroke-width: 1.6;
+}
+.entry-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 7px 0;
+  gap: 8px;
+}
+.entry-caption strong {
+  font-size: clamp(20px, 1.65vw, 24px);
+  font-weight: 560;
+}
+.entry-caption small {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.entry-caption svg {
+  transition: translate 0.26s ease;
+  color: var(--muted);
+}
+.entry-option:is(:hover, :focus-visible) {
+  text-decoration: none;
+  --lift-art: -5px;
+}
+.entry-option:is(:hover, :focus-visible) .entry-caption svg {
+  translate: 5px;
+  color: var(--ink);
+}
+.entry-option:active {
+  --lift-art: 0px;
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  main.page[data-area="home"] {
+    padding-block: calc(68px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-bottom));
+  }
+  .home-stage {
+    width: min(100%, 435px);
+  }
+  .entry-options {
+    grid-template-columns: 100%;
+    gap: clamp(20px, 3.6dvh, 34px);
+  }
+  .entry-scene {
+    height: clamp(110px, 21dvh, 265px);
+    padding: 10px;
+    aspect-ratio: auto;
+    border-radius: 20px;
+  }
+  .entry-caption {
+    padding: 11px 4px 0;
+  }
+  .entry-caption small {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 600px) {
+  .home-stage h1 {
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+  .entry-scene {
+    height: clamp(95px, 35dvh, 200px);
+    padding: 8px;
+    aspect-ratio: auto;
+  }
+  .entry-caption {
+    padding-top: 8px;
+  }
+  .entry-caption small {
+    font-size: 12px;
+  }
+  main.page[data-area="home"] {
+    padding-block: calc(62px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 630px) and (orientation: portrait) {
+  .entry-option {
+    grid-template-columns: 42% 1fr;
+    gap: 12px;
+  }
+  .entry-option .entry-scene {
+    height: 108px;
+    padding: 3px;
+  }
+  .entry-caption {
+    padding: 0;
+  }
+  .entry-caption svg {
+    width: 18px;
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-option:is(:hover, :focus-visible) {
+    --lift-art: 0px;
+  }
+  .entry-option:is(:hover, :focus-visible)
+    :is(.entry-caption svg, .scene-check, .scene-bar, .surface-line) {
+    translate: none;
+  }
+}

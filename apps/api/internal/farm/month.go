@@ -87,7 +87,7 @@ func (s *Store) Month(ctx context.Context, site, month string) (MonthReport, err
 			end = now.Add(time.Second)
 		}
 		report := MonthReport{Site: site, Month: month, AsOf: timestamp(end.Add(-time.Second)), GeneratedAt: timestamp(now), Rows: []MonthRow{}}
-		if err := tx.QueryRow("SELECT COALESCE(MAX(seq),0) FROM events").Scan(&report.Revision); err != nil {
+		if err := tx.QueryRow(boardRevisionSQL).Scan(&report.Revision); err != nil {
 			return MonthReport{}, err
 		}
 		// Include closures exactly at month start for reconciliation. A later

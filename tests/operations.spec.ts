@@ -1,4 +1,4 @@
-import { switchEast } from "./location";
+import { switchEast, visit, enter } from "./location";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -7,7 +7,6 @@ import type { Board, Event } from "../apps/dashboard/src/api/types";
 
 const button = (root: Page | Locator, name: string) =>
   root.getByRole("button", { name, exact: true });
-const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 const pond = (page: Page, code: string) => page.locator('[data-pond-code="' + code + '"]');
 const dialog = (page: Page) => page.getByRole("dialog").last();
 const heading = (page: Page, code: string) =>
@@ -48,24 +47,18 @@ test("場域圖切換、鍵盤操作及回頁保留選池，不重取新鮮資�
   await expect(page.locator(".trend-value")).toBeVisible();
   await checkA11y(page);
   const previous = requests.slice();
-  await link(page, "作業紀錄").click();
+  await visit(page, "/records");
   await expect(page.locator(".log-row").first()).toBeVisible();
-  await link(page, "場域總覽").click();
+  await visit(page, "/dashboard");
   await expect(page.locator(".trend-value")).toBeVisible();
   expect(requests.filter((k) => previous.includes(k))).toEqual(previous);
   await pond(page, "NR2-4").focus();
   await page.keyboard.press("Enter");
   await expect(heading(page, "NR2-4")).toBeVisible();
-  await button(page, "安南試驗場").click();
-  await dialog(page)
-    .getByRole("button", { name: /花蓮場/ })
-    .click();
+  await enter(page, "browse", "花蓮場");
   await expect(page.locator("[data-pond-code]")).toHaveCount(20);
   await expect(heading(page, "12E-1")).toBeVisible();
-  await button(page, "花蓮場").click();
-  await dialog(page)
-    .getByRole("button", { name: /安南試驗場/ })
-    .click();
+  await enter(page, "browse", "安南試驗場");
   await expect(heading(page, "NR2-4")).toBeVisible();
 });
 
@@ -89,40 +82,40 @@ test("虛擬列表逐頁讀取，保留捲動位置、查詢條件與快取", as
   });
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(1120);
   const requests = count;
-  await link(page, "場域總覽").click();
+  await visit(page, "/dashboard");
   await expect(heading(page, "NR2-3")).toBeVisible();
-  await link(page, "作業紀錄").click();
+  await visit(page, "/records");
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(1120);
   expect(count).toBe(requests);
   const search = page.getByPlaceholder("池號、家系、批次或內容");
   await search.fill("NR2-3");
   await expect(rows.first().locator("strong")).toHaveText("NR2-3");
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(0);
-  await link(page, "批次追溯").click();
+  await visit(page, "/batches");
   await expect(heading(page, "群體去向")).toBeVisible();
   await checkA11y(page);
-  await link(page, "作業紀錄").click();
+  await visit(page, "/records");
   await expect(search).toHaveValue("NR2-3");
 });
 
 test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   await button(page, "測水質").click();
   const dlg = dialog(page);
   const temperature = dlg.locator('[name="temperature"]');
   await temperature.fill("26.48");
   await dlg.getByLabel("備註").fill("現地複測 E2E");
   await close(page);
-  await link(page, "池期報表").click();
+  await visit(page, "/reports");
   await expect(heading(page, "養殖趨勢")).toBeVisible();
-  await link(page, "場域總覽").click();
+  await visit(page, "/ponds");
   await button(page, "測水質").click();
   await expect(temperature).toHaveValue("26.48");
   await button(dlg, "儲存紀錄").click();
   await expect(dlg).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".readings strong").first()).toHaveText("26.48");
-  await link(page, "作業紀錄").click();
+  await visit(page, "/records");
   const record = page.locator(".log-row").filter({ hasText: "現地複測 E2E" });
   await record.first().click();
   await dlg.getByRole("button", { name: /作業照片/ }).click();
@@ -155,7 +148,7 @@ test("水質草稿跨頁、寫入、原始照片與訂正鏈", async ({ page }) 
 
 test("兩位人員同時新增，過期表單需核對才可重送", async ({ page, context }) => {
   const other = await context.newPage();
-  await Promise.all([page.goto("/dashboard"), other.goto("/dashboard")]);
+  await Promise.all([page.goto("/ponds"), other.goto("/ponds")]);
   for (const [p, value] of [
     [page, "7.52"],
     [other, "7.62"],
@@ -185,7 +178,7 @@ test("兩位人員同時新增，過期表單需核對才可重送", async ({ pa
 });
 
 test("批次巡池一次寫入兩池，保留零值", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   await button(page, "批次巡池").click();
   const dlg = dialog(page);
   await dlg.getByLabel("NR2-1 水溫").fill("27.9");
@@ -260,8 +253,11 @@ test("回看不提供寫入，查閱池期後可下載 CSV 與 JSON", async ({ p
 
 test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/dashboard");
-  await pond(page, "NR2-3").click();
+  await page.goto("/ponds");
+  await page
+    .locator(".desk-ponds")
+    .getByRole("button", { name: /^NR2-3 / })
+    .click();
   await expect(heading(page, "NR2-3 池況")).toBeVisible();
   await button(dialog(page), "測水質").click();
   await expect(dialog(page).locator('[name="temperature"]')).toBeVisible();
@@ -270,7 +266,7 @@ test("小螢幕池況、巢狀輸入視窗和功能選單", async ({ page }) => 
   await expect(heading(page, "NR2-3 池況")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("link", { name: "池期報表" }).click();
+  await visit(page, "/reports");
   await expect(heading(page, "養殖趨勢")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
@@ -311,7 +307,7 @@ gateway("登出或授權失效後隔離草稿及已快取的查詢", async ({ pa
     if (r.url().endsWith("/board")) n++;
     return route.continue();
   });
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   async function login(key: string) {
     await page.getByLabel("存取金鑰").fill(key);
     await button(page, "登入").click();
@@ -360,9 +356,9 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await dlg.getByPlaceholder("輸入眼標編號").fill("demo-lab-01");
   await field("個體體重").fill("42.1");
   await close(page, "稍後繼續");
-  await link(page, "作業紀錄").click();
+  await visit(page, "/records");
   await expect(page.locator(".log-row").first()).toBeVisible();
-  await link(page, "種蝦與繁殖").click();
+  await visit(page, "/breeding");
   await action("繼續填寫");
   await expect(field("個體體重")).toHaveValue("42.1");
   await submit();
@@ -427,6 +423,8 @@ test("間捕不得提前清池，同日清池再開保留兩期", async ({ page 
   const began = Math.floor((Date.now() - 120_000) / 300_000) * 300_000;
   await page.clock.setFixedTime(new Date(began));
   await page.goto("/p/annan/NR1-4");
+  await expect(heading(page, "NR1-4")).toBeVisible();
+  await visit(page, "/ponds");
   await expect(heading(page, "NR1-4")).toBeVisible();
   const dlg = dialog(page);
   const set = (name: string, value: string) => dlg.locator('[name="' + name + '"]').fill(value);
@@ -546,8 +544,8 @@ test("跨班接續備餌、登記入庫與領用，不能超領或自動算進�
   await dlg.getByLabel("備餌批號").fill("L-E2E-" + Date.now());
   await dlg.getByLabel("工作內容").fill("次班核對數量");
   await close(page, "保留草稿");
-  await link(page, "場域總覽").click();
-  await link(page, "場務交班").click();
+  await visit(page, "/dashboard");
+  await visit(page, "/logbook");
   await button(page, "接續草稿").click();
   await expect(dlg.getByLabel("主旨")).toHaveValue(title);
   await close(page, "登記場務");

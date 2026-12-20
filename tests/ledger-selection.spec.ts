@@ -1,4 +1,4 @@
-import { switchEast } from "./location";
+import { switchEast, visit } from "./location";
 import type { Page as EventPage } from "../apps/dashboard/src/api/types";
 import { readFile } from "node:fs/promises";
 import { test, expect, type Locator, type Page } from "@playwright/test";
@@ -78,9 +78,9 @@ test("跨虛擬分頁勾選、切頁返回與匯出所選，清除不改變搜�
   await expect(page.locator(".log-meta output")).toHaveText(/已載入/);
   await expect(bar(page)).toContainText("已選 2 筆");
   const reads = calls;
-  await page.getByRole("link", { name: "場域總覽" }).click();
+  await visit(page, "/dashboard");
   await expect(page.locator("[data-pond-code]").first()).toBeVisible();
-  await page.getByRole("link", { name: "作業紀錄" }).click();
+  await visit(page, "/records");
   await expect(bar(page)).toContainText("已選 2 筆");
   const pending = page.waitForEvent("download");
   await button(bar(page), "匯出所選").click();

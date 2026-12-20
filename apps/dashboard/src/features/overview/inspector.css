@@ -3,6 +3,8 @@
 }
 .find-pond {
   display: flex;
+  justify-content: space-between;
+  color: var(--muted);
   align-items: center;
   padding: 22px calc(var(--panel-space) - 6px) 8px var(--panel-space);
   gap: 6px;
@@ -134,6 +136,30 @@
 }
 .occupants button span + span {
   white-space: nowrap;
+}
+.current-lot button {
+  flex-wrap: wrap;
+}
+.current-lot button span + span {
+  white-space: normal;
+}
+.current-lot dl {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.current-lot dl > div {
+  display: grid;
+  grid-template-columns: minmax(4.2em, max-content) 1fr;
+  gap: 10px;
+  padding-block: 4px;
+}
+.current-lot dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.current-lot dt {
+  color: var(--muted);
 }
 .mini-plot {
   margin-block: 12px 19px;

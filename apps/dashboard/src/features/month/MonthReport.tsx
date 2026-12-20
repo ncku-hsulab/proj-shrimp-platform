@@ -143,7 +143,7 @@ export function MonthReport() {
         {selected && (
           <Link
             className="month-to-notes"
-            to="/journal"
+            to="/notes"
             onClick={() => {
               const pond = board.ponds.find(
                 (p) => p.site === site && p.code === search.trim(),

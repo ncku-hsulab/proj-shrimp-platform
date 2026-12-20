@@ -92,7 +92,10 @@ export function matchesPond(p: Pond, filter: string, batches: Batch[]) {
     p.holdings.some((h) => {
       const b = batches.find((x) => x.id === h.batchId);
       return (
-        b && [b.name, b.family, b.mother, b.father, b.raw].some((s) => s && norm(s).includes(q))
+        b &&
+        [b.name, b.family, b.genes, b.generation, b.mother, b.father, b.raw].some(
+          (s) => s && norm(s).includes(q),
+        )
       );
     })
   );

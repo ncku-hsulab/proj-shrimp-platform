@@ -18,7 +18,7 @@ import { FilterSheet } from "@/components/FilterSheet";
 import "./ledger.css";
 
 export function Records() {
-  const { board, api, queries, selected, edit, user, site, notice } = useApp();
+  const { area, board, api, queries, selected, edit, user, site, notice } = useApp();
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
   const filters = [filter.pond, filter.kind, filter.from, filter.to].filter(Boolean);
   const [exporting, setExporting] = useState(false);
@@ -28,7 +28,10 @@ export function Records() {
     ? board.ponds.find((p) => p.code === filter.pond && p.site === site)
     : selected;
   const canEnter =
-    target && writable(user, target.site) && (!filter.cycle || filter.cycle === target.cycleId);
+    area === "work" &&
+    target &&
+    writable(user, target.site) &&
+    (!filter.cycle || filter.cycle === target.cycleId);
   const [, setOffset] = useWorkspaceState("logScroll/" + site, 0);
   const [previewOpen, setPreviewOpen] = useWorkspaceState("logPreview", true);
   const batches = useMemo(

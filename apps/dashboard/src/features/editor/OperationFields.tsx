@@ -442,6 +442,7 @@ export function OperationFields({ draft: d, kind, request, change }: EditorProps
           {basis}
           {input("family", "家系")}
           {input("generation", "代數")}
+          {input("genes", "基因")}
           {input("mother", "母蝦眼標")}
           {input("father", "父系或公蝦眼標")}
           {input("spawnDate", "產卵日", "date")}

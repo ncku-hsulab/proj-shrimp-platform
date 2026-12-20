@@ -1,0 +1,309 @@
+/* A viewport snapshot keeps pages of very different lengths at their actual
+   scale. The app bar, tool dock and tab strip never move with the document. */
+#content:focus {
+  outline: none;
+}
+[data-journey] {
+  display: inline-block;
+  width: fit-content;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --route-ease: cubic-bezier(0.2, 0.76, 0.16, 1);
+    --route-duration: 385ms;
+  }
+  :root:active-view-transition-type(peer) {
+    --route-duration: 280ms;
+  }
+  :root:active-view-transition-type(advance) [data-carry],
+  :root:active-view-transition-type(return) [data-carry] {
+    view-transition-name: route-word;
+  }
+  .masthead {
+    view-transition-name: app-bar;
+  }
+  .tool-dock {
+    view-transition-name: tool-dock;
+  }
+  .tab-bar {
+    view-transition-name: tab-bar;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*) {
+    animation-duration: var(--route-duration);
+    animation-timing-function: var(--route-ease);
+  }
+  ::view-transition-group(route-word) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.26, 0.78, 0.12, 1);
+    z-index: 3;
+  }
+  ::view-transition-group(app-bar),
+  ::view-transition-group(tool-dock),
+  ::view-transition-group(tab-bar) {
+    z-index: 4;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation-fill-mode: both;
+    animation-timing-function: var(--route-ease);
+    animation-duration: var(--route-duration);
+  }
+  ::view-transition-new(root) {
+    animation-name: route-arrive;
+  }
+  ::view-transition-old(root) {
+    animation-name: route-away;
+  }
+  :root:active-view-transition-type(open-node)::view-transition-new(root) {
+    animation: grow-node 0.43s ease both;
+  }
+  :root:active-view-transition-type(return)::view-transition-new(root) {
+    animation-name: restore-source;
+  }
+  :root:active-view-transition-type(return)::view-transition-old(root) {
+    animation-name: close-node;
+    z-index: 1;
+  }
+  :root:active-view-transition-type(peer)::view-transition-new(root) {
+    animation: peer-in 0.28s var(--route-ease) both;
+  }
+  :root:active-view-transition-type(peer)::view-transition-old(root) {
+    animation: peer-out 0.14s ease-out both;
+  }
+  /* Show a single live selection during navigation. Fading the previous
+     bar on top would draw a second thumb under the spring. */
+  ::view-transition-old(app-bar),
+  ::view-transition-old(tool-dock),
+  ::view-transition-old(tab-bar) {
+    opacity: 0;
+    animation: none;
+  }
+  ::view-transition-new(app-bar),
+  ::view-transition-new(tool-dock),
+  ::view-transition-new(tab-bar) {
+    animation: none;
+  }
+  ::view-transition-old(app-bar):only-child {
+    animation: show-top 200ms ease-in reverse both;
+  }
+  ::view-transition-new(app-bar):only-child {
+    animation: show-top 0.34s var(--route-ease) both;
+  }
+  ::view-transition-old(tool-dock):only-child {
+    animation: show-tools 200ms ease-in reverse both;
+  }
+  ::view-transition-new(tool-dock):only-child {
+    animation: show-tools 0.4s var(--route-ease) both;
+  }
+  ::view-transition-old(tab-bar):only-child {
+    animation: show-tabs 200ms ease-in reverse both;
+  }
+  ::view-transition-new(tab-bar):only-child {
+    animation: show-tabs 0.36s var(--route-ease) both;
+  }
+}
+@keyframes route-arrive {
+  from {
+    translate: 6% 0;
+    opacity: 0.1;
+  }
+  to {
+    translate: none;
+    opacity: 1;
+  }
+}
+@keyframes route-away {
+  to {
+    scale: 0.985;
+    opacity: 0.15;
+    filter: blur(2px);
+  }
+}
+@keyframes restore-source {
+  from {
+    scale: 0.984;
+    opacity: 0.4;
+    filter: blur(2px);
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes grow-node {
+  from {
+    clip-path: var(--route-rect, inset(0 round 0px));
+    opacity: 0;
+    filter: blur(4px);
+  }
+  40% {
+    clip-path: inset(2% round 12px);
+    opacity: 0.12;
+    filter: blur(3px);
+  }
+  64% {
+    clip-path: inset(0 round 0);
+    filter: blur(0.6px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes close-node {
+  from {
+    clip-path: inset(0 round 0px);
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.5;
+  }
+  to {
+    clip-path: var(--route-rect, inset(0 round 0px));
+    opacity: 0;
+    filter: blur(2px);
+    translate: 2% 0;
+  }
+}
+@keyframes peer-in {
+  from {
+    translate: 0 12px;
+    opacity: 0;
+  }
+  to {
+    translate: none;
+    opacity: 1;
+  }
+}
+@keyframes peer-out {
+  to {
+    translate: 0 -7px;
+    opacity: 0;
+    filter: blur(1.5px);
+  }
+}
+@keyframes show-top {
+  from {
+    translate: 0 -12px;
+    opacity: 0;
+  }
+}
+@keyframes show-tools {
+  from {
+    translate: -16px 0;
+    opacity: 0;
+  }
+}
+@keyframes show-tabs {
+  from {
+    translate: 0 18px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-new(*),
+  ::view-transition-old(*) {
+    animation: none !important;
+  }
+}
+.route-bar,
+.route-trail,
+.route-parent,
+.route-parent a,
+.route-tools,
+.route-tools a {
+  display: flex;
+  align-items: center;
+}
+.route-bar {
+  justify-content: space-between;
+  min-height: 48px;
+  margin-bottom: clamp(12px, 2dvh, 24px);
+  gap: 12px;
+}
+.route-trail {
+  min-width: 0;
+}
+.route-parent {
+  position: relative;
+  min-width: 0;
+}
+.route-parent a,
+.route-tools a {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 12px;
+  justify-content: center;
+  gap: 7px;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+.route-parent:first-child {
+  margin-left: -10px;
+}
+.route-parent:last-child a {
+  color: var(--ink);
+  font-weight: 540;
+}
+.route-parent a:hover,
+.route-tools a:hover {
+  background: var(--hover);
+  color: var(--ink);
+  text-decoration: none;
+}
+.route-divider {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.route-back-arrow {
+  position: absolute;
+  left: 6px;
+  pointer-events: none;
+  color: var(--muted);
+}
+.route-parent .route-back-arrow {
+  display: none;
+}
+.route-parent:only-child a {
+  padding-left: 30px;
+}
+.route-tools a {
+  color: var(--ink);
+}
+.route-tools {
+  flex: none;
+  margin-right: -8px;
+  gap: 3px;
+}
+@media (max-width: 700px) {
+  .route-bar {
+    margin-block: -10px 8px;
+  }
+  .route-parent:not(:last-child),
+  .route-divider {
+    display: none;
+  }
+  .route-parent:last-child {
+    margin-left: -10px;
+  }
+  .route-parent:last-child a {
+    padding-left: 30px;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .route-parent:last-child .route-back-arrow {
+    display: block;
+  }
+}

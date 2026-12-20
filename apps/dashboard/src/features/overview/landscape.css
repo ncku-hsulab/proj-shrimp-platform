@@ -3,7 +3,7 @@
 @media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
   .field-workspace {
     --edge: 14px;
-    min-height: 225px;
+    min-height: min(225px, calc(100dvh - var(--topbar) - var(--tabs)));
     flex-direction: row;
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }

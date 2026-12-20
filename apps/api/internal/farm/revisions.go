@@ -5,6 +5,10 @@ import (
 	"time"
 )
 
+// One revision is shared by current board, exports and the change stream.
+// An identity edit changes the board, never the pond's stock version.
+const boardRevisionSQL = `SELECT (SELECT COALESCE(MAX(seq),0) FROM events) + (SELECT COUNT(*) FROM batch_profiles WHERE version>0)`
+
 // Revisions is the complete public shape of a change notification. A version
 // identifies a newer snapshot, never a row, user, account, or device.
 type Revisions struct {
@@ -38,11 +42,10 @@ func (v RevisionSnapshot) VisibleTo(actor Actor) Revisions {
 // appends a work step. A paper row can acquire an entry exactly once.
 func (s *Store) RevisionSnapshot(ctx context.Context) (RevisionSnapshot, error) {
 	var v RevisionSnapshot
-	err := s.db.QueryRowContext(ctx, `
-		SELECT (SELECT COALESCE(MAX(seq),0) FROM events),
+	err := s.db.QueryRowContext(ctx, boardRevisionSQL+`,
 			(SELECT COALESCE(MAX(seq),0) FROM work_steps),
 			(SELECT COUNT(*) FROM event_photos),
-            (SELECT COALESCE(MAX(seq),0) FROM material_versions),
+			(SELECT COALESCE(MAX(seq),0) FROM material_versions),
 			(SELECT revision FROM paper_revisions WHERE site='annan'),
 			(SELECT revision FROM paper_revisions WHERE site='hualien')`).
 		Scan(&v.shared.Board, &v.shared.Work, &v.shared.Photos, &v.shared.Materials, &v.annan, &v.hualien)

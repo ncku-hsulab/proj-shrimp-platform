@@ -1,3 +1,4 @@
+import "@/styles/app-actions.css";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -8,7 +9,7 @@ import { sites } from "@/lib/farm";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
 import { QuickActions } from "@/features/overview/QuickActions";
 
-export function EntryTray() {
+export function EntryTray({ dock = false }: { dock?: boolean } = {}) {
   const { selected, site, edit } = useApp();
   const [open, show] = useState(false);
   const [rounds, setRounds] = useState(false);
@@ -16,7 +17,8 @@ export function EntryTray() {
     <>
       <motion.button
         type="button"
-        className="quick-entry"
+        className={dock ? "dock-action" : "quick-entry"}
+        data-hint={dock ? "登記 " + selected.code + " 作業" : undefined}
         aria-label={"登記 · 快速新增 " + selected.code + " 池位紀錄"}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -25,9 +27,9 @@ export function EntryTray() {
         transition={slideSelection}
       >
         <motion.span animate={{ rotate: open ? 45 : 0 }} transition={slideSelection}>
-          <Plus size={17} />
+          <Plus size={dock ? 21 : 17} />
         </motion.span>
-        <span>登記</span>
+        {!dock && <span>登記</span>}
       </motion.button>
       <Dialog
         open={open}
@@ -59,7 +61,7 @@ export function EntryTray() {
             批次巡池
             <ChevronRight size={16} />
           </button>
-          <Link to="/" onClick={() => show(false)}>
+          <Link to="/work" onClick={() => show(false)}>
             <Workflow size={19} />
             作業流程
             <ChevronRight size={16} />

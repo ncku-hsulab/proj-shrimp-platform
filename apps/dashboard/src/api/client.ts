@@ -7,6 +7,7 @@ import type {
   RoundItem,
   Photo,
   MaterialChange,
+  ProfileChange,
   WorkStart,
   WorkUpdate,
   PaperIssue,
@@ -232,6 +233,8 @@ export function createApi({
     updateWork: (id: string, body: WorkUpdate) =>
       saved("work", unwrap(client.POST("/api/v1/work/{id}", { params: { path: { id } }, body }))),
     board: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/board", { signal })),
+    saveProfile: (id: string, body: ProfileChange) =>
+      unwrap(client.POST("/api/v1/batches/{id}/profile", { params: { path: { id } }, body })),
     trace: (id: string, signal?: AbortSignal) =>
       unwrap(client.GET("/api/v1/batches/{id}", { params: { path: { id } }, signal })),
     brood: (signal?: AbortSignal) => unwrap(client.GET("/api/v1/brood", { signal })),

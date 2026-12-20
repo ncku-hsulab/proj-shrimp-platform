@@ -11,6 +11,8 @@ import { Loading, Problem } from "@/components/States";
 import { Context, type EditRequest } from "./context";
 import { SceneProvider } from "@/features/map/SceneSession";
 import { useWorkspaceState } from "./state";
+import { RouteFrame, useRoutePath } from "./routing/RouteFrame";
+import { routeInfo } from "./routing/destinations";
 import { Navigation } from "./Navigation";
 
 const Editor = lazy(() => import("@/features/editor/Editor"));
@@ -39,6 +41,7 @@ export function Workspace({
   logout: () => void;
   children: ReactNode;
 }) {
+  const area = routeInfo(useRoutePath()).area;
   const { client, api, queries } = services;
   const boardQuery = useQuery(queries.board());
   useEffect(() => watchChanges(api, client), [api, client]);
@@ -99,6 +102,7 @@ export function Workspace({
     board.ponds.find((p) => p.site === site);
   if (!selected) return <Problem error={new Error("目前沒有場域配置")} />;
   const edit = (request: EditRequest) => {
+    if (area !== "work") return;
     setEvent(undefined);
     setEditor(request);
   };
@@ -106,6 +110,7 @@ export function Workspace({
     <Context.Provider
       value={{
         ...services,
+        area,
         user,
         board,
         site,
@@ -137,9 +142,7 @@ export function Workspace({
         </div>
       )}
       <SceneProvider>
-        <main className="page" id="content">
-          {children}
-        </main>
+        <RouteFrame>{children}</RouteFrame>
       </SceneProvider>
       <AnimatePresence>
         {toast && (
@@ -156,7 +159,7 @@ export function Workspace({
         )}
       </AnimatePresence>
       <Suspense fallback={null}>
-        {editor && (
+        {area === "work" && editor && (
           <Editor
             key={editor.event?.id ?? editor.shipment?.id ?? editor.pond.code}
             request={editor}

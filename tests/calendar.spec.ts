@@ -21,8 +21,9 @@ test("安南跨午夜補登，按前一月作業日查原單、快取與更正�
     if (url.pathname.endsWith("/events") && url.searchParams.get("kind") === "feed")
       loads.push(url.search);
   });
-  await page.goto("/reports");
-  await page.getByLabel("報表月份").fill(month);
+  await page.goto("/tasks/grow/feed");
+  await button(page, "單池月曆").click();
+  await page.getByLabel("作業月份").fill(month);
   const day = page.locator('[data-day="' + last + '"]');
   await expect(day).toBeEnabled();
   await day.click();
@@ -48,6 +49,7 @@ test("安南跨午夜補登，按前一月作業日查原單、快取與更正�
   await page.locator('[data-day="' + month + '-02"]').click();
   await expect(count).toHaveCount(1);
   expect(loads.length).toBe(before);
+  await page.goto("/reports");
   await page.getByRole("combobox", { name: "其他水質指標" }).selectOption("ph");
   await expect(page.locator(".chart-controls select")).toHaveValue("ph");
 });

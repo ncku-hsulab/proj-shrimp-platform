@@ -13,12 +13,12 @@ test("同一條連線只重讀受影響的池況，離線回來補上錯過的�
     if (path === "/api/v1/changes") streams++;
   });
   const opening = page.waitForResponse((r) => r.url().endsWith("/api/v1/changes"));
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   expect((await opening).headers()["content-type"]).toContain("text/event-stream");
   await expect(page.locator(".trend-value")).toBeVisible();
   await page.getByRole("link", { name: "作業紀錄", exact: true }).click();
   await expect(page.locator(".log-row").first()).toBeVisible();
-  await page.getByRole("link", { name: "場域總覽", exact: true }).click();
+  await page.getByRole("link", { name: "依池登記", exact: true }).click();
   await expect(page.locator(".trend-value")).toBeVisible();
   expect([boards, streams, details.length]).toEqual([1, 1, 1]);
 

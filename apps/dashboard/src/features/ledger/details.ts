@@ -95,6 +95,7 @@ export function details(event: Event) {
     append("依據", bases[stock.basis]);
     append("批次名稱", stock.batch.name);
     append("家系", stock.batch.family);
+    append("基因", stock.batch.genes);
     append("代數", stock.batch.generation);
     append("母蝦眼標", stock.batch.mother);
     append("父系或公蝦眼標", stock.batch.father);

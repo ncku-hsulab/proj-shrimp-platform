@@ -51,8 +51,8 @@ export function PaperWorkspace({ scope, tab, onTabChange, back }: Props) {
   }
   return (
     <section className="paper-workspace">
+      {back}
       <div className="page-head paper-head">
-        {back}
         <h1>{scope ? titles[scope.kind] + "紙單" : "紙單作業"}</h1>
       </div>
       {!allowed ? (

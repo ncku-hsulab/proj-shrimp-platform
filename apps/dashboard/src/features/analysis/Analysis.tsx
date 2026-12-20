@@ -162,7 +162,7 @@ function Interval({ pond, row, date }: { pond: Pond; row?: PondAnalysis; date: s
       )}
       <div className="analysis-links">
         <Link
-          to="/journal"
+          to="/notes"
           onClick={() => {
             write("diaryPond/" + pond.site, pond.code);
             write("diaryMonth/" + pond.site, date.slice(0, 7));

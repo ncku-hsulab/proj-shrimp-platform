@@ -1,16 +1,5 @@
-.field-head .workspace-modes {
-  margin-left: auto;
-}
-.field-head .workspace-modes ~ .brief-scope {
-  margin-left: 0;
-}
-@media (min-width: 961px) and (max-width: 1120px) {
-  .field-head .workspace-modes a {
-    min-width: 50px;
-  }
-}
 .page:has(.field-workspace) {
-  margin: 0 0 0 var(--rail);
+  margin: 0 0 0 var(--tool-space);
   padding: 0;
   max-width: none;
 }
@@ -513,5 +502,70 @@
   }
   .history-ruler {
     gap: 15px;
+  }
+}
+
+/* Only the changing parts of the workspace participate. The top and side
+   controls stay in place, and the canvas keeps its aspect ratio. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(workspace) {
+    --route-duration: 300ms;
+  }
+  :root:active-view-transition-type(workspace)::view-transition-old(root),
+  :root:active-view-transition-type(workspace)::view-transition-new(root) {
+    animation: none;
+  }
+  :root:active-view-transition-type(pond-resize) .field-workspace > .field-detail {
+    view-transition-name: pond-inspector;
+  }
+  :root:active-view-transition-type(pond-resize) .field-canvas {
+    view-transition-name: pond-canvas;
+  }
+  ::view-transition-image-pair(pond-canvas) {
+    overflow: clip;
+  }
+  ::view-transition-old(pond-canvas),
+  ::view-transition-new(pond-canvas) {
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  ::view-transition-old(pond-inspector) {
+    animation: slide-pond 210ms ease-in reverse both;
+  }
+  ::view-transition-new(pond-inspector) {
+    animation: slide-pond 280ms var(--route-ease) both;
+  }
+  :root:active-view-transition-type(map-change) .field-canvas {
+    view-transition-name: map-mode;
+  }
+  :root:active-view-transition-type(map-change) .pond-peek {
+    view-transition-name: map-summary;
+  }
+  ::view-transition-new(map-mode) {
+    animation: reveal-map 290ms var(--route-ease) both;
+  }
+  ::view-transition-old(map-mode) {
+    animation: reveal-map 160ms ease-in reverse both;
+  }
+}
+@keyframes slide-pond {
+  from {
+    opacity: 0;
+    translate: -32px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes reveal-map {
+  from {
+    opacity: 0;
+    scale: 0.984;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }

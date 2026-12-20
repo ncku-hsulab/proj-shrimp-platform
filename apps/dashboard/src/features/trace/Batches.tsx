@@ -11,6 +11,7 @@ import type { Batch, Trace } from "@/api/types";
 import { fmt, pondName, sexNames, sites } from "@/lib/farm";
 import { formatTime, shortDate } from "@/lib/time";
 import { saveJson } from "@/lib/download";
+import { ProfileHistory } from "./ProfileHistory";
 import { TraceFlow } from "./TraceFlow";
 import { groupLegs, movementLabels } from "./flow";
 import "./trace.css";
@@ -34,7 +35,7 @@ export function Batches() {
   );
   const filtered = ranked.filter((b) => {
     if (stage === "cross" && !cross.has(b.id ?? "")) return false;
-    return [b.name, b.mother, b.father, b.family, b.generation, b.raw]
+    return [b.name, b.mother, b.father, b.family, b.generation, b.genes, b.raw]
       .join(" ")
       .toLowerCase()
       .includes(needle.trim().toLowerCase());
@@ -152,6 +153,7 @@ export function Batches() {
                   {[
                     ["家系", chosen.family],
                     ["代數", chosen.generation],
+                    ["基因", chosen.genes],
                     ["母蝦眼標", chosen.mother],
                     ["父系／公蝦", chosen.father],
                     ["產卵日", chosen.spawnDate],
@@ -165,6 +167,9 @@ export function Batches() {
                     </div>
                   ))}
                 </dl>
+                {trace.data?.profiles && trace.data.profiles.length > 1 && (
+                  <ProfileHistory versions={trace.data.profiles} />
+                )}
               </details>
             </section>
             {trace.isError ? (

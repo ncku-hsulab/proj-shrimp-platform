@@ -1,15 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { switchEast } from "./location";
+import { switchEast, enter, visit } from "./location";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const tasks = (p: Page) => p.locator("#station-tasks");
-const mode = (p: Page) => p.getByRole("navigation", { name: "工作模式" });
 const ponds = (p: Page) => p.locator(".assignment-list");
 
 test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬紙單", async ({ page }) => {
   await page.goto("/");
+  await enter(page, "work");
   const route = page.getByRole("group", { name: "標準養殖流程" });
   await expect(route.getByRole("button")).toHaveCount(6);
   await expect(page.locator(".tab-bar")).toHaveCount(0);
@@ -23,20 +23,19 @@ test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬�
   await send.getByRole("button", { name: "取消" }).tap();
   await expect(send).toHaveCount(0);
   await switchEast(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/work");
   await expect(route.locator("button:disabled")).toHaveCount(5);
   await expect(route.getByRole("button", { name: "育成" })).toBeEnabled();
   await expect(page.getByRole("link", { name: "眼標名冊" })).toHaveCount(0);
+  await btn(page, "育成").tap();
   await btn(page, "接苗開池").tap();
   await expect(tasks(page)).toContainText("開池放養");
-  await page.locator(".choose-site").click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /安南試驗場/ })
-    .tap();
-  await expect(btn(page, "移出")).toHaveAttribute("aria-pressed", "true");
+  await enter(page, "work");
+  await btn(page, "移出").tap();
+  await expect(tasks(page)).toContainText("跨場送出");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await switchEast(page);
+  await btn(page, "育成").tap();
   await expect(tasks(page)).toContainText("接苗簽收");
   for (const href of [
     "/breeding",
@@ -46,16 +45,16 @@ test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬�
   ]) {
     await page.goto(href);
     await expect(page.getByRole("heading", { name: "作業流程" })).toBeVisible();
-    await expect(page.locator(".choose-site")).toHaveAccessibleName("花蓮場");
+    await expect(page.locator(".site-caption")).toHaveText("花蓮場");
   }
-  await mode(page).getByRole("link", { name: "總覽" }).tap();
+  await enter(page, "browse", "花蓮場");
   const tabs = page.getByRole("navigation", { name: "總覽導覽" });
   await expect(tabs.getByRole("link")).toHaveCount(5);
   await tabs.getByRole("link", { name: "育成分析" }).tap();
   await expect(page.getByRole("heading", { name: "育成分析" })).toBeVisible();
   await btn(page, "進貨試算").tap();
   await expect(page.getByText("12E-1", { exact: true }).first()).toBeVisible();
-  await mode(page).getByRole("link", { name: "作業" }).tap();
+  await enter(page, "work", "花蓮場");
   await expect(page.locator(".tab-bar")).toHaveCount(0);
   await expect(route.locator("button:enabled")).toHaveCount(1);
 });
@@ -63,6 +62,7 @@ test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬�
 test("花蓮逐池日總量區分已填、空白，紙單沿用選定日期與任務範圍", async ({ page }) => {
   await page.goto("/");
   await switchEast(page);
+  await btn(page, "育成").tap();
   await tasks(page).getByRole("link", { name: "投料量登記" }).tap();
   const filled = ponds(page).getByRole("button", { name: /^12E-1 / });
   await expect(filled).toBeEnabled();
@@ -125,11 +125,7 @@ test("月記從時間軸寫入、整月彙整、顯示原單更正入口，跨�
   await expect(editor).toHaveCount(0);
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(1);
   await expect(page.getByText(/東池完成複測/)).toHaveCount(0);
-  await page.locator(".choose-site").click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /安南試驗場/ })
-    .tap();
+  await visit(page, "/journal", "安南試驗場");
   await expect(page.getByLabel("記事池位")).toHaveValue("");
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(0);
   await switchEast(page);
@@ -137,7 +133,7 @@ test("月記從時間軸寫入、整月彙整、顯示原單更正入口，跨�
   await expect(page.getByText(/東池複測結果已確認/)).toHaveCount(1);
   await page.getByRole("link", { name: /查看月結/ }).tap();
   await expect(page).toHaveURL(/\/month$/);
-  await expect(page.locator(".choose-site")).toHaveAccessibleName("花蓮場");
+  await expect(page.locator(".site-caption")).toHaveText("花蓮場");
 });
 
 test("清池前未結清的存量直接導向正確作業，間捕不自動封存", async ({ page }) => {
@@ -159,6 +155,10 @@ test("工作頁在窄螢幕沒有水平捲動，文字及控制元件可辨識",
   await page.setViewportSize({ width: 320, height: 680 });
   for (const href of [
     "/",
+    "/sites/annan",
+    "/work",
+    "/stages/grow",
+    "/families",
     "/tasks/grow/feed",
     "/materials",
     "/journal",

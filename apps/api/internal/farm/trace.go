@@ -34,12 +34,14 @@ type Stay struct {
 	Samples []LotSample `json:"samples" nullable:"false"`
 }
 type Trace struct {
-	Legs           []Leg    `json:"legs" nullable:"false"`
-	Stays          []Stay   `json:"stays" nullable:"false"`
-	Retained       *int     `json:"retained,omitempty"`
-	Sent           *int     `json:"sent,omitempty"`
-	Survival       *float64 `json:"survival,omitempty"`
-	SurvivalReason string   `json:"survivalReason,omitempty"`
+	Profiles       []ProfileVersion `json:"profiles,omitempty" doc:"同批家系異動，新至舊，含原始登記"`
+	FromSpawn      bool             `json:"fromSpawn,omitempty"`
+	Legs           []Leg            `json:"legs" nullable:"false"`
+	Stays          []Stay           `json:"stays" nullable:"false"`
+	Retained       *int             `json:"retained,omitempty"`
+	Sent           *int             `json:"sent,omitempty"`
+	Survival       *float64         `json:"survival,omitempty"`
+	SurvivalReason string           `json:"survivalReason,omitempty"`
 }
 
 func (s *Store) Trace(ctx context.Context, batch string) (Trace, error) {
@@ -48,6 +50,19 @@ func (s *Store) Trace(ctx context.Context, batch string) (Trace, error) {
 		var n5 int
 		if err := tx.QueryRow("SELECT n5 FROM batches WHERE id=?", batch).Scan(&n5); err != nil {
 			return t, errors.New("找不到此批次")
+		}
+		if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM brood_spawns WHERE batch_id=?)", batch).Scan(&t.FromSpawn); err != nil {
+			return t, err
+		}
+		if err := each(tx, profileSelect+"WHERE batch_id=? ORDER BY version DESC", func(rows *sql.Rows) error {
+			v, err := readProfile(rows)
+			if err != nil {
+				return err
+			}
+			t.Profiles = append(t.Profiles, v)
+			return nil
+		}, batch); err != nil {
+			return t, err
 		}
 		index := map[string]int{}
 		err := each(tx, `SELECT event_id,at,site,pond,cycle_id,sex,reason,delta FROM legs WHERE batch_id=? ORDER BY at,id`, func(r *sql.Rows) error {

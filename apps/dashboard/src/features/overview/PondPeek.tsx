@@ -11,14 +11,20 @@ import { motion } from "motion/react";
 
 type Origin = { expand: () => void; source: RefObject<HTMLDivElement | null> };
 export function PondPeek({ expand, source }: Origin) {
-  const { selected: p, queries, site, user } = useApp();
+  const { selected: p, queries, site, user, area } = useApp();
   const { data } = useQuery(queries.pond(site, p.code));
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),
   );
 
   return (
-    <PondStrip source={source} pond={p} water={water} expand={expand} add={writable(user, site)} />
+    <PondStrip
+      source={source}
+      pond={p}
+      water={water}
+      expand={expand}
+      add={area === "work" && writable(user, site)}
+    />
   );
 }
 export function PondStrip({

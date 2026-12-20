@@ -6,7 +6,7 @@
 }
 .batch-list {
   position: sticky;
-  top: 16px;
+  top: calc(16px + var(--topbar));
 }
 .batch-list .segments button {
   flex: 1;

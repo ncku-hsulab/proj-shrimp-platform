@@ -81,7 +81,8 @@ test.describe("直向操作", () => {
   });
 
   test("池況首屏留出地圖，手指讀取趨勢，展開水質後可登記", async ({ page }) => {
-    await page.goto("/p/annan/M1");
+    await page.goto("/ponds");
+    await page.locator(".desk-ponds").getByRole("button", { name: /^M1 / }).click();
     const panel = dial(page);
     await expect(panel.getByRole("heading", { name: "M1 池況" })).toBeVisible();
     await expect(panel.locator(".trend-value")).toBeVisible();
@@ -126,7 +127,13 @@ test("桌機不預留品牌列，搜尋選取隨鍵盤捲動且返回焦點可�
   await page.goto("/dashboard");
   const open = button(page, "搜尋池號或批次");
   await expect(open).toBeVisible();
-  expect(await page.locator(".masthead").evaluate((el) => el.clientHeight)).toBe(0);
+  await expect(page.getByRole("navigation", { name: "分析導覽" })).toBeVisible();
+  expect(await page.locator(".masthead").evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(84);
+  expect(
+    await page
+      .locator(".field-workspace")
+      .evaluate((el) => el.getBoundingClientRect().bottom - innerHeight),
+  ).toBeLessThanOrEqual(1);
   await open.focus();
   await open.press("Enter");
   const find = page.getByRole("searchbox");
@@ -174,6 +181,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
     await button(page, "完成").click();
     await expect(dial(page)).toHaveCount(0);
     await expect(page.locator(".map-tools")).toHaveCSS("backdrop-filter", "none");
+    await page.goto("/ponds");
     await button(page, "測水質").click();
     await expect(page.locator(".dialog-scrim")).toHaveCSS("backdrop-filter", "none");
     await settled(page);
@@ -190,6 +198,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
     }
     await page.keyboard.press("Escape");
     await expect(dial(page)).toHaveCount(0);
+    await page.goto("/dashboard");
   }
 });
 
@@ -219,7 +228,7 @@ test("鍵盤推高可視範圍時能選搜尋結果、看見輸入欄及儲存�
       },
       [height, shift] as const,
     );
-  await page.goto("/dashboard");
+  await page.goto("/ponds");
   await button(page, "搜尋池號或批次").click();
   const find = page.getByRole("searchbox");
   await find.fill("NR");
@@ -272,14 +281,16 @@ test("橫向小螢幕首次打開能完整讀取趨勢，橫直切換保留池�
     await expect
       .poll(() => panel.locator(".dialog-body").evaluate((el) => el.scrollHeight - el.clientHeight))
       .toBeLessThanOrEqual(1);
-    await expect(button(panel, "測水質")).toBeInViewport({ ratio: 1 });
+    await expect(button(panel, "測水質")).toHaveCount(0);
+    await expect(button(panel, "池期報表")).toBeInViewport({ ratio: 1 });
   }
 });
 
 test("系統強制色彩時，焦點隨整列移動，選擇器保留原生控制項", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/p/annan/M1");
+  await page.goto("/ponds");
+  await page.locator(".desk-ponds").getByRole("button", { name: /^M1 / }).click();
   await button(dial(page), "測水質").click();
   const form = page.getByRole("dialog", { name: "水質量測" });
   const picker = form.locator("select").first();

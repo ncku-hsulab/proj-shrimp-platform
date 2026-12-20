@@ -1,21 +1,17 @@
-import { Link } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
-  ArrowLeftRight,
   ArrowUpRight,
-  BookOpen,
   Boxes,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
-  Dna,
   Droplets,
   Egg,
   FlaskConical,
   LifeBuoy,
   Microscope,
   NotebookPen,
-  NotebookTabs,
   PackageCheck,
   PackageOpen,
   Pipette,
@@ -26,25 +22,24 @@ import {
   Tag,
   Utensils,
   Waves,
-  Wheat,
   type LucideIcon,
 } from "lucide-react";
-import { AutoHeight, Segments } from "@ui";
+import { StepPages } from "@ui";
+import { useCompact } from "@/hooks/useCompact";
 import { useApp } from "@/app/context";
-import { Modes } from "@/app/Navigation";
+import { Trail } from "@/app/routing/Trail";
 import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
 import {
-  actions,
   actionsFor,
-  inStage,
-  phases,
+  actionLabel,
   stageLabel,
+  inStage,
   type Action,
   type Phase,
   type Stage,
+  phases,
 } from "@/lib/workflow";
-import { sites, writable } from "@/lib/farm";
-import { useCompact } from "@/hooks/useCompact";
+import { writable } from "@/lib/farm";
 import { Cycle } from "./Cycle";
 import "./workflow.css";
 
@@ -72,26 +67,14 @@ const icons: Record<Action, LucideIcon> = {
   checklist: ClipboardList,
   notes: NotebookPen,
 };
-const tools = [
-  { to: "/records", label: "作業紀錄", Icon: BookOpen },
-  { to: "/journal", label: "月記", Icon: NotebookPen },
-  { to: "/logbook", label: "場務交班", Icon: NotebookTabs },
-  { to: "/transfers", label: "跨場交接", Icon: ArrowLeftRight },
-] as const;
 
-export function Workflow() {
-  const { site, board, user } = useApp();
-  const [stage, choose] = useWorkspaceState<Stage>("stage/" + site, "grow");
-  const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
+function Assignments({ stage }: { stage: Stage }) {
+  const { site, board } = useApp();
   const write = useWorkspaceWriter();
-  const compact = useCompact();
-  const ponds = board.ponds.filter((p) => inStage(p, site, stage));
-  const active = ponds.filter((p) => p.status === "active").length;
   const waiting = board.shipments.filter(
     (s) => s.target === site && s.received === undefined,
   ).length;
-  const canWrite = writable(user, site);
-  const group = stage === "grow" ? phase : stage;
+  const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
   function openReceipts() {
     write("exchangeStage/" + site, "waiting");
     write("exchangeQuery/" + site, "");
@@ -100,16 +83,11 @@ export function Workflow() {
   }
   function taskRow(task: Action) {
     const Icon = icons[task];
-    const label =
-      task === "feed" && stage === "nursery"
-        ? "育苗餵食"
-        : task === "sample" && stage === "finish"
-          ? "抽樣秤重"
-          : actions[task];
+    const label = actionLabel(stage, task);
     const row = (
       <>
         <Icon size={20} />
-        <span>{label}</span>
+        <span data-journey={"/tasks/" + stage + "/" + task}>{label}</span>
         {task === "receive" && !!waiting && <small>{waiting} 筆待簽收</small>}
         <ChevronRight size={17} />
       </>
@@ -145,92 +123,99 @@ export function Workflow() {
       </Link>
     );
   }
+
+  function rows(step: Phase) {
+    return <div className="task-links">{actionsFor(stage, step).map(taskRow)}</div>;
+  }
+  return stage === "grow" ? (
+    <StepPages items={phases} name="育成步驟" value={phase} choose={switchPhase}>
+      {rows}
+    </StepPages>
+  ) : (
+    rows("daily")
+  );
+}
+
+// An outgoing step is still painted during its exit but must immediately
+// leave keyboard navigation and the accessibility tree.
+function StageTasks({ stage, header }: { stage: Stage; header: boolean }) {
+  const active = useIsPresent();
   return (
-    <div className="workflow">
-      <header className="workflow-header">
-        <h1>作業流程</h1>
-        {!compact && <Modes analysis={false} />}
-        {!canWrite ? (
-          <span>唯讀</span>
-        ) : waiting > 0 ? (
-          <Link to="/transfers" onClick={openReceipts}>
-            <PackageCheck size={17} />
-            {waiting} 筆待簽收
-          </Link>
-        ) : (
-          <span>{board.ponds.filter((p) => p.site === site).length} 個池位</span>
-        )}
-      </header>
-      <div className="work-area">
-        <div className="cycle-space">
-          {!compact && <h2>{sites[site]}</h2>}
-          <Cycle site={site} value={stage} choose={choose} />
-        </div>
-        <section id="station-tasks" aria-label={stageLabel[stage] + "作業"}>
-          <div className="tasks-head">
-            <h2>{stageLabel[stage]}</h2>
-            <span>{active} 池養殖中</span>
-          </div>
-          <AutoHeight>
-            {stage === "grow" && (
-              <Segments name="育成步驟" value={phase} choose={switchPhase} items={phases} />
-            )}
-          </AutoHeight>
-          <AutoHeight>
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.div
-                key={site + group}
-                className="task-links"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18 }}
-              >
-                {actionsFor(stage, phase).map(taskRow)}
-              </motion.div>
-            </AnimatePresence>
-          </AutoHeight>
-        </section>
-      </div>
-      <div className="work-tools">
-        <section>
-          <h2>全場作業</h2>
-          <div className="work-shortcuts">
-            {tools.map(({ to, label, Icon }) => (
-              <Link key={to} to={to}>
-                <Icon size={18} />
-                {label}
-              </Link>
-            ))}
+    <div inert={!active} aria-hidden={!active}>
+      {header ? (
+        <h1>
+          <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
+        </h1>
+      ) : (
+        <h2>{stageLabel[stage]}</h2>
+      )}
+      <Assignments stage={stage} />
+    </div>
+  );
+}
+
+export function Workflow({ selected }: { selected?: Stage }) {
+  const { board, site, user } = useApp();
+  const compact = useCompact();
+  const navigate = useNavigate();
+  const [saved, set] = useWorkspaceState<Stage>("stage/" + site, "grow");
+  const stage = selected ?? saved;
+  const overview = compact && !selected;
+  const ponds = board.ponds.filter((p) => inStage(p, site, overview ? "field" : stage));
+  const active = ponds.filter((p) => p.status === "active").length;
+  const choose = (next: Stage) => {
+    set(next);
+    if (compact || selected)
+      void navigate({ to: "/stages/$stage", params: { stage: next }, replace: !!selected });
+  };
+  const header = compact && selected;
+  return (
+    <div className="workflow" data-detail={header || undefined}>
+      {header ? (
+        <Trail>
+          <Link to="/work">作業流程</Link>
+        </Trail>
+      ) : (
+        <header className="workflow-header">
+          <h1>
+            <span data-journey="/work">作業流程</span>
+          </h1>
+          {writable(user, site) ? (
             <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
-              <Droplets size={18} />
+              <Droplets size={17} />
               全場巡水
             </Link>
-          </div>
-        </section>
-        <section>
-          <h2>基本資料</h2>
-          <div className="work-shortcuts">
-            <Link to="/materials">
-              <Wheat size={18} />
-              餌料與添加劑
-            </Link>
-            <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "lifecycle" }}>
-              <SlidersHorizontal size={18} />
-              池位管理
-            </Link>
-            <Link to="/batches">
-              <Dna size={18} />
-              家系與批次
-            </Link>
-            {site === "annan" && (
-              <Link to="/breeding">
-                <Tag size={18} />
-                眼標名冊
-              </Link>
-            )}
-          </div>
-        </section>
+          ) : (
+            <span>唯讀</span>
+          )}
+        </header>
+      )}
+      <div className="work-area">
+        {!header && (
+          <Cycle
+            site={site}
+            value={overview ? undefined : stage}
+            choose={choose}
+            active={active}
+            total={ponds.length}
+          />
+        )}
+        {!overview && (
+          <section id="station-tasks" aria-label={stageLabel[stage] + "作業"}>
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.div
+                key={site + stage}
+                className="task-set"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -8 }}
+                transition={{ duration: 0.23, ease: [0.18, 0.72, 0.28, 1] }}
+              >
+                <StageTasks header={!!header} stage={stage} />
+              </motion.div>
+            </AnimatePresence>
+          </section>
+        )}
       </div>
     </div>
   );

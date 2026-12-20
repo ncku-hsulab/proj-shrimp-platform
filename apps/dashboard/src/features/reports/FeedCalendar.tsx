@@ -22,7 +22,7 @@ interface Props {
   stale: boolean;
 }
 export function FeedCalendar({ pond, cycle, month, feeding, stale }: Props) {
-  const { queries, api, user, edit } = useApp();
+  const { queries, api, user, area, edit } = useApp();
   const { site, code } = pond;
   const [date, select] = useWorkspaceState(
     ["reportDay", site, code, cycle.id, month].join("/"),
@@ -45,6 +45,7 @@ export function FeedCalendar({ pond, cycle, month, feeding, stale }: Props) {
   const events = originals.data?.filter((e) => !e.replacedBy && eventDay(e) === date);
   const shift = site === "annan";
   const canAdd =
+    area === "work" &&
     !stale &&
     active.has(date) &&
     date <= today() &&

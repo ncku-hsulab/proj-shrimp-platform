@@ -134,7 +134,7 @@ function MonthJournal() {
   const rows = report.data?.rows.filter((r) => !pond || r.pond === pond) ?? [];
   const metrics = allPonds(rows);
   const error = diary.error || book.error;
-  const canWrite = writable(user, site);
+  const canWrite = useApp().area === "work" && writable(user, site);
   function note(item: Note) {
     return (
       <button

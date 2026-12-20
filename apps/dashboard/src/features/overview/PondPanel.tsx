@@ -15,7 +15,7 @@ import { useApp } from "@/app/context";
 import { latestReadings } from "@/lib/water";
 import { useJump } from "@/hooks/useJump";
 import { balance, fmt, getBatch, kinds, sexNames, writable } from "@/lib/farm";
-import { dayCount, formatTime } from "@/lib/time";
+import { dayCount, formatTime, localInput } from "@/lib/time";
 import { Status } from "@/components/FarmControls";
 import { Problem } from "@/components/States";
 import { EventLine } from "@/features/ledger/EventLine";
@@ -23,22 +23,64 @@ import { Measurements } from "./Measurements";
 
 const PondLabel = lazy(() => import("./PondLabel"));
 
-function Occupants() {
-  const { board, selected: p } = useApp();
+// Mounted by the disclosure, never by a full map of unselected ponds.
+function Holding({ id }: { id: string }) {
+  const { board, selected: p, queries } = useApp();
+  const batch = getBatch(board, id);
+  const groups = p.holdings.filter((h) => h.batchId === id);
   const jump = useJump();
+  const { data } = useQuery(queries.trace(id));
+  const legs = data?.legs.filter((l) => l.cycleId === p.cycleId && l.delta > 0);
+  const first = legs?.[0];
+  const received = legs?.reduce((sum, l) => sum + (first?.eventId === l.eventId ? l.delta : 0), 0);
+  return (
+    <div className="current-lot">
+      <button type="button" onClick={() => jump.batch(id)}>
+        <span>
+          {batch?.name ?? id} <ArrowUpRight size={12} />
+        </span>
+        <span>
+          {groups
+            .map((h) => (h.sex === "mixed" ? "" : sexNames[h.sex] + " ") + fmt(h.count) + " 尾")
+            .join(" · ")}
+        </span>
+      </button>
+      <dl>
+        {first && (
+          <div>
+            <dt>首次入池</dt>
+            <dd>
+              <time dateTime={first.at}>{localInput(new Date(first.at)).slice(0, 10)}</time> ·{" "}
+              {fmt(received ?? 0)} 尾
+            </dd>
+          </div>
+        )}
+        {[
+          ["家系", [batch?.family, batch?.generation].filter(Boolean).join(" · ")],
+          ["母蝦眼標", batch?.mother],
+          ["基因", batch?.genes],
+        ].map(
+          ([label, value]) =>
+            value && (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+    </div>
+  );
+}
+
+function Occupants() {
+  const { selected: p } = useApp();
+  const jump = useJump();
+  const batches = [...new Set(p.holdings.map((h) => h.batchId))];
   return (
     <div className="occupants">
-      {p.holdings.map((h) => (
-        <button key={h.batchId + h.sex} onClick={() => jump.batch(h.batchId)} type="button">
-          <span>
-            {getBatch(board, h.batchId)?.name}
-            <ArrowUpRight size={12} />
-          </span>
-          <span>
-            {h.sex !== "mixed" && sexNames[h.sex] + " · "}
-            {fmt(h.count)} 尾
-          </span>
-        </button>
+      {batches.map((id) => (
+        <Holding key={id} id={id} />
       ))}
       {!!p.tagged && (
         <button onClick={() => jump.tag(p.code)} type="button">
@@ -143,7 +185,7 @@ export function PondSheet({
   source: RefObject<HTMLDivElement | null>;
   onOpenChange: (next: boolean) => void;
 }) {
-  const { selected: p, user, site } = useApp();
+  const { area, selected: p, user, site } = useApp();
   const location = useLocationText();
   return (
     <Dialog
@@ -153,22 +195,24 @@ export function PondSheet({
       origin={{ source, label: p.code }}
       description={location}
       headerAction={<PondCode />}
-      footer={writable(user, site) ? <PondCommands /> : undefined}
+      footer={area === "work" && writable(user, site) ? <PondCommands /> : undefined}
     >
       <PondPanel layout="sheet" />
     </Dialog>
   );
 }
 
-type PanelProps = { layout: "sheet"; rounds?: never } | { layout: "inspector"; rounds: () => void };
+type PanelProps =
+  | { layout: "sheet"; rounds?: never }
+  | { layout: "inspector"; rounds?: () => void };
 
 export function PondPanel({ layout, rounds }: PanelProps) {
-  const { selected: p, site, user, edit, queries } = useApp();
+  const { selected: p, site, area, user, edit, queries } = useApp();
   const jump = useJump();
   const location = useLocationText();
   const { data, error, refetch } = useQuery(queries.pond(site, p.code));
   const open = p.status === "active" || p.status === "holding";
-  const allowed = writable(user, site);
+  const allowed = area === "work" && writable(user, site);
   const sheet = layout === "sheet";
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),

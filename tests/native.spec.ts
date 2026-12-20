@@ -1,3 +1,4 @@
+import { enter, visit } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 
 test.afterEach(async ({ page }) => {
@@ -46,11 +47,12 @@ test.describe("單手場務", () => {
         2,
       );
     }
-    await page.getByRole("link", { name: "作業", exact: true }).tap();
+    await enter(page, "work");
+    await page.getByRole("button", { name: "育成", exact: true }).tap();
     await page.locator("#station-tasks").getByRole("link", { name: "水質紀錄" }).tap();
     await page.getByRole("link", { name: "掃描水質紀錄紙單" }).tap();
     await expect(page.getByRole("navigation", { name: "紙單流程" })).toBeVisible();
-    await page.getByRole("link", { name: "總覽", exact: true }).tap();
+    await enter(page, "browse");
     await expect(page.locator(".zone-locator span")).toHaveText("300%");
     await expect
       .poll(async () => Math.abs((await sheet.boundingBox())!.x - after.x))
@@ -112,7 +114,7 @@ test.describe("單手場務", () => {
   });
 
   test("搜尋選擇池號後登記跟隨，切入紙單不留下原抽屜", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/ponds");
     const search = page.getByRole("button", { name: "搜尋池號或批次" });
     await search.tap();
     const input = page.getByRole("searchbox");
@@ -127,7 +129,7 @@ test.describe("單手場務", () => {
     await page.getByRole("link", { name: "全場巡水" }).tap();
     await page.getByRole("link", { name: "列印水質紀錄紙單" }).tap();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("link", { name: "總覽", exact: true }).tap();
+    await visit(page, "/ponds");
     await expect(entry).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -161,7 +163,8 @@ test("滑動時間軸放開才讀取，回看可定位到秒並返回即時", as
   await page.getByRole("button", { name: "前往這個時間" }).click();
   await expect(page.locator(".moment-button time")).toHaveText("2025-12-02 19:29:47");
   await page.locator(".return-live").click();
-  await expect(page.locator(".entry-action")).toBeVisible();
+  await expect(page.locator(".inspector-id")).toBeVisible();
+  await expect(page.locator(".entry-action")).toHaveCount(0);
 });
 
 test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態", async ({ page }) => {
@@ -180,7 +183,7 @@ test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態",
   const root = page.locator("html");
   const bar = page.locator('meta[name="theme-color"]');
   await expect(bar).toHaveAttribute("content", "#000000");
-  for (const selector of ["html", ".masthead", ".rail-nav", ".field-detail", ".field-canvas"]) {
+  for (const selector of ["html", ".masthead", ".field-detail", ".field-canvas"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
   }
   await page.locator(".account").click();
@@ -218,10 +221,10 @@ test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({
   await expect(canvas).toHaveCount(1, { timeout: 12000 });
   const initial = await canvas.elementHandle();
   if (!initial) throw new Error("找不到場圖");
-  await page.getByRole("link", { name: "作業紀錄" }).click();
+  await visit(page, "/records");
   await expect(page.locator(".log-row").first()).toBeVisible();
   expect(await initial.evaluate((el) => el.isConnected)).toBe(false);
-  await page.getByRole("link", { name: "場域總覽" }).click();
+  await visit(page, "/dashboard");
   await expect(canvas).toHaveCount(1);
   expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
   // A cached 3D view must not flash the vector preview over the canvas.

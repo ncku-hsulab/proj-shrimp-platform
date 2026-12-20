@@ -50,6 +50,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/batches/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save-batch-profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/board": {
         parameters: {
             query?: never;
@@ -605,6 +621,7 @@ export interface components {
             family?: string;
             father?: string;
             generation?: string;
+            genes?: string;
             id?: string;
             method?: string;
             mother?: string;
@@ -625,6 +642,10 @@ export interface components {
             batches: components["schemas"]["Batch"][];
             now: string;
             ponds: components["schemas"]["Pond"][];
+            /** @description 已修訂家系的批次版號 */
+            profileVersions?: {
+                [key: string]: number;
+            };
             /** Format: int64 */
             revision: number;
             shipments: components["schemas"]["Shipment"][];
@@ -1066,6 +1087,14 @@ export interface components {
              * @description 該月可比秤重的平均值 g／尾
              */
             meanWeightG?: number;
+        };
+        FamilyInfo: {
+            family?: string;
+            father?: string;
+            generation?: string;
+            genes?: string;
+            method?: string;
+            mother?: string;
         };
         Feed: {
             /**
@@ -1823,6 +1852,30 @@ export interface components {
             /** @description 本次尾數變動後近六十日的全池均重，排除單一性別及混池的部分批次 */
             weights: components["schemas"]["GrowthPoint"][];
         };
+        ProfileChange: {
+            info: components["schemas"]["FamilyInfo"];
+            reason: string;
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            site: "annan" | "hualien";
+            /** Format: int64 */
+            version: number;
+        };
+        ProfileVersion: {
+            actor: string;
+            /** Format: date-time */
+            at: string;
+            info: components["schemas"]["FamilyInfo"];
+            reason?: string;
+            /** @enum {string} */
+            site: "annan" | "hualien";
+            /**
+             * Format: int64
+             * @description 0 為原放養或分苗時的申報資料
+             */
+            version: number;
+        };
         Reading: {
             at: string;
             data: components["schemas"]["Water"];
@@ -1991,7 +2044,10 @@ export interface components {
             count: number;
         };
         Trace: {
+            fromSpawn?: boolean;
             legs: components["schemas"]["Leg"][];
+            /** @description 同批家系異動，新至舊，含原始登記 */
+            profiles?: components["schemas"]["ProfileVersion"][] | null;
             /** Format: int64 */
             retained?: number;
             /** Format: int64 */
@@ -2334,6 +2390,77 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "save-batch-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileVersion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

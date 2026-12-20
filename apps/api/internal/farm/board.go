@@ -54,12 +54,13 @@ type Shipment struct {
 }
 
 type Board struct {
-	BatchSites map[string][]string `json:"batchSites,omitempty" doc:"依實際存量異動與交接目的地索引批次，含已結束的池期"`
-	Ponds      []Pond              `json:"ponds" nullable:"false"`
-	Batches    []Batch             `json:"batches" nullable:"false"`
-	Shipments  []Shipment          `json:"shipments" nullable:"false"`
-	Now        string              `json:"now"`
-	Revision   int                 `json:"revision"`
+	ProfileVersions map[string]int      `json:"profileVersions,omitempty" doc:"已修訂家系的批次版號"`
+	BatchSites      map[string][]string `json:"batchSites,omitempty" doc:"依實際存量異動與交接目的地索引批次，含已結束的池期"`
+	Ponds           []Pond              `json:"ponds" nullable:"false"`
+	Batches         []Batch             `json:"batches" nullable:"false"`
+	Shipments       []Shipment          `json:"shipments" nullable:"false"`
+	Now             string              `json:"now"`
+	Revision        int                 `json:"revision"`
 }
 
 func read[T any](ctx context.Context, s *Store, fn func(*sql.Tx) (T, error)) (T, error) {
@@ -94,7 +95,7 @@ func each(tx *sql.Tx, q string, fn func(*sql.Rows) error, args ...any) error {
 func (s *Store) Board(ctx context.Context) (Board, error) {
 	return read(ctx, s, func(tx *sql.Tx) (Board, error) {
 		b := Board{Now: timestamp(s.now()), Ponds: []Pond{}, Batches: []Batch{}, Shipments: []Shipment{}}
-		if err := tx.QueryRow("SELECT COALESCE(MAX(seq),0) FROM events").Scan(&b.Revision); err != nil {
+		if err := tx.QueryRow(boardRevisionSQL).Scan(&b.Revision); err != nil {
 			return b, err
 		}
 		index := map[string]int{}
@@ -177,10 +178,16 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 		if err != nil {
 			return b, err
 		}
-		err = each(tx, "SELECT id,name,family,generation,mother,father,spawn_date,method,stage,raw,sex,n5 FROM batches ORDER BY rowid DESC", func(r *sql.Rows) error {
+		b.ProfileVersions = make(map[string]int)
+		err = each(tx, `SELECT b.id,b.name,p.family,p.generation,p.mother,p.father,b.spawn_date,p.method,b.stage,b.raw,b.sex,b.n5,p.genes,p.version
+ FROM batches b JOIN current_batch_profiles p ON p.batch_id=b.id ORDER BY b.rowid DESC`, func(r *sql.Rows) error {
 			var x Batch
-			if err := r.Scan(&x.ID, &x.Name, &x.Family, &x.Generation, &x.Mother, &x.Father, &x.SpawnDate, &x.Method, &x.Stage, &x.Raw, &x.Sex, &x.N5); err != nil {
+			var version int
+			if err := r.Scan(&x.ID, &x.Name, &x.Family, &x.Generation, &x.Mother, &x.Father, &x.SpawnDate, &x.Method, &x.Stage, &x.Raw, &x.Sex, &x.N5, &x.Genes, &version); err != nil {
 				return err
+			}
+			if version > 0 {
+				b.ProfileVersions[x.ID] = version
 			}
 			b.Batches = append(b.Batches, x)
 			return nil
@@ -287,8 +294,10 @@ func readEvents(tx *sql.Tx, f Filter, diary bool) (Page, error) {
 	if f.Kind != "" {
 		add("e.kind=?", f.Kind)
 	}
+	extra := ""
 	if f.Search != "" {
-		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')||' '||COALESCE(pr.paper_id,'')||' '||e.id),lower(?))>0", strings.TrimSpace(f.Search))
+		extra = " LEFT JOIN current_batch_profiles profile ON profile.batch_id=b.id "
+		add("instr(lower(COALESCE(e.pond,'')||' '||e.summary||' '||e.note||' '||e.actor||' '||COALESCE(b.name,'')||' '||COALESCE(b.family,'')||' '||COALESCE(profile.family,'')||' '||COALESCE(profile.genes,'')||' '||COALESCE(pr.paper_id,'')||' '||e.id),lower(?))>0", strings.TrimSpace(f.Search))
 	}
 	if f.Before != "" {
 		add("(e.at,"+order+")<(SELECT cursor.at,"+cursor+" FROM events cursor WHERE cursor.id=?)", f.Before)
@@ -299,7 +308,7 @@ func readEvents(tx *sql.Tx, f Filter, diary bool) (Page, error) {
 	args = append(args, f.Limit+1)
 	page := Page{Items: []Event{}}
 	err := each(tx, `SELECT e.id,e.kind,e.site,COALESCE(e.pond,''),e.cycle_id,e.batch_id,e.actor,e.source,e.at,e.recorded,e.summary,e.note,e.supersedes,e.replaced_by,COALESCE(pr.paper_id,''),pr.row_index,e.payload
- FROM events e LEFT JOIN batches b ON b.id=e.batch_id LEFT JOIN paper_rows pr ON pr.entry_id=e.id WHERE `+strings.Join(where, " AND ")+" ORDER BY e.at DESC,"+order+" DESC LIMIT ?", func(r *sql.Rows) error {
+ FROM events e LEFT JOIN batches b ON b.id=e.batch_id LEFT JOIN paper_rows pr ON pr.entry_id=e.id `+extra+` WHERE `+strings.Join(where, " AND ")+" ORDER BY e.at DESC,"+order+" DESC LIMIT ?", func(r *sql.Rows) error {
 		var x Event
 		var raw string
 		if err := r.Scan(&x.ID, &x.Kind, &x.Site, &x.Pond, &x.CycleID, &x.BatchID, &x.Actor, &x.Source, &x.At, &x.Recorded, &x.Summary, &x.Note, &x.Supersedes, &x.ReplacedBy, &x.PaperID, &x.PaperIndex, &raw); err != nil {
