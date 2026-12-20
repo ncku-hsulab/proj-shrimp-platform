@@ -175,7 +175,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
     await expect(dial(page)).toHaveCount(0);
     await expect(page.locator(".map-tools")).toHaveCSS("backdrop-filter", "none");
     await button(page, "測水質").click();
-    await expect(page.locator(".dialog-veil")).toHaveCSS("backdrop-filter", "none");
+    await expect(page.locator(".dialog-scrim")).toHaveCSS("backdrop-filter", "none");
     await settled(page);
     const form = dial(page);
     await noFrames(form.locator("input,select,.btn"));

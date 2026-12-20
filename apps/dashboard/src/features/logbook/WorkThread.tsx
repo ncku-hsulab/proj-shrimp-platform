@@ -75,6 +75,7 @@ export function WorkThread({
   const set = (v: Partial<WorkUpdate>) => remember({ ...reply, ...v });
   return (
     <Dialog
+      drawer
       title={w.title}
       description={[sites[w.site], categories[w.kind], states[item.status]].join(" · ")}
       open={open}

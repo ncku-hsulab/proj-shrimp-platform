@@ -112,14 +112,15 @@ export function Lookup({
         <AnimatePresence onExitComplete={() => search("")}>
           {open && (
             <Radix.Overlay key="lookup" asChild forceMount>
-              <motion.div
-                className="lookup-veil"
-                {...dialogFocus.capture}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reduce ? 0 : 0.16 }}
-              >
+              <div className="lookup-veil" {...dialogFocus.capture}>
+                <motion.div
+                  className="lookup-scrim"
+                  aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduce ? 0.1 : 0.2 }}
+                />
                 <Radix.Content
                   asChild
                   forceMount
@@ -133,10 +134,14 @@ export function Lookup({
                 >
                   <motion.div
                     className="lookup-sheet"
-                    initial={{ y: reduce ? 0 : -12 }}
-                    animate={{ y: 0 }}
-                    exit={{ y: reduce ? 0 : -7 }}
-                    transition={{ duration: 0.26, ease: [0.22, 0.87, 0.27, 1] }}
+                    initial={{ y: reduce ? 0 : -14, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{
+                      y: reduce ? 0 : -14,
+                      opacity: 0,
+                      transition: { duration: reduce ? 0.1 : 0.21, ease: [0.32, 0.08, 0.48, 1] },
+                    }}
+                    transition={{ duration: reduce ? 0.1 : 0.26, ease: [0.22, 0.87, 0.27, 1] }}
                   >
                     <Radix.Title className="sr-only">查找池缸</Radix.Title>
                     <div className="lookup-line">
@@ -204,7 +209,7 @@ export function Lookup({
                     </AutoHeight>
                   </motion.div>
                 </Radix.Content>
-              </motion.div>
+              </div>
             </Radix.Overlay>
           )}
         </AnimatePresence>

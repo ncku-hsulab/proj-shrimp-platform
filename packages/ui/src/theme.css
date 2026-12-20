@@ -115,6 +115,28 @@ textarea {
     background-color var(--fast),
     box-shadow var(--fast);
 }
+/* Let the flex row own the width. Safari's native date display can add
+   its own padding outside a percentage-sized text box. */
+.field > input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+  box-sizing: border-box;
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-self: stretch;
+}
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]):not([hidden]) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: start;
+    min-height: 1.45em;
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
 input::placeholder,
 textarea::placeholder {
   color: var(--muted);
@@ -413,11 +435,17 @@ a svg.lucide {
   display: grid;
   place-items: center;
   z-index: 60;
-  background: var(--overlay);
+  padding: 24px;
+  overflow: hidden;
+}
+.dialog-scrim,
+.lookup-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--dialog-shade, var(--overlay));
   -webkit-backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
   backdrop-filter: var(--veil-filter, blur(6px) saturate(0.72));
-  padding: 24px;
-  overflow-y: auto;
 }
 .dialog {
   display: flex;
@@ -617,6 +645,9 @@ a svg.lucide {
     background: var(--grip);
   }
   .dialog-head {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     padding-block: 2px 4px;
     min-height: 48px;
   }
