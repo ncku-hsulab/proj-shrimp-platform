@@ -59,7 +59,25 @@ test("清單與立體圖的池況能滑入滑出，鍵盤可從原處開關", as
     }
     const x = await right.evaluate((el) => el.getBoundingClientRect().x);
     for (const toggle of [close, open]) {
+      // Pause at the browser event: the driver can take longer than the
+      // transition to resolve the inspector again on loaded workers.
+      await right.evaluate((el) => {
+        function capture(event: Event) {
+          if (event.target !== el || (event as TransitionEvent).propertyName !== "translate")
+            return;
+          el.removeEventListener("transitionrun", capture);
+          el.getAnimations()
+            .find((a) => a instanceof CSSTransition && a.transitionProperty === "translate")
+            ?.pause();
+        }
+        el.addEventListener("transitionrun", capture);
+      });
       await toggle.press("Enter");
+      await expect
+        .poll(() =>
+          right.evaluate((el) => el.getAnimations().some((a) => a.playState === "paused")),
+        )
+        .toBe(true);
       const half = await right.evaluate((el) => {
         const movement = el
           .getAnimations()

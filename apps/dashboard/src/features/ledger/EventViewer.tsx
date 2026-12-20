@@ -31,6 +31,7 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
   };
   return (
     <Dialog
+      textSizeControl
       title={kinds[e.kind] + "紀錄"}
       open={open}
       onOpenChange={setOpen}

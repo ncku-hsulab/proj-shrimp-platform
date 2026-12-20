@@ -25,9 +25,10 @@ export function useDialogMotion(
   dismiss: () => void,
   busy?: boolean,
   origin?: DialogOrigin,
+  search = false,
 ) {
   const screen = useSyncExternalStore(subscribe, layout, center);
-  const sheet = screen === "bottom";
+  const sheet = !search && screen === "bottom";
   const rail = drawer && screen === "wide";
   const reduced = useReducedMotion();
   const [present, remove] = usePresence();
@@ -41,7 +42,7 @@ export function useDialogMotion(
     if (reduced || !n) return "none";
     if (sheet) return "translate3d(0,calc(" + n + " * var(--sheet-travel, 102%)),0)";
     if (rail) return "translate3d(" + n * 102 + "%,0,0)";
-    return "translateY(" + 10 * n + "px) scale(" + (1 - n * 0.011) + ")";
+    return "translateY(" + (search ? -20 : 18) * n + "px) scale(" + (1 - n * 0.035) + ")";
   });
   useEffect(() => {
     const remaining = 1 - offset.get();
@@ -51,22 +52,37 @@ export function useDialogMotion(
       : present
         ? moving
           ? 0.38
-          : 0.21
+          : 0.32
         : moving
           ? Math.max(0.14, 0.32 * remaining)
           : 0.18;
-    const controls = animate(offset, present ? 0 : 1, {
-      duration,
-      ease: present
-        ? [0.22, 0.93, 0.28, 1]
-        : remaining < 0.96
-          ? [0.16, 0.44, 0.44, 1]
-          : [0.32, 0.04, 0.44, 1],
-      onComplete: () => {
-        if (!present) remove?.();
-      },
+    const start = () =>
+      animate(offset, present ? 0 : 1, {
+        duration,
+        ease: present
+          ? moving
+            ? [0.22, 0.93, 0.28, 1]
+            : [0.24, 0.65, 0.28, 1]
+          : remaining < 0.96
+            ? [0.16, 0.44, 0.44, 1]
+            : [0.32, 0.04, 0.44, 1],
+        onComplete: () => {
+          if (!present) remove?.();
+        },
+      });
+    // Let the browser lay out the first frame of a cold, lazy-loaded form
+    // before the entrance clock starts. Never delay dismissal or a drag.
+    if (!present || reduced || offset.get() !== 1) {
+      const controls = start();
+      return () => controls.stop();
+    }
+    const frame = requestAnimationFrame(() => {
+      if (!drag.current) start();
     });
-    return () => controls.stop();
+    return () => {
+      cancelAnimationFrame(frame);
+      offset.stop();
+    };
   }, [offset, present, reduced, remove, rail, sheet]);
 
   function restore() {

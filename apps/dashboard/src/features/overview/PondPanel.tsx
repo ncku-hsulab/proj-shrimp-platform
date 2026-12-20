@@ -1,3 +1,4 @@
+import { firstArrival } from "./firstArrival";
 import { type RefObject, lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,7 +16,7 @@ import { useApp } from "@/app/context";
 import { latestReadings } from "@/lib/water";
 import { useJump } from "@/hooks/useJump";
 import { balance, fmt, getBatch, kinds, sexNames, writable } from "@/lib/farm";
-import { dayCount, formatTime, localInput } from "@/lib/time";
+import { dayCount, formatTime } from "@/lib/time";
 import { Status } from "@/components/FarmControls";
 import { Problem } from "@/components/States";
 import { EventLine } from "@/features/ledger/EventLine";
@@ -30,9 +31,7 @@ function Holding({ id }: { id: string }) {
   const groups = p.holdings.filter((h) => h.batchId === id);
   const jump = useJump();
   const { data } = useQuery(queries.trace(id));
-  const legs = data?.legs.filter((l) => l.cycleId === p.cycleId && l.delta > 0);
-  const first = legs?.[0];
-  const received = legs?.reduce((sum, l) => sum + (first?.eventId === l.eventId ? l.delta : 0), 0);
+  const first = firstArrival(data, p.cycleId);
   return (
     <div className="current-lot">
       <button type="button" onClick={() => jump.batch(id)}>
@@ -50,8 +49,7 @@ function Holding({ id }: { id: string }) {
           <div>
             <dt>首次入池</dt>
             <dd>
-              <time dateTime={first.at}>{localInput(new Date(first.at)).slice(0, 10)}</time> ·{" "}
-              {fmt(received ?? 0)} 尾
+              <time dateTime={first.at}>{first.day}</time> · {fmt(first.count)} 尾
             </dd>
           </div>
         )}
@@ -177,11 +175,13 @@ function useLocationText() {
 }
 
 export function PondSheet({
+  preview = false,
   source,
   open,
   onOpenChange,
 }: {
   open: boolean;
+  preview?: boolean;
   source: RefObject<HTMLDivElement | null>;
   onOpenChange: (next: boolean) => void;
 }) {
@@ -195,20 +195,26 @@ export function PondSheet({
       origin={{ source, label: p.code }}
       description={location}
       headerAction={<PondCode />}
-      footer={area === "work" && writable(user, site) ? <PondCommands /> : undefined}
+      footer={!preview && area === "work" && writable(user, site) ? <PondCommands /> : undefined}
     >
-      <PondPanel layout="sheet" />
+      <PondPanel layout="sheet" preview={preview} />
     </Dialog>
   );
 }
 
-export function PondPanel({ layout }: { layout: "sheet" | "inspector" }) {
+export function PondPanel({
+  layout,
+  preview = false,
+}: {
+  preview?: boolean;
+  layout: "sheet" | "inspector";
+}) {
   const { selected: p, site, area, user, edit, queries } = useApp();
   const jump = useJump();
   const location = useLocationText();
   const { data, error, refetch } = useQuery(queries.pond(site, p.code));
   const open = p.status === "active" || p.status === "holding";
-  const allowed = area === "work" && writable(user, site);
+  const allowed = !preview && area === "work" && writable(user, site);
   const sheet = layout === "sheet";
   const water = latestReadings(
     data?.water ?? (p.water && p.waterAt ? [{ data: p.water, at: p.waterAt }] : []),

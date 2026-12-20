@@ -62,6 +62,7 @@ export function MaterialEditor({
   }
   return (
     <Dialog
+      textSizeControl
       open={open}
       onOpenChange={show}
       onExited={close}

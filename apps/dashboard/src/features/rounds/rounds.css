@@ -1,4 +1,5 @@
 .rounds {
+  container: rounds / inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -9,12 +10,15 @@
   margin: 0;
   border: 0;
 }
-.rounds .segments {
-  width: min(100%, 292px);
+.rounds .segments[data-indicator="capsule"] {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--control);
+  box-shadow: none;
 }
-.rounds .segments button {
-  flex: 1;
-  padding-inline: 5px;
+.rounds .segments[data-indicator="capsule"] button {
+  flex: 1 1 auto;
+  padding-inline: clamp(8px, 2vw, 18px);
 }
 .rounds .segments small {
   font-size: 11px;
@@ -34,24 +38,9 @@
 .rounds-options .time-trigger {
   padding-inline: 8px;
 }
-.rounds .rounds-tabs {
-  padding: 0;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  border-bottom: 1px solid var(--line);
-}
-.rounds-tabs button {
-  padding: 7px 0;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-}
-.rounds-tabs button[aria-pressed="true"] {
-  color: var(--brand);
-  border-color: currentColor;
+.rounds-options .field > :is(button.choice-trigger, input[type="search"], .time-trigger) {
+  min-height: 44px;
+  border-radius: 12px;
 }
 .rounds-keys {
   margin-left: 8px;
@@ -61,7 +50,7 @@
   color: var(--muted);
   text-align: center;
 }
-@media (max-width: 710px) {
+@container rounds (max-width: 612px) {
   .rounds-options,
   .rounds-options.feed {
     grid-template-columns: minmax(220px, 1.5fr) minmax(95px, 1fr);
@@ -73,10 +62,7 @@
     display: none;
   }
 }
-@media (max-width: 600px) {
-  .rounds {
-    gap: 9px;
-  }
+@container rounds (max-width:552px) {
   .rounds-toggle {
     display: flex;
     justify-content: space-between;
@@ -119,12 +105,12 @@
   .rounds-options.feed .rounds-search {
     grid-column: auto;
   }
-  .rounds .rounds-tabs {
-    gap: 16px;
+  .rounds .segments[data-indicator="capsule"] {
+    width: 100%;
   }
-  .rounds-tabs button {
-    font-size: 12px;
-    min-height: 38px;
+  .rounds .segments[data-indicator="capsule"] button {
+    padding-inline: 4px;
+    white-space: normal;
   }
 }
 
@@ -186,7 +172,7 @@
 .rounds-originals button {
   min-height: 32px;
 }
-@media (max-width: 600px) {
+@container rounds (max-width:552px) {
   .rounds-existing,
   .rounds-adopt,
   .rounds-originals button {

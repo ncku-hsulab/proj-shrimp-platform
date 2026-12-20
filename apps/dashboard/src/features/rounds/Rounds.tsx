@@ -148,6 +148,7 @@ function RoundDialog({ board, site, save, close, scope }: Props) {
       open={open}
       onOpenChange={setOpen}
       wide
+      textSizeControl
       busy={pending}
       onExited={leave}
       title="批次巡池"

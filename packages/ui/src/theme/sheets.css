@@ -82,3 +82,11 @@
     font-size: max(16px, var(--input-size, 1rem)) !important;
   }
 }
+@media (max-width: 600px) {
+  .dialog .dialog-footer {
+    padding-block: 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .dialog .dialog-body {
+    padding-top: 8px;
+  }
+}

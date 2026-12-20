@@ -23,6 +23,7 @@ function dwell(frame: number) {
 const visitedKey = "field.started";
 function returning() {
   try {
+    if (localStorage.getItem("shrimp.skipIntro") === "1") return true;
     const entry = performance.getEntriesByType("navigation")[0] as
       | PerformanceNavigationTiming
       | undefined;
@@ -38,7 +39,10 @@ function usePlayback(target: number, paused: boolean) {
   const reduced = useReducedMotion();
   const [frame, setFrame] = useState(0);
   const [warm] = useState(returning);
-  const skip = warm || reduced;
+  const [pondLink] = useState(
+    () => typeof window !== "undefined" && /^\/p\/[^/]+\/[^/]+\/?$/.test(window.location.pathname),
+  );
+  const skip = warm || reduced || pondLink;
   const done = target === finished && (skip || frame === finished);
   useEffect(() => {
     if (!done || warm) return;

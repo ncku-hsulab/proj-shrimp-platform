@@ -1,0 +1,39 @@
+.pond-wall-preview > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pond-wall-print {
+  display: none;
+}
+@media print {
+  .pond-wall-print {
+    display: block;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .pond-wall-print > svg {
+    display: block;
+    width: calc(100vw - 0.2mm);
+    height: calc(100vh - 0.2mm);
+  }
+}
+.wall-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.wall-options .choice-trigger {
+  width: auto;
+  min-width: 160px;
+}
+.wall-options .segments button {
+  padding-inline: clamp(5px, 2vw, 12px);
+}
+.pond-wall-preview > svg {
+  max-height: calc(100dvh - 248px);
+}

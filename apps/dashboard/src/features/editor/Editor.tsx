@@ -63,6 +63,7 @@ export default function Editor({ request, close }: Props) {
   const [drafts] = useWorkspaceState<Record<string, Draft>>("editorDrafts", {});
   return (
     <Dialog
+      textSizeControl
       open={open}
       onOpenChange={setOpen}
       title={title}

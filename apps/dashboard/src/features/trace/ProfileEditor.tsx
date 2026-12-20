@@ -63,6 +63,7 @@ export function ProfileEditor({ batch, close, fromRoster }: Props) {
   }
   return (
     <Dialog
+      textSizeControl
       {...sheet}
       busy={mutation.isPending}
       title={batch.name}

@@ -1,3 +1,4 @@
+import { WallButton } from "./WallButton";
 import { useRef, useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -79,6 +80,7 @@ export default function PondLabel({ close }: { close: () => void }) {
       }
     >
       <div className="stack">
+        <WallButton />
         <div className="pond-qr">
           <QRCodeSVG
             ref={svg}
@@ -93,7 +95,7 @@ export default function PondLabel({ close }: { close: () => void }) {
           <input ref={input} value={href} readOnly onFocus={(e) => e.target.select()} />
         </Field>
         {user.demo ? (
-          <p className="hint">此示範入口僅限本機。場內張貼前，請在正式網址重新下載標籤。</p>
+          <p className="hint">此連結開啟示範資料。場內張貼前，請在正式網址重新下載標籤。</p>
         ) : (
           <p className="fine">掃描後仍須登入。請先確認場區網路能連到此網址。</p>
         )}

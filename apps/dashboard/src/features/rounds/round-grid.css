@@ -7,19 +7,22 @@
 }
 .rounds-table thead th {
   position: sticky;
-  top: -22px;
-  z-index: 1;
-  background: var(--tint);
+  top: 0;
+  z-index: 2;
+  /* Cover the dialog's scroll fade without masking the labels. */
+  box-shadow: 0 -16px 0 var(--sheet);
+  background: var(--sheet);
+  border-bottom-color: var(--border);
+  white-space: normal;
+  vertical-align: top;
   line-height: 1.4;
 }
 .rounds-table thead th:first-child {
   width: 96px;
-  border-radius: 7px 0 0 7px;
   padding-left: 8px;
 }
 .rounds-table thead th:last-child {
   width: 36px;
-  border-radius: 0 7px 7px 0;
 }
 .rounds-table thead small {
   font-size: 11px;
@@ -44,8 +47,38 @@
 .rounds-table tbody tr:last-child th {
   border-bottom: 0;
 }
-.rounds-table tbody tr:focus-within {
-  background: var(--brand-wash);
+.rounds-table tbody tr {
+  transition: background-color var(--fast);
+}
+.rounds-table tbody tr:hover {
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rounds-table tbody tr:not(.rounds-expanded):hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+.rounds-table tbody tr:not(.rounds-expanded):focus-within {
+  background: color-mix(in srgb, var(--teal) 7%, transparent);
+}
+.rounds-table tbody tr:focus-within th {
+  color: var(--teal);
+}
+/* Keep the labels opaque and only soften rows passing underneath. */
+.rounds-table thead th::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 7px;
+  pointer-events: none;
+  background: linear-gradient(var(--sheet), transparent);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  .rounds-table thead th::after {
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    mask-image: linear-gradient(black, transparent);
+  }
 }
 .rounds-table tbody .rounds-filled th {
   box-shadow: inset 3px 0 var(--teal);
@@ -60,7 +93,7 @@
   min-height: 38px;
   padding: 6px 8px;
   border-radius: 6px;
-  scroll-margin-top: 55px;
+  scroll-margin-top: 76px;
 }
 .rounds-table input[inputmode="decimal"] {
   font-variant-numeric: tabular-nums;
@@ -80,7 +113,7 @@
 .rounds-feed thead th:nth-last-child(2) {
   width: 102px;
 }
-@media (max-width: 600px) {
+@container rounds (max-width: 552px) {
   .rounds-table,
   .rounds-table tbody {
     display: block;
@@ -104,8 +137,8 @@
     border: 0;
     padding: 0;
   }
-  .rounds-table tbody tr:focus-within,
-  .rounds-table tbody tr:hover {
+  .rounds-table tbody tr:not(.rounds-expanded):focus-within,
+  .rounds-table tbody tr:not(.rounds-expanded):hover {
     background: transparent;
   }
   .rounds-table tbody th[scope="row"] {
@@ -179,4 +212,8 @@
   min-height: 0;
   border: 0;
   border-radius: 8px;
+}
+/* ScrollFade masks the entire scroller, including sticky descendants. */
+.dialog-body:has(.rounds-table thead) {
+  --scroll-fade-top: 0 !important;
 }

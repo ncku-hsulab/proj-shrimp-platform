@@ -1,5 +1,5 @@
 import { Selector, ScrollEdge, ScrollStart } from "@ui";
-import { useRef, useState } from "react";
+import { useRef, useState, useLayoutEffect } from "react";
 import { ChevronRight } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -37,14 +37,26 @@ export function PondDesk() {
   const compact = useCompact();
   const [rounds, setRounds] = useState(false);
   const [find, setFind] = useWorkspaceState("pondLookup", false);
-  const [detail, setDetail] = useState(false);
+  const [fromLabel, consume] = useWorkspaceState("deskFromLabel", false);
+  const [preview, setPreview] = useState(fromLabel && compact);
+  const [detail, setDetail] = useState(fromLabel && compact);
+  function openDetail() {
+    setPreview(false);
+    setDetail(true);
+  }
   const [area, filter] = useWorkspaceState("deskArea/" + site, "");
   const ref = useRef<HTMLDivElement>(null);
+  const desk = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!fromLabel) return;
+    desk.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+    consume(false);
+  }, [fromLabel, consume]);
   const ponds = board.ponds.filter((p) => p.site === site);
   const zones = [...new Set(ponds.map((p) => p.zone))];
   function pick(code: string) {
     select(site, code);
-    if (compact) setDetail(true);
+    if (compact) openDetail();
   }
   return (
     <div className="pond-desk">
@@ -65,7 +77,7 @@ export function PondDesk() {
             ))}
           </Selector>
         )}
-        <div data-scroll-restoration-id={"desk-" + site} className="desk-ponds">
+        <div ref={desk} data-scroll-restoration-id={"desk-" + site} className="desk-ponds">
           <ScrollStart />
           {ponds
             .filter((p) => !area || area === p.zone)
@@ -91,8 +103,8 @@ export function PondDesk() {
       </section>
       {compact ? (
         <>
-          <PondPeek source={ref} expand={() => setDetail(true)} />
-          <PondSheet source={ref} open={detail} onOpenChange={setDetail} />
+          <PondPeek source={ref} expand={openDetail} />
+          <PondSheet preview={preview} source={ref} open={detail} onOpenChange={setDetail} />
         </>
       ) : (
         <section className="desk-inspector">

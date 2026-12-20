@@ -27,6 +27,13 @@ async function checkA11y(page: Page) {
       (node) => getComputedStyle(node).opacity === "1",
     ),
   );
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".bar-tabs")].every((tabs) =>
+      tabs
+        .getAnimations({ subtree: true })
+        .every((animation) => !(animation instanceof CSSTransition)),
+    ),
+  );
   const report = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

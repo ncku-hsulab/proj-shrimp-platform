@@ -168,6 +168,7 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
 
   return (
     <Dialog
+      textSizeControl
       open={!!d}
       onOpenChange={(open) => {
         if (!open) dismiss(true);

@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import * as Radix from "@radix-ui/react-dialog";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CornerDownLeft, Search, ArrowUpRight } from "lucide-react";
-import { AutoHeight, ChoiceList, Choice, useDialogFocus } from "@ui";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+
+import { CornerDownLeft, Search, ArrowUpRight, ScanQrCode, Keyboard } from "lucide-react";
+import { AutoHeight, ChoiceList, Choice, Dialog } from "@ui";
 import type { Pond } from "@/api/types";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { matchesPond, norm, sites, statusNames } from "@/lib/farm";
+import { useNavigate } from "@tanstack/react-router";
+import { PondScanner } from "./PondScanner";
 import "./lookup.css";
 
 const keyOf = (p: Pond) => p.site + ":" + p.code;
@@ -54,12 +55,16 @@ export function Lookup({
   choose: (p: Pond) => void;
 }) {
   const { board, site, selected } = useApp();
-  const reduce = useReducedMotion();
+
+  const navigate = useNavigate();
+  const [scanning, scan] = useState(false);
+  const stop = useCallback(() => scan(false), []);
+
   const [needle, setNeedle] = useState("");
   const [recent, remember] = useWorkspaceState<string[]>("pondSearchHistory-" + site, []);
   const [index, focus] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const dialogFocus = useDialogFocus();
+
   const list = useRef<HTMLDivElement>(null);
   const query = needle.trim();
   const results = useMemo(() => {
@@ -105,122 +110,118 @@ export function Lookup({
     }
   }
   return (
-    <Radix.Root
+    <Dialog
+      searchInput={input}
+      title={purpose === "entry" ? "選擇登記池位" : "查找池缸"}
       open={open}
-      onOpenChange={(next) => {
-        if (!next) close();
+      onOpenChange={close}
+      onExited={() => {
+        stop();
+        search("");
       }}
     >
-      <Radix.Portal forceMount>
-        <AnimatePresence onExitComplete={() => search("")}>
-          {open && (
-            <Radix.Overlay key="lookup" asChild forceMount>
-              <div className="lookup-veil" {...dialogFocus.capture}>
-                <motion.div
-                  className="lookup-scrim"
-                  aria-hidden="true"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: reduce ? 0.1 : 0.2 }}
-                />
-                <Radix.Content
-                  asChild
-                  forceMount
-                  aria-describedby={undefined}
-                  onOpenAutoFocus={(event) => {
-                    event.preventDefault();
-                    dialogFocus.remember();
-                    input.current?.focus({ preventScroll: true });
-                  }}
-                  onCloseAutoFocus={dialogFocus.restore}
+      <div className="lookup-line">
+        <label>
+          <Search size={19} />
+          <input
+            ref={input}
+            type="search"
+            placeholder="池號、區域、批次或家系"
+            aria-label="搜尋本場池號、區域、眼標或家系"
+            autoComplete="off"
+            enterKeyHint="search"
+            onFocus={stop}
+            aria-controls={scanning ? undefined : "pond-choices"}
+            aria-activedescendant={!scanning && target ? "pond-match-" + active : undefined}
+            value={needle}
+            onChange={(event) => search(event.target.value)}
+            onKeyDown={keys}
+          />
+        </label>
+        <button
+          type="button"
+          aria-label={scanning ? "輸入池號" : "掃描池位 QR Code"}
+          title={scanning ? "輸入池號" : "掃描池位 QR Code"}
+          onClick={() => {
+            if (scanning) {
+              stop();
+              input.current?.focus();
+            } else {
+              input.current?.blur();
+              scan(true);
+            }
+          }}
+        >
+          {scanning ? <Keyboard size={20} /> : <ScanQrCode size={20} />}
+        </button>
+        <button type="button" onClick={close} aria-label="取消搜尋">
+          取消
+        </button>
+      </div>
+      <AutoHeight>
+        {scanning ? (
+          <PondScanner
+            found={(p) => {
+              stop();
+              if (purpose === "entry") {
+                pick(p);
+                return;
+              }
+              close();
+              void navigate({
+                to: "/p/$site/$pond",
+                params: { site: p.site, pond: p.code },
+              });
+            }}
+            onlySite={purpose === "entry" ? site : undefined}
+          />
+        ) : (
+          <>
+            <output className="lookup-scope">
+              {purpose === "entry"
+                ? sites[site] + " · 選擇登記池位"
+                : query
+                  ? sites[site] + " · " + results.length + " 池"
+                  : recent.length
+                    ? "最近查找與待追蹤"
+                    : "目前池位與待追蹤"}
+            </output>
+            <ChoiceList
+              ref={list}
+              name="池位結果"
+              id="pond-choices"
+              active={target ? keyOf(target) : null}
+            >
+              {results.map((pond, i) => (
+                <Choice
+                  key={keyOf(pond)}
+                  id={"pond-match-" + i}
+                  value={keyOf(pond)}
+                  selected={active === i}
+                  onPoint={() => focus(i)}
+                  onSelect={() => pick(pond)}
                 >
-                  <motion.div
-                    className="lookup-sheet"
-                    initial={{ y: reduce ? 0 : -14, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{
-                      y: reduce ? 0 : -14,
-                      opacity: 0,
-                      transition: { duration: reduce ? 0.1 : 0.21, ease: [0.32, 0.08, 0.48, 1] },
-                    }}
-                    transition={{ duration: reduce ? 0.1 : 0.26, ease: [0.22, 0.87, 0.27, 1] }}
-                  >
-                    <Radix.Title className="sr-only">
-                      {purpose === "entry" ? "選擇登記池位" : "查找池缸"}
-                    </Radix.Title>
-                    <div className="lookup-line">
-                      <label>
-                        <Search size={19} />
-                        <input
-                          ref={input}
-                          type="search"
-                          placeholder="池號、區域、批次或家系"
-                          aria-label="搜尋本場池號、區域、眼標或家系"
-                          autoComplete="off"
-                          enterKeyHint="search"
-                          aria-controls="pond-choices"
-                          aria-activedescendant={target ? "pond-match-" + active : undefined}
-                          value={needle}
-                          onChange={(event) => search(event.target.value)}
-                          onKeyDown={keys}
-                        />
-                      </label>
-                      <Radix.Close aria-label="取消搜尋">取消</Radix.Close>
-                    </div>
-                    <output className="lookup-scope">
-                      {purpose === "entry"
-                        ? sites[site] + " · 選擇登記池位"
-                        : query
-                          ? sites[site] + " · " + results.length + " 池"
-                          : recent.length
-                            ? "最近查找與待追蹤"
-                            : "目前池位與待追蹤"}
-                    </output>
-                    <AutoHeight>
-                      <ChoiceList
-                        ref={list}
-                        name="池位結果"
-                        id="pond-choices"
-                        active={target ? keyOf(target) : null}
-                      >
-                        {results.map((pond, i) => (
-                          <Choice
-                            key={keyOf(pond)}
-                            id={"pond-match-" + i}
-                            value={keyOf(pond)}
-                            selected={active === i}
-                            onPoint={() => focus(i)}
-                            onSelect={() => pick(pond)}
-                          >
-                            <span className="lookup-identity">
-                              <strong>{pond.code}</strong>
-                              <span>
-                                {sites[pond.site]} · {pond.zone}
-                              </span>
-                            </span>
-                            <small data-attention={pond.attention || undefined}>
-                              {pond.attention ? "待追蹤" : statusNames[pond.status]}
-                            </small>
-                            {active === i ? (
-                              <CornerDownLeft aria-hidden="true" size={16} />
-                            ) : (
-                              <ArrowUpRight aria-hidden="true" size={16} />
-                            )}
-                          </Choice>
-                        ))}
-                      </ChoiceList>
-                      {!results.length && (
-                        <p className="lookup-none">沒有符合的池位，試試 NR2-3 或 E1</p>
-                      )}
-                    </AutoHeight>
-                  </motion.div>
-                </Radix.Content>
-              </div>
-            </Radix.Overlay>
-          )}
-        </AnimatePresence>
-      </Radix.Portal>
-    </Radix.Root>
+                  <span className="lookup-identity">
+                    <strong>{pond.code}</strong>
+                    <span>
+                      {sites[pond.site]} · {pond.zone}
+                    </span>
+                  </span>
+                  <small data-attention={pond.attention || undefined}>
+                    {pond.attention ? "待追蹤" : statusNames[pond.status]}
+                  </small>
+                  {active === i ? (
+                    <CornerDownLeft aria-hidden="true" size={16} />
+                  ) : (
+                    <ArrowUpRight aria-hidden="true" size={16} />
+                  )}
+                </Choice>
+              ))}
+            </ChoiceList>
+            {!results.length && <p className="lookup-none">沒有符合的池位，試試 NR2-3 或 E1</p>}
+          </>
+        )}
+      </AutoHeight>
+    </Dialog>
   );
 }

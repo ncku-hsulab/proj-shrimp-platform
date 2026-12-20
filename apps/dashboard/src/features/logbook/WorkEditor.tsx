@@ -45,6 +45,7 @@ export function WorkEditor({
   const task = draft.kind;
   return (
     <Dialog
+      textSizeControl
       drawer
       title={resumed ? "接續場務草稿" : "新增場務紀錄"}
       description={sites[site] + " · " + categories[task]}

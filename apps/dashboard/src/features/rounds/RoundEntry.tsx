@@ -106,6 +106,7 @@ export function RoundEntry({
       {switchMode && (
         <Segments
           name="巡池項目"
+          indicator="capsule"
           value={mode}
           choose={(key) => {
             switchMode(key);
@@ -190,18 +191,13 @@ export function RoundEntry({
         </div>
       </AutoHeight>
       {water ? (
-        <fieldset className="rounds-tabs" aria-label="量測欄位">
-          {sections.map((text, i) => (
-            <button
-              type="button"
-              key={text}
-              aria-pressed={i === section}
-              onClick={() => changeView({ section: i })}
-            >
-              {text}
-            </button>
-          ))}
-        </fieldset>
+        <Segments
+          name="量測欄位"
+          indicator="capsule"
+          value={String(section)}
+          choose={(value) => changeView({ section: Number(value) })}
+          items={sections.map((label, index) => ({ value: String(index), label }))}
+        />
       ) : null}
       <p className="fine">
         {water ? "未量測請留白，實測 0 請填 0。" : "每池每天一筆。混料或其他單位請用單池投餵紀錄。"}

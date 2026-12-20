@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -6,6 +6,7 @@ import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { type DialogOrigin } from "./useDialogOrigin";
 import { useDialogMotion } from "./useDialogMotion";
 import { useDialogFocus } from "./useDialogFocus";
+import { DialogTextButton, useDialogScale } from "./DialogText";
 import { Button } from "./Button";
 
 export interface DialogProps {
@@ -19,6 +20,8 @@ export interface DialogProps {
   wide?: boolean;
   drawer?: boolean;
   origin?: DialogOrigin;
+  textSizeControl?: boolean;
+  searchInput?: RefObject<HTMLInputElement | null>;
   headerAction?: ReactNode;
   onExited?: () => void;
 }
@@ -56,7 +59,10 @@ function DialogLayer({
   drawer,
   origin,
   headerAction,
+  textSizeControl,
+  searchInput,
 }: DialogProps) {
+  const scale = useDialogScale();
   const present = useIsPresent();
   const focus = useDialogFocus();
   const { panel, sheet, handle, scrim, style } = useDialogMotion(
@@ -64,6 +70,7 @@ function DialogLayer({
     () => onOpenChange(false),
     busy,
     origin,
+    !!searchInput,
   );
   useLayoutEffect(() => {
     const layer = panel.current;
@@ -85,15 +92,26 @@ function DialogLayer({
   }, [present, panel]);
   return (
     <Radix.Overlay forceMount asChild>
-      <div className="dialog-veil" {...focus.capture} data-drawer={drawer || undefined}>
-        <motion.div className="dialog-scrim" aria-hidden="true" style={{ opacity: scrim }} />
+      <div
+        className={searchInput ? "lookup-veil" : "dialog-veil"}
+        {...focus.capture}
+        data-drawer={drawer || undefined}
+      >
+        <motion.div
+          className={searchInput ? "lookup-scrim" : "dialog-scrim"}
+          aria-hidden="true"
+          style={{ opacity: scrim }}
+        />
         <Radix.Content
           forceMount
           asChild
           {...(description ? {} : { "aria-describedby": undefined })}
           onOpenAutoFocus={(event) => {
             focus.remember();
-            if (sheet && event.currentTarget instanceof HTMLElement) {
+            if (searchInput) {
+              event.preventDefault();
+              searchInput.current?.focus({ preventScroll: true });
+            } else if (sheet && event.currentTarget instanceof HTMLElement) {
               // Avoid summoning the software keyboard before the sheet settles.
               event.preventDefault();
               event.currentTarget.focus({ preventScroll: true });
@@ -129,34 +147,50 @@ function DialogLayer({
             inert={!present}
             data-linked={origin ? true : undefined}
             style={style}
-            className={wide ? "dialog wide" : "dialog"}
+            className={searchInput ? "lookup-sheet" : wide ? "dialog wide" : "dialog"}
           >
-            <div aria-hidden="true" className="sheet-grip" {...handle} />
-            <header className="dialog-head" {...handle}>
-              <div>
-                <Radix.Title>
-                  {origin && title.startsWith(origin.label) ? (
-                    <>
-                      <span className="dialog-key">{origin.label}</span>
-                      <span>{title.slice(origin.label.length)}</span>
-                    </>
-                  ) : (
-                    title
-                  )}
-                </Radix.Title>
-                {description && <Radix.Description>{description}</Radix.Description>}
-              </div>
-              {headerAction}
-              <Radix.Close asChild>
-                <Button className="icon-btn" variant="ghost" aria-label="關閉" disabled={busy}>
-                  <X size={20} />
-                </Button>
-              </Radix.Close>
-            </header>
-            <ScrollFade size={14} blur={0} shrink={0} className="dialog-body">
-              {children}
-            </ScrollFade>
-            {footer && <footer className="dialog-footer">{footer}</footer>}
+            {searchInput ? (
+              <>
+                <Radix.Title className="sr-only">{title}</Radix.Title>
+                {children}
+              </>
+            ) : (
+              <>
+                <div aria-hidden="true" className="sheet-grip" {...handle} />
+                <header className="dialog-head" {...handle}>
+                  <div>
+                    <Radix.Title>
+                      {origin && title.startsWith(origin.label) ? (
+                        <>
+                          <span className="dialog-key">{origin.label}</span>
+                          <span>{title.slice(origin.label.length)}</span>
+                        </>
+                      ) : (
+                        title
+                      )}
+                    </Radix.Title>
+                    {description && <Radix.Description>{description}</Radix.Description>}
+                  </div>
+                  {textSizeControl && <DialogTextButton />}
+                  {headerAction}
+                  <Radix.Close asChild>
+                    <Button className="icon-btn" variant="ghost" aria-label="關閉" disabled={busy}>
+                      <X size={20} />
+                    </Button>
+                  </Radix.Close>
+                </header>
+                <ScrollFade
+                  style={{ zoom: textSizeControl ? Number(scale) : undefined }}
+                  size={14}
+                  blur={0}
+                  shrink={0}
+                  className="dialog-body"
+                >
+                  {children}
+                </ScrollFade>
+                {footer && <footer className="dialog-footer">{footer}</footer>}
+              </>
+            )}
           </motion.div>
         </Radix.Content>
       </div>

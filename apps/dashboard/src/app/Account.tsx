@@ -1,14 +1,50 @@
 import { useState } from "react";
-import { Activity, BookOpen, ExternalLink, SquareArrowOutUpRight, Settings2 } from "lucide-react";
-import { Button, Dialog } from "@ui";
+import { UserRound, BookOpen, ExternalLink, SquareArrowOutUpRight, Settings2 } from "lucide-react";
+import { Button, Dialog, DialogTextSettings, Segments } from "@ui";
 import { sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 import { Appearance } from "./Appearance";
 import { InstallApp } from "./pwa";
+import "./account.css";
 import { useApp } from "./context";
 
+function IntroPreference() {
+  const [skip, setSkip] = useState(() => {
+    try {
+      return localStorage.getItem("shrimp.skipIntro") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [error, fail] = useState(false);
+  return (
+    <>
+      <div className="setting-line">
+        <span>開場動畫</span>
+        <Segments
+          name="開場動畫"
+          value={skip ? "skip" : "show"}
+          items={[
+            { value: "show", label: "播放" },
+            { value: "skip", label: "略過" },
+          ]}
+          choose={(value) => {
+            try {
+              localStorage.setItem("shrimp.skipIntro", value === "skip" ? "1" : "0");
+              setSkip(value === "skip");
+              fail(false);
+            } catch {
+              fail(true);
+            }
+          }}
+        />
+      </div>
+      {error && <output>瀏覽器無法儲存這項偏好。</output>}
+    </>
+  );
+}
 export function Account({ logout }: { logout: () => void }) {
-  const { board, user } = useApp();
+  const { board, user, site } = useApp();
   const [profile, setProfile] = useState(false);
   const accountName = user.demo ? "示範資料" : user.name;
   const profileButton = (
@@ -28,14 +64,7 @@ export function Account({ logout }: { logout: () => void }) {
     <>
       {profileButton}
       <Dialog
-        title={user.name}
-        description={
-          user.role === "viewer"
-            ? "唯讀權限"
-            : user.site
-              ? sites[user.site] + "可登記"
-              : "兩場皆可登記"
-        }
+        title="設定"
         open={profile}
         onOpenChange={setProfile}
         footer={
@@ -47,22 +76,39 @@ export function Account({ logout }: { logout: () => void }) {
           </>
         }
       >
-        <div className="stack">
-          <h3>
-            <Activity size={17} /> {user.demo ? "本機示範資料" : "已登入場務系統"}
-          </h3>
-          <p>
-            {user.demo
-              ? "所有數字與眼標皆為合成，操作會儲存在獨立的本機資料庫。未連線至場方正式系統。"
-              : "跨場查詢可追溯至原始登記人。離開共用設備前請登出。"}
-          </p>
-          <p className="muted">
-            資料版本 {board.revision}　更新於 {formatTime(board.now)}（台北）
-          </p>
-          <div className="split appearance">
-            <span>顯示外觀</span>
-            <Appearance />
+        <div className="preferences">
+          <div className="account-summary">
+            <UserRound size={20} aria-hidden />
+            <div>
+              <h3>{user.name}</h3>
+              <p>
+                {sites[site]} ·{" "}
+                {user.role === "viewer"
+                  ? "唯讀權限"
+                  : user.site
+                    ? sites[user.site] + "可登記"
+                    : "兩場皆可登記"}
+              </p>
+            </div>
           </div>
+          <section aria-label="顯示與操作">
+            <div className="setting-line">
+              <span>顯示外觀</span>
+              <Appearance />
+            </div>
+            <div className="setting-line">
+              <span>表單字級</span>
+              <DialogTextSettings />
+            </div>
+            <IntroPreference />
+          </section>
+          <section className="account-source">
+            <h3>{user.demo ? "本機示範資料" : "場務資料"}</h3>
+            {user.demo && <p>數字與眼標皆為模擬資料，操作只會儲存在示範資料庫。</p>}
+            <p>
+              版本 {board.revision} · {formatTime(board.now)} 更新（台北）
+            </p>
+          </section>
           <InstallApp />
           <div className="help-links">
             <a

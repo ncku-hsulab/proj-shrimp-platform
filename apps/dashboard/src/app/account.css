@@ -1,0 +1,57 @@
+.preferences {
+  display: grid;
+  gap: 18px;
+}
+.account-summary,
+.setting-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-summary > svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--control);
+}
+.preferences h3 {
+  font-size: 15px;
+  font-weight: 590;
+}
+.preferences p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.preferences section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.setting-line {
+  justify-content: space-between;
+  min-height: 48px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 6px;
+}
+.setting-line .segments {
+  max-width: 100%;
+  margin: 0;
+}
+.setting-line .segments button {
+  min-width: 52px;
+}
+.account-source {
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 360px) {
+  .setting-line {
+    padding-block: 4px;
+  }
+  .setting-line .segments button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

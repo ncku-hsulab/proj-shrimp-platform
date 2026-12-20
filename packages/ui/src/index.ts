@@ -24,3 +24,4 @@ export * from "./DraftRows";
 export * from "./SwipeRow";
 export * from "./revealSection";
 export * from "./ScrollEdge";
+export { DialogTextSettings } from "./DialogText";

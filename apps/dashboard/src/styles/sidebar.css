@@ -234,7 +234,9 @@
   .rail :is(.bar-tabs, .bar-dropdown) > .nav-link.active .nav-caption {
     opacity: 1;
     transform: translateY(0);
-    transition-delay: 95ms;
+    /* Wait until the sliding light surface is behind the small label. */
+    color: var(--rail-tone);
+    transition-delay: 195ms, 90ms;
   }
   .bar-dropdown > button .group-arrow {
     position: absolute;

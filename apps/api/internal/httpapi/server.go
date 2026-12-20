@@ -65,6 +65,7 @@ func Handler(db *farm.Store, auth access.Provider, demo bool, web string) *Route
 			}
 			shell := !asset && (name == "/" || path.Ext(name) == "")
 			if shell {
+				w.Header().Set("Permissions-Policy", "geolocation=(), camera=(self), microphone=()")
 				name = "/_shell.html"
 				if _, err := os.Stat(filepath.Join(web, name)); err != nil {
 					name = "/index.html"

@@ -1,9 +1,11 @@
+import { WallButton } from "../overview/WallButton";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarRange, ChartSpline, ClipboardList, Printer, Scale, Wheat } from "lucide-react";
 import { Button, DatePicker, Segments, Selector } from "@ui";
 import type { Cycle } from "@/api/types";
+import { requestPrint } from "@/lib/print";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { ExportTools } from "@/components/ExportTools";
@@ -52,7 +54,7 @@ function CycleDates({ cycle }: { cycle: Cycle }) {
 }
 
 export function Reports() {
-  const { board, user, queries, site, select, selected: p } = useApp();
+  const { board, user, notice, queries, site, select, selected: p } = useApp();
   const navigate = useNavigate();
   const [, setSiteMonth] = useWorkspaceState("siteMonth/" + site, currentMonth);
   const [month, setMonth] = useWorkspaceState("reportMonth/" + site, "");
@@ -95,6 +97,7 @@ export function Reports() {
 
   return (
     <>
+      <style media="print">{"@page {size:A4 portrait;margin:12mm}"}</style>
       <ReportHeader
         title="池期報表"
         tabs={
@@ -114,7 +117,21 @@ export function Reports() {
               </Button>
             }
           >
-            <Button disabled={!printable} onClick={() => window.print()}>
+            <WallButton />
+            {!printable && current && calendar.error && (
+              <Button onClick={() => void calendar.refetch()}>重試投料月曆</Button>
+            )}
+            {!printable && (
+              <span className="fine">
+                {!current ? (detail ? "選擇池期後可列印報表" : loading) : "尚未取得投料月曆"}
+              </span>
+            )}
+            <Button
+              disabled={!printable}
+              onClick={() =>
+                requestPrint(() => notice("若未出現列印視窗，請在瀏覽器選單選擇「列印」。", "info"))
+              }
+            >
               <Printer size={16} />
               列印
             </Button>
