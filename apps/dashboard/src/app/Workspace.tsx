@@ -1,13 +1,13 @@
 import { useState, lazy, Suspense, useEffect, useCallback, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { Notice, useNotice } from "@ui";
 import { CloudOff } from "lucide-react";
-import type { Session, Event, Entry } from "@/api/types";
+import type { Board, Session, Event, Entry } from "@/api/types";
 import type { Site } from "@/api/client";
 import type { Command } from "@/api/commands.generated";
 import { refreshChange, type Services } from "@/api/queries";
 import { watchChanges } from "@/api/live";
-import { Startup } from "./Startup";
+
 import { Problem } from "@/components/States";
 import { Context, type EditRequest } from "./context";
 import { SceneProvider } from "@/features/map/SceneSession";
@@ -33,18 +33,20 @@ function initialSite(user: Session): Site {
 const defaults = { annan: "NR2-3", hualien: "12E-1" };
 export function Workspace({
   services,
+  boardQuery,
   user,
   logout,
   children,
 }: {
   services: Services;
+  boardQuery: UseQueryResult<Board>;
   user: Session;
   logout: () => void;
   children: ReactNode;
 }) {
   const area = routeInfo(useRoutePath()).area;
-  const { client, api, queries } = services;
-  const boardQuery = useQuery(queries.board());
+  const { client, api } = services;
+
   useEffect(() => watchChanges(api, client), [api, client]);
   const [site, setSite] = useWorkspaceState<Site>("site", () => initialSite(user));
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
@@ -87,12 +89,7 @@ export function Workspace({
     }
   }
   const board = boardQuery.data;
-  if (!board)
-    return boardQuery.error ? (
-      <Problem error={boardQuery.error} retry={() => void boardQuery.refetch()} />
-    ) : (
-      <Startup board paused={boardQuery.isPaused} />
-    );
+  if (!board) return null;
   const selected =
     board.ponds.find((p) => p.site === site && p.code === locations[site]) ??
     board.ponds.find((p) => p.site === site);

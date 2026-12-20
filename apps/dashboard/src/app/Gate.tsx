@@ -11,6 +11,7 @@ import { Problem } from "@/components/States";
 export function Gate({ services, children }: { services: Services; children: ReactNode }) {
   const { queries, api } = services;
   const session = useQuery(queries.session());
+  const board = useQuery({ ...queries.board(), enabled: !!session.data });
   const [key, setKey] = useState("");
   const [failed, setFailed] = useState(false);
   function logout() {
@@ -59,12 +60,17 @@ export function Gate({ services, children }: { services: Services; children: Rea
   }
   if (session.isError && !session.data)
     return <Problem error={session.error} retry={() => void session.refetch()} />;
-  if (!session.data) return <Startup paused={session.isPaused} />;
+  if (session.data && board.error && !board.data)
+    return <Problem error={board.error} retry={() => void board.refetch()} />;
   return (
-    <WorkspaceState key={session.data.name}>
-      <Workspace services={services} user={session.data} logout={logout}>
-        {children}
-      </Workspace>
-    </WorkspaceState>
+    <Startup session={!!session.data} paused={session.data ? board.isPaused : session.isPaused}>
+      {session.data && board.data && (
+        <WorkspaceState key={session.data.name}>
+          <Workspace services={services} boardQuery={board} user={session.data} logout={logout}>
+            {children}
+          </Workspace>
+        </WorkspaceState>
+      )}
+    </Startup>
   );
 }
