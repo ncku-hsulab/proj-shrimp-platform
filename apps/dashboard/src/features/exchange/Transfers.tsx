@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { DockTitle } from "@/app/routing/DockTitle";
 import { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -35,7 +36,7 @@ function Summary({ order }: { order: Order }) {
       </span>
       <span className="exchange-journey">
         <span>
-          {shortSite[s.source]} {s.pond}
+          {shortSite[s.source]} <PondCode site={s.source} code={s.pond} />
         </span>
         <MoveRight size={16} aria-hidden="true" />
         <span>{shortSite[s.target]}</span>

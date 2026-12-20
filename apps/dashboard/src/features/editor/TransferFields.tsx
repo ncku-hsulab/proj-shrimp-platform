@@ -175,8 +175,8 @@ export function ReceiveFields(props: DraftProps) {
     <>
       {shipment && (
         <div className="hint span">
-          {sites[shipment.source]} {shipment.pond} · {batch?.name} · 送出 {fmt(shipment.sent)} 尾
-          <div>{shipmentFacts(batch, shipment)}</div>
+          {sites[shipment.source]} <PondCode site={shipment.source} code={shipment.pond} /> ·{" "}
+          {batch?.name} · 送出 {fmt(shipment.sent)} 尾<div>{shipmentFacts(batch, shipment)}</div>
         </div>
       )}
       <Input

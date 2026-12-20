@@ -5,6 +5,8 @@
   white-space: nowrap;
 }
 .pond-location {
+  display: flex;
+  flex-direction: column;
   position: fixed;
   z-index: 10000;
   pointer-events: none;
@@ -30,6 +32,7 @@
   color: var(--ink);
 }
 .pond-location svg {
+  min-height: 0;
   width: 100%;
   display: block;
   margin-top: 10px;

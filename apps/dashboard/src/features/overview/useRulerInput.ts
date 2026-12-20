@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { dayMs, windowEnd } from "./timeline";
 
-type Gesture = { id: number; x: number; end: number; pan: boolean };
+type Gesture = { id: number; x: number; end: number; mode: "scrub" | "tap" | "pan" };
 type Options = {
   end: number;
   latest: number;
   count: number;
   unit: number;
   pan: (until: number) => void;
-  onStart?: () => void;
+  onStart: () => number;
   onJump: (at: Date) => void;
 };
 export function useRulerInput({ end, latest, count, unit, pan, onStart, onJump }: Options) {
@@ -56,18 +56,23 @@ export function useRulerInput({ end, latest, count, unit, pan, onStart, onJump }
   }, [end, latest, pan, span]);
   const handlers = {
     onFocus: () => {
-      if (!drag.current) onStart?.();
+      if (!drag.current) onStart();
     },
     onPointerDown(e: PointerEvent<HTMLInputElement>) {
       if (e.button !== 0 || !e.isPrimary) return;
       e.preventDefault();
-      onStart?.();
+      const anchor = onStart();
       const el = e.currentTarget;
       const panning =
         e.shiftKey ||
         (e.pointerType === "touch" &&
           e.clientY - el.getBoundingClientRect().top > el.clientHeight * 0.5);
-      drag.current = { id: e.pointerId, x: e.clientX, end, pan: panning };
+      drag.current = {
+        id: e.pointerId,
+        x: e.clientX,
+        end: anchor,
+        mode: panning ? "tap" : "scrub",
+      };
       el.focus({ preventScroll: true });
       el.setPointerCapture(e.pointerId);
       point(undefined);
@@ -80,16 +85,17 @@ export function useRulerInput({ end, latest, count, unit, pan, onStart, onJump }
         return;
       }
       if (g.id !== e.pointerId) return;
-      if (g.pan)
-        pan(
-          windowEnd(g.end, ((g.x - e.clientX) / e.currentTarget.clientWidth) * span, span, latest),
-        );
-      else scrub(stepAt(e));
+      if (g.mode === "scrub") return scrub(stepAt(e));
+      // Once a pan starts, returning to the starting point is still a pan.
+      const dx = g.x - e.clientX;
+      if (g.mode === "tap" && Math.abs(dx) <= 4) return;
+      g.mode = "pan";
+      pan(windowEnd(g.end, (dx / e.currentTarget.clientWidth) * span, span, latest));
     },
     onPointerUp(e: PointerEvent<HTMLInputElement>) {
       const g = drag.current;
       if (!g || g.id !== e.pointerId) return;
-      if (g.pan && Math.abs(g.x - e.clientX) > 4) reset();
+      if (g.mode === "pan" || (g.mode === "tap" && Math.abs(g.x - e.clientX) > 4)) reset();
       else commit(stepAt(e));
     },
     onPointerCancel: reset,

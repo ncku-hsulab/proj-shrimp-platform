@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { Reveal, Selector, SpringCheck } from "@ui";
 import { useState } from "react";
 import { Check, MessageSquareText, TriangleAlert } from "lucide-react";
@@ -185,7 +186,9 @@ export function Row({ index, fields, form, draft, issue, active, focus, update }
             />
           )}
           <span>
-            <b>{row.pond}</b>
+            <b>
+              <PondCode site={form.site} code={row.pond} />
+            </b>
             {row.tag && <small>{row.tag}</small>}
           </span>
         </RowKey>

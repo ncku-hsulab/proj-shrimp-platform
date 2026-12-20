@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import {
   Activity,
   ArrowUpRight,
@@ -33,7 +34,7 @@ function Distribution({ order }: { order: Order }) {
       {destinations.map((d, i) => (
         <button type="button" key={i} onClick={() => jump.pond(s.target, d.pond)}>
           <span>
-            {d.pond} <ArrowUpRight size={14} aria-hidden="true" />
+            <PondCode site={s.target} code={d.pond} /> <ArrowUpRight size={14} aria-hidden="true" />
           </span>
           <small>{d.sex ? sexNames[d.sex] : ""}</small>
           <b>{fmt(d.count)} 尾</b>
@@ -117,7 +118,7 @@ export function Preview({ order, close, pin }: Props) {
           <div>
             {sites[s.source]} ·{" "}
             <button type="button" onClick={() => jump.pond(s.source, s.pond)}>
-              {s.pond}
+              <PondCode site={s.source} code={s.pond} />
               <ArrowUpRight size={13} aria-hidden="true" />
             </button>
           </div>

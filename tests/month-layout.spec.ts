@@ -159,3 +159,60 @@ test.describe("手機月結", () => {
       expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   });
 });
+
+test("多池同時展開後排序，缺秤、缺料仍各自接在原池期下方", async ({ page }) => {
+  const gaps = [
+    { pond: "NR1-3", reason: "前月或本月缺少有效秤重" },
+    { pond: "NR1-2", reason: "兩次秤重間沒有實投量或停餌紀錄" },
+  ];
+  await page.route("**/api/v1/month/annan?*", async (route) => {
+    const response = await route.fetch();
+    const report: import("../apps/dashboard/src/api/types").MonthReport = await response.json();
+    report.rows = gaps.map(({ pond, reason }) => ({
+      ...report.rows.find((row) => row.pond === pond)!,
+      fcr: undefined,
+      fcrBasis: undefined,
+      fcrStart: undefined,
+      fcrEnd: undefined,
+      fcrReason: reason,
+    }));
+    await route.fulfill({ response, json: report });
+  });
+  await page.goto("/month");
+  const rows = page.locator(".month-table tbody tr[data-openable]");
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.all()) await row.locator(".month-check").click();
+  const details = page.locator("tr[data-checked] + .month-detail");
+  await expect(details).toHaveCount(2);
+  const sort = page.locator(".month-columns button").first();
+  for (const direction of ["asc", "desc"]) {
+    await sort.click();
+    await expect(sort).toHaveAttribute("data-sort", direction);
+    await expect(rows.first()).toContainText(direction === "asc" ? "NR1-2" : "NR1-3");
+    for (const { pond, reason } of gaps) {
+      const row = rows.filter({ hasText: pond });
+      const id = await row.locator(".month-check").getAttribute("aria-controls");
+      const detail = page.locator(".month-detail-inner").filter({ hasText: reason });
+      await expect(detail).toHaveAttribute("id", id!);
+      await expect(detail).toBeVisible();
+    }
+  }
+  const groups = () =>
+    details.evaluateAll((items) =>
+      items.map((detail) => {
+        const parent = detail.previousElementSibling!;
+        const end = getComputedStyle(detail.firstElementChild!);
+        const start = getComputedStyle(parent.firstElementChild!);
+        return {
+          joined:
+            Math.abs(parent.getBoundingClientRect().bottom - detail.getBoundingClientRect().top) <
+            1,
+          sameColor: start.backgroundColor === end.backgroundColor,
+          separated: parseFloat(end.borderBottomWidth) > 0,
+        };
+      }),
+    );
+  await expect
+    .poll(groups)
+    .toEqual(gaps.map(() => ({ joined: true, sameColor: true, separated: true })));
+});

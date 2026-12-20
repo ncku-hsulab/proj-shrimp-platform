@@ -71,7 +71,7 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
           <button type="button" key={p.code} onClick={() => start(p)}>
             <span>
               <strong>
-                <PondCode code={p.code} />
+                <PondCode site={site} code={p.code} />
               </strong>
               <small>{p.zone}</small>
             </span>
@@ -93,7 +93,8 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
             <span>
               <strong>{row.animal.tag}</strong>
               <small>
-                {row.animal.pond} · {row.animal.sex === "F" ? "母" : "公"}
+                <PondCode site={site} code={row.animal.pond} /> ·{" "}
+                {row.animal.sex === "F" ? "母" : "公"}
               </small>
             </span>
             <span>{row.batch?.name}</span>

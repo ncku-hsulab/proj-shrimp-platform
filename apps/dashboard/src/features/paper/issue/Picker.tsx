@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { Selector, SpringCheck } from "@ui";
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ListChecks, Search, X } from "lucide-react";
@@ -15,12 +16,19 @@ interface Props {
 
 const label = (row: Target) => (row.tag ? row.pond + " 眼標 " + row.tag : row.pond);
 
-function TargetName({ row }: { row: Target }) {
+function TargetName({ row, site }: { row: Target; site: Site }) {
+  const pond = <PondCode site={site} code={row.pond} />;
   return (
     <span className="issue-target-name">
-      <strong>{row.tag ?? row.pond}</strong>
+      <strong>{row.tag ?? pond}</strong>
       <span>
-        {row.tag ? row.pond + " · " + (row.sex === "F" ? "母" : "公") : row.zone}
+        {row.tag ? (
+          <>
+            {pond} · {row.sex === "F" ? "母" : "公"}
+          </>
+        ) : (
+          row.zone
+        )}
         {row.holding && " · 蓄養中"}
       </span>
     </span>
@@ -84,7 +92,7 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
                   )}
                   <div className="issue-arrange">
                     <span>{i + 1}</span>
-                    <TargetName row={row} />
+                    <TargetName row={row} site={site} />
                     <button
                       type="button"
                       className="issue-arrow"
@@ -177,7 +185,7 @@ export function Picker({ site, eyes, rows, selected, select, status }: Props) {
                         checked={order.has(row.key)}
                         onChange={(e) => select(toggleSelection(selected, [row], e.target.checked))}
                       />
-                      <TargetName row={row} />
+                      <TargetName row={row} site={site} />
                       <span className="issue-position">
                         {order.has(row.key) ? "第 " + order.get(row.key) + " 列" : ""}
                       </span>

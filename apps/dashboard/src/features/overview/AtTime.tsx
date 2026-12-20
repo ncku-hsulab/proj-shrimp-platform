@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { Link } from "@tanstack/react-router";
 import { useWorkspaceWriter } from "@/app/state";
 import { useTimeline } from "./timeline";
@@ -91,7 +92,8 @@ export function AtTime({
               <span>{fmt(s.sent)} 尾</span>
             </div>
             <p className="fine">
-              {s.source === site ? "送出" : "待收"} · {s.pond} · {formatTime(s.at)}
+              {s.source === site ? "送出" : "待收"} · <PondCode site={s.source} code={s.pond} /> ·{" "}
+              {formatTime(s.at)}
             </p>
           </div>
         ))}

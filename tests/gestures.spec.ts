@@ -140,3 +140,23 @@ test("分池按餘數分配，復原保持原目的與尾數，編輯後不覆�
   await expect(button(page, "復原")).toHaveCount(0);
   await expect(amount(0)).toHaveValue("351");
 });
+
+test("回看時間軸下半部平移，上半部取消不查詢，選定時間才讀一次", async ({ page }) => {
+  const reads: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/v1/history/")) reads.push(req.url());
+  });
+  await page.goto("/dashboard");
+  const track = page.locator(".ruler-track input");
+  const tick = page.locator(".ruler-ticks span").first();
+  const initial = await tick.textContent();
+  await touch(track, [0.25, 0.8], [0.75, 0.8]);
+  await expect(tick).not.toHaveText(initial!);
+  await touch(track, [0.75, 0.2], [0.4, 0.2], true);
+  await expect(page.locator(".time-link")).toBeVisible();
+  expect(reads).toHaveLength(0);
+  await touch(track, [0.75, 0.2], [0.4, 0.2]);
+  await expect(page.locator(".replay .field-canvas")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator(".moment-button")).toBeVisible();
+  expect(reads).toHaveLength(1);
+});

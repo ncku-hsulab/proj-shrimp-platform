@@ -52,7 +52,6 @@ export function useReplay(initial: boolean) {
   const query = useQuery({
     ...queries.history(site, timestamp(time)),
     enabled: active,
-    placeholderData: (previous) => (previous?.site === site ? previous : undefined),
   });
   const snapshot = query.data;
   const prior = snapshot?.ponds.find((p) => p.code === selected.code);
@@ -130,15 +129,16 @@ export function useReplay(initial: boolean) {
         </Button>
       </div>
       <span className="days-ago">
-        {query.isPlaceholderData ? "更新中" : days ? days + " 天前" : "今日"}
+        {query.isFetching ? "更新中" : days ? days + " 天前" : "今日"}
       </span>
     </div>
   );
   function refresh() {
-    if (active || until !== end) return;
+    if (active || until !== end) return until;
     const now = Date.now();
     setEnd(now);
     setUntil(now);
+    return now;
   }
   const ruler = (
     <div className="history-ruler">

@@ -51,7 +51,8 @@ function SpawnRecord({ spawn: s, visit }: { spawn: BroodSpawn; visit?: BroodVisi
         <div>
           <dt>本次往返</dt>
           <dd>
-            {visit?.from ?? "原缸未記"} → <PondCode site="annan" code={s.pond} />
+            {visit?.from ? <PondCode site="annan" code={visit.from} /> : "原缸未記"} →{" "}
+            <PondCode site="annan" code={s.pond} />
             {visit?.returnedAt && " · " + formatTime(visit.returnedAt) + " 回缸"}
           </dd>
         </div>

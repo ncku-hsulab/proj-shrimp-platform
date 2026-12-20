@@ -1,3 +1,4 @@
+import { PondCode } from "@/components/PondCode";
 import { useEffect, useRef } from "react";
 import { Pencil } from "lucide-react";
 import { SpringCheck, SwipeRow } from "@ui";
@@ -68,7 +69,7 @@ export function RoundReview({
       <ul className="rounds-review">
         {review.rows.map((row) => {
           const { existing, repeatConfirmed } = row;
-          const { values, sampleAt } = draft.rows[row.code];
+          const { values, sampleAt, entry } = draft.rows[row.code];
           const editRow = () => {
             if (row.locked || pending) return;
             edit(row.code, row.problem ? row.problem.cell : (Object.keys(values)[0] as Cell));
@@ -86,7 +87,9 @@ export function RoundReview({
                 onAction={editRow}
                 disabled={pending || row.locked}
               >
-                <strong>{row.code}</strong>
+                <strong>
+                  <PondCode site={entry.site} code={row.code} />
+                </strong>
                 <div>
                   {row.summary}
                   {sampleAt && (

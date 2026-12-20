@@ -10,13 +10,15 @@ const layouts = {
   annan: new Map(pondLayout.annan.map((p) => [p.code, p])),
   hualien: new Map(pondLayout.hualien.map((p) => [p.code, p])),
 };
-type Place = { x: number; y: number; above: boolean };
+type Place = { x: number; y: number; above: boolean; maxHeight: number };
 function locate(el: HTMLElement) {
   const r = el.getBoundingClientRect();
-  const above = r.top > 244 && r.bottom + 244 > innerHeight;
+  const below = innerHeight - r.bottom;
+  const above = below < 260 && r.top > below;
   return {
     x: Math.max(10, Math.min(innerWidth - 274, r.left + r.width / 2 - 132)),
     y: above ? r.top - 10 : r.bottom + 10,
+    maxHeight: (above ? r.top : below) - 20,
     above,
   };
 }
@@ -26,7 +28,12 @@ function Preview({ site, slot, place }: { site: PlanSite; slot: PondSlot; place:
     <motion.div
       className="pond-location"
       aria-hidden="true"
-      style={{ top: place.y, left: place.x, translate: place.above ? "0 -100%" : undefined }}
+      style={{
+        top: place.y,
+        left: place.x,
+        maxHeight: place.maxHeight,
+        translate: place.above ? "0 -100%" : undefined,
+      }}
       initial={reduced ? false : { opacity: 0, y: place.above ? 5 : -5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.15 }}
@@ -100,7 +107,10 @@ export function PondCode({
   useEffect(() => {
     if (!place) return;
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
     }
     // A preview gesture on a code inside a button must not open the parent.
     function suppressTap(event: MouseEvent) {
@@ -113,13 +123,13 @@ export function PondCode({
     window.addEventListener("pointerdown", close, true);
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
-    window.addEventListener("keydown", escape);
+    window.addEventListener("keydown", escape, true);
     return () => {
       window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("click", suppressTap, true);
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
-      window.removeEventListener("keydown", escape);
+      window.removeEventListener("keydown", escape, true);
     };
   }, [place]);
   if (!slot || !resolved) return <>{children ?? code}</>;

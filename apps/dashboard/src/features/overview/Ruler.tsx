@@ -16,7 +16,7 @@ type TrackProps = {
   latest: number;
   pan: (end: number) => void;
   at: number;
-  onStart?: () => void;
+  onStart: () => number;
   onJump: (instant: Date) => void;
 };
 export function TimeTrack(props: TrackProps) {
