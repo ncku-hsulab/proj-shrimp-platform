@@ -7,7 +7,8 @@ import type { Site } from "@/api/client";
 import type { Command } from "@/api/commands.generated";
 import { refreshChange, type Services } from "@/api/queries";
 import { watchChanges } from "@/api/live";
-import { Loading, Problem } from "@/components/States";
+import { Startup } from "./Startup";
+import { Problem } from "@/components/States";
 import { Context, type EditRequest } from "./context";
 import { SceneProvider } from "@/features/map/SceneSession";
 import { useWorkspaceState } from "./state";
@@ -90,7 +91,7 @@ export function Workspace({
     return boardQuery.error ? (
       <Problem error={boardQuery.error} retry={() => void boardQuery.refetch()} />
     ) : (
-      <Loading />
+      <Startup board paused={boardQuery.isPaused} />
     );
   const selected =
     board.ponds.find((p) => p.site === site && p.code === locations[site]) ??

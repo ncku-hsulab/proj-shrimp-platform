@@ -1,20 +1,18 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, ChevronRight, Download, History, MapPin } from "lucide-react";
-import { Button, Trend } from "@ui";
+import { ChevronRight, Download, History } from "lucide-react";
+import { Button } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { useJump } from "@/hooks/useJump";
 import { RosterPager, useRosterPage } from "@/components/RosterPager";
 import { SearchBox, Segments } from "@/components/FarmControls";
 import { Empty, Loading, Problem } from "@/components/States";
-import type { Batch, Trace } from "@/api/types";
-import { fmt, pondName, sexNames, sites } from "@/lib/farm";
-import { formatTime, shortDate } from "@/lib/time";
+import type { Batch } from "@/api/types";
 import { saveJson } from "@/lib/download";
-import { ProfileHistory } from "./ProfileHistory";
-import { TraceFlow } from "./TraceFlow";
-import { groupLegs, movementLabels } from "./flow";
+import { BatchIdentity } from "./BatchIdentity";
+import { TraceOverview } from "./TraceOverview";
+import { Growth, Movements } from "./TraceSections";
 import "./trace.css";
 export { groupLegs } from "./flow";
 
@@ -34,9 +32,36 @@ export function Batches() {
         }),
     [board.batches, board.batchSites, site, cross],
   );
+  const places = useMemo(() => {
+    const index = new Map<string, Set<string>>();
+    for (const pond of board.ponds) {
+      if (pond.site !== site) continue;
+      for (const holding of pond.holdings) {
+        if (holding.count <= 0) continue;
+        const codes = index.get(holding.batchId) ?? new Set<string>();
+        codes.add(pond.code);
+        index.set(holding.batchId, codes);
+      }
+    }
+    return index;
+  }, [board.ponds, site]);
+  const [view, setView] = useWorkspaceState<"flow" | "history" | "growth">(
+    "traceView/" + site,
+    "flow",
+  );
   const filtered = ranked.filter((b) => {
     if (stage === "cross" && !cross.has(b.id ?? "")) return false;
-    return [b.name, b.mother, b.father, b.family, b.generation, b.genes, b.raw]
+    return [
+      b.name,
+      b.mother,
+      b.father,
+      b.family,
+      b.generation,
+      b.genes,
+      b.raw,
+      b.id,
+      ...(places.get(b.id ?? "") ?? []),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(needle.trim().toLowerCase());
@@ -102,7 +127,7 @@ export function Batches() {
                 page.turn();
                 setNeedle(value);
               }}
-              placeholder="批次、家系或眼標"
+              placeholder="批次、家系、眼標或池號"
               onEnter={() => {
                 if (filtered[0]?.id) selectBatch(filtered[0].id);
               }}
@@ -141,7 +166,9 @@ export function Batches() {
                 <span>
                   <strong>{b.name}</strong>
                   <small>
-                    {[b.family, b.generation, b.stage].filter(Boolean).join(" · ") || "家系未填"}
+                    {[b.family, ...(places.get(b.id ?? "") ?? [b.generation, b.stage])]
+                      .filter(Boolean)
+                      .join(" · ") || "家系未填"}
                   </small>
                 </span>
                 <ChevronRight size={15} />
@@ -150,53 +177,42 @@ export function Batches() {
           </div>
         </aside>
         {chosen ? (
-          <div className="stack trace-main">
-            <section className="panel">
-              <header className="section-head trace-heading">
-                <div>
-                  <h2>{chosen.name}</h2>
-                  <span className="fine">
-                    {[chosen.family, chosen.generation, chosen.stage].filter(Boolean).join(" · ")}
-                  </span>
-                </div>
-                {cross.has(chosen.id ?? "") && <span className="chip good">跨場批次</span>}
-              </header>
-              {trace.data && chosen.id && <TraceFlow trace={trace.data} batch={chosen.id} />}
-              <details className="trace-identity">
-                <summary>
-                  <ChevronRight size={15} aria-hidden="true" />
-                  親本與批次識別
-                </summary>
-                <dl className="trace-meta">
-                  {[
-                    ["家系", chosen.family],
-                    ["代數", chosen.generation],
-                    ["基因", chosen.genes],
-                    ["母蝦眼標", chosen.mother],
-                    ["父系／公蝦", chosen.father],
-                    ["產卵日", chosen.spawnDate],
-                    ["交配方式", chosen.method],
-                    ["起始階段", chosen.stage],
-                    ["原始識別", chosen.raw],
-                  ].map(([name, v]) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>{v || "—"}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {trace.data?.profiles && trace.data.profiles.length > 1 && (
-                  <ProfileHistory versions={trace.data.profiles} />
+          <div className="trace-main">
+            <header className="trace-heading sticky-edge">
+              <div>
+                <h2>{chosen.name}</h2>
+                <span className="fine">
+                  {[chosen.family, chosen.generation, chosen.stage].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <Segments
+                indicator="capsule"
+                name="追溯內容"
+                value={view}
+                choose={setView}
+                items={[
+                  { value: "flow", label: "流向" },
+                  { value: "history", label: "異動" },
+                  { value: "growth", label: "成長" },
+                ]}
+              />
+            </header>
+            <div key={chosen.id}>
+              <BatchIdentity chosen={chosen} trace={trace.data} />
+              <div className="trace-content" key={view}>
+                {trace.isError ? (
+                  <Problem error={trace.error} retry={() => void trace.refetch()} />
+                ) : !trace.data ? (
+                  <Loading />
+                ) : view === "flow" ? (
+                  <TraceOverview trace={trace.data} batch={chosen} />
+                ) : view === "history" ? (
+                  <Movements trace={trace.data} batch={chosen.id ?? ""} />
+                ) : (
+                  <Growth trace={trace.data} />
                 )}
-              </details>
-            </section>
-            {trace.isError ? (
-              <Problem error={trace.error} retry={() => void trace.refetch()} />
-            ) : trace.data ? (
-              <TracePanel trace={trace.data} batch={chosen} />
-            ) : (
-              <Loading />
-            )}
+              </div>
+            </div>
           </div>
         ) : (
           <section className="panel">
@@ -204,160 +220,6 @@ export function Batches() {
           </section>
         )}
       </div>
-    </>
-  );
-}
-function TracePanel({ trace: t, batch }: { trace: Trace; batch: Batch }) {
-  const jump = useJump();
-  const { board } = useApp();
-  const [scope, setScope] = useWorkspaceState<"batch" | "pond">("traceScope", "batch");
-  const chart = t.stays.flatMap((stay) => {
-    const values = stay.samples.filter((s) => s.scope === scope);
-    return Array.from(new Set(values.map((x) => x.sex))).map((sex) => ({
-      name:
-        pondName(stay.site, stay.pond) +
-        (sex === "mixed" ? "" : " · " + sexNames[sex as keyof typeof sexNames]),
-      points: values.filter((x) => x.sex === sex).map((x) => ({ date: x.at, value: x.weightG })),
-    }));
-  });
-  const groups = groupLegs(t.legs);
-  return (
-    <>
-      <section className="panel">
-        <div className="section-head wrap">
-          <h2>各池成長比較</h2>
-          <Segments
-            name="比較範圍"
-            value={scope}
-            choose={setScope}
-            items={[
-              { value: "batch", label: "指定批次" },
-              { value: "pond", label: "整池參考" },
-            ]}
-          />
-        </div>
-        <div className="trace-chart">
-          {chart.length ? (
-            <Trend series={chart} label="兩場抽樣均重比較" unit="g／尾" height={225} />
-          ) : (
-            <Empty
-              title={scope === "batch" ? "尚無指定這一批的秤重" : "尚無占缸期間的整池秤重"}
-              detail={
-                scope === "batch"
-                  ? "可切到「整池參考」查看同期池況。"
-                  : "只有明確登記整池的秤重才會列出。"
-              }
-            />
-          )}
-          {chart.length > 0 && scope === "pond" && (
-            <p className="fine">整池平均可能包含其他批次，僅供參考。</p>
-          )}
-        </div>
-      </section>
-      <section className="panel">
-        <div className="section-head">
-          <h2>群體去向</h2>
-          <span className="fine">扣除轉為個體的尾數</span>
-        </div>
-        <div className="inset destinations">
-          {t.stays.map((x) => (
-            <button
-              type="button"
-              title="查看此池期報表"
-              key={x.cycleId}
-              onClick={() => {
-                const p = board.ponds.find((p) => p.site === x.site && p.code === x.pond);
-                if (p) jump.report(p, x.cycleId);
-              }}
-            >
-              <span className="sr-only">查看池期報表</span>
-              <div>
-                <span>
-                  <MapPin size={13} /> {sites[x.site]}
-                </span>
-                <b>
-                  {x.pond}
-                  <ArrowUpRight size={14} />
-                </b>
-              </div>
-              <div>
-                <span>{shortDate(x.first)} 起</span>
-                <b>{fmt(x.count)} 尾</b>
-              </div>
-            </button>
-          ))}
-        </div>
-        {batch.n5 ? (
-          <div className="nursery-summary">
-            <dl className="trace-meta">
-              <div>
-                <dt>N5 數量</dt>
-                <dd>{fmt(batch.n5)}</dd>
-              </div>
-              <div>
-                <dt>安南留種</dt>
-                <dd>{fmt(t.retained)}</dd>
-              </div>
-              <div>
-                <dt>花蓮送出</dt>
-                <dd>{fmt(t.sent)}</dd>
-              </div>
-              <div>
-                <dt>育苗活存率</dt>
-                <dd>
-                  {fmt(t.survival)}
-                  {t.survival !== undefined ? "%" : ""}
-                </dd>
-              </div>
-            </dl>
-            <p className="fine">
-              {t.survivalReason || "以安南留種與花蓮送出的合計除以 N5 數量。收方實收數另列。"}
-            </p>
-          </div>
-        ) : null}
-      </section>
-      <section className="panel">
-        <div className="section-head">
-          <h2>批次異動</h2>
-          <span className="fine">{groups.length} 筆</span>
-        </div>
-        <ol className="trace-steps">
-          {groups.map((group) => {
-            const leg = group[0];
-            return (
-              <li key={leg.eventId}>
-                <time>{formatTime(leg.at)}</time>
-                <span className="chip">{movementLabels[leg.reason] ?? leg.reason}</span>
-                <div className="leg-lines">
-                  {group.map((l, index) => (
-                    <span key={index}>
-                      {index > 0 &&
-                        (group[index - 1].delta < 0 && l.delta > 0 ? (
-                          <ArrowRight size={14} />
-                        ) : (
-                          "、"
-                        ))}
-                      <button
-                        type="button"
-                        className="inline-link"
-                        onClick={() => jump.pond(l.site, l.pond)}
-                      >
-                        {pondName(l.site, l.pond)}
-                      </button>
-                      {l.sex !== "mixed" && sexNames[l.sex as keyof typeof sexNames]}{" "}
-                      <b>
-                        {l.delta > 0 ? "+" : ""}
-                        {fmt(l.delta)}
-                      </b>{" "}
-                      尾
-                    </span>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
     </>
   );
 }

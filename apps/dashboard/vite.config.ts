@@ -1,10 +1,41 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Connect } from "vite";
+import compression from "compression";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
-  plugins: [tanstackStart({ spa: { enabled: true } }), react()],
+  plugins: [
+    {
+      name: "compress-dev-modules",
+      apply: "serve",
+      enforce: "post",
+      // Skip inline maps for third-party modules only. Keep application
+      // sources and server stack traces available for normal debugging.
+      transform(code, id) {
+        if (
+          this.environment.name === "client" &&
+          id.includes("/node_modules/") &&
+          process.env.SHRIMP_DEV_VENDOR_MAPS !== "1"
+        ) {
+          return { code, map: { mappings: "" } };
+        }
+      },
+      configureServer({ middlewares }) {
+        // Vite serves unbundled modules over the remote preview tunnel.
+        // Leave HTML, API responses and live event streams untouched.
+        middlewares.use(
+          compression({
+            level: 3,
+            filter: (_, res) =>
+              /^(text|application)\/(javascript|css)\b/.test(String(res.getHeader("Content-Type"))),
+          }) as Connect.NextHandleFunction,
+        );
+      },
+    },
+    tanstackStart({ spa: { enabled: true } }),
+    react(),
+  ],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

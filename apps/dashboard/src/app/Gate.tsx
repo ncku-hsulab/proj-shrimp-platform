@@ -5,7 +5,8 @@ import { ApiError } from "@/api/client";
 import type { Services } from "@/api/queries";
 import { WorkspaceState } from "./state";
 import { Workspace } from "./Workspace";
-import { Loading, Problem } from "@/components/States";
+import { Startup } from "./Startup";
+import { Problem } from "@/components/States";
 
 export function Gate({ services, children }: { services: Services; children: ReactNode }) {
   const { queries, api } = services;
@@ -58,7 +59,7 @@ export function Gate({ services, children }: { services: Services; children: Rea
   }
   if (session.isError && !session.data)
     return <Problem error={session.error} retry={() => void session.refetch()} />;
-  if (!session.data) return <Loading />;
+  if (!session.data) return <Startup paused={session.isPaused} />;
   return (
     <WorkspaceState key={session.data.name}>
       <Workspace services={services} user={session.data} logout={logout}>

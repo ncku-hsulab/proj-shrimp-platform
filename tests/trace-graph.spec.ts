@@ -99,3 +99,28 @@ test("簽收原單缺失時分開列示，亮色及減少動態模式仍可辨�
   expect(result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   expect(await page.pageErrors()).toEqual([]);
 });
+
+test("依在池池號查批次，按移交差額核對原單，切換異動及成長仍保留選取", async ({ page }) => {
+  await page.goto("/batches");
+  const search = page.getByRole("searchbox", { name: "批次、家系、眼標或池號" });
+  await search.fill("nr2-3");
+  await choosePrimary(page);
+  await expect(page.locator(".trace-tally")).toContainText("49,900");
+  await expect(page.locator(".trace-places")).toContainText("花蓮 · 12E-1");
+  await button(page, "回到起點").click();
+  await page.locator(".trace-transfer").first().click();
+  await expect(focus(page)).toContainText("差額 -100");
+  await button(page, "異動").click();
+  await button(page, "查原單").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "成長").click();
+  await button(page, "整池參考").click();
+  await expect(page.locator(".trace-heading h2")).toHaveText("A017_示範01");
+  await button(page, "流向").click();
+  await expect(focus(page)).toContainText("差額 -100");
+  await search.fill("12E-1");
+  await expect(page.locator(".batch-menu strong").filter({ hasText: "A017_示範01" })).toHaveCount(
+    0,
+  );
+});

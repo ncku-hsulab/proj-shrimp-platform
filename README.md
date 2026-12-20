@@ -21,6 +21,8 @@ pnpm dev
 
 開啟[開發工作區](http://127.0.0.1:5273)。Go 服務只在本機 8740 連接埠接收請求。開發模式和下方單機模式擇一執行。
 
+開發伺服器會壓縮 JavaScript 和 CSS，保留專案程式碼的來源對應表。需要在瀏覽器逐行偵錯第三方套件時，可改用 `SHRIMP_DEV_VENDOR_MAPS=1 pnpm dev`。
+
 ```bash
 pnpm build
 pnpm serve

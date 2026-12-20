@@ -23,6 +23,7 @@ export function useJump() {
       void navigate({ to: "/history" });
     },
     batch: (id: string) => {
+      write("traceView/" + here, "flow");
       write("batchSearch/" + here, "");
       write("batchList/" + here, "all");
       write("focusBatch/" + here, id);

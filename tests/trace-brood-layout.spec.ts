@@ -33,7 +33,7 @@ test("批次翻頁只換名冊，搜尋可直接定位其他頁的批次", async
   const next = await page.locator(".batch-menu strong").first().innerText();
   await pager.getByRole("button", { name: /回到已選批次/ }).click();
   await expect(page.locator(".batch-menu [aria-pressed=true] strong")).toHaveText(selected);
-  const search = page.getByRole("searchbox", { name: "批次、家系或眼標" });
+  const search = page.getByRole("searchbox", { name: "批次、家系、眼標或池號" });
   await search.fill(next);
   await search.press("Enter");
   await expect(title).toHaveText(next);

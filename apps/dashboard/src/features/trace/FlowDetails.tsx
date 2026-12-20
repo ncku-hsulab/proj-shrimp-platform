@@ -8,7 +8,7 @@ import { fmt, pondName, sexNames, sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
 import { movementLabels, signed, type FlowNode } from "./flow";
 
-function RecordLink({
+export function RecordLink({
   batch,
   leg,
   record,

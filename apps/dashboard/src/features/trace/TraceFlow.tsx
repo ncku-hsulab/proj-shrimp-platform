@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
@@ -100,7 +100,7 @@ function Graph({ flow, batch }: { flow: Flow; batch: string }) {
       <div className="flow-bar">
         <div>
           <h3>分養流向</h3>
-          <span className="fine">池位顯示本批帳列尾數</span>
+          <span className="fine">不含已轉個體的尾數</span>
         </div>
         <div className="flow-tools">
           <button
@@ -215,7 +215,15 @@ function Graph({ flow, batch }: { flow: Flow; batch: string }) {
   );
 }
 
-export function TraceFlow({ trace, batch }: { trace: Trace; batch: string }) {
+export function TraceFlow({
+  trace,
+  batch,
+  graphRef,
+}: {
+  trace: Trace;
+  batch: string;
+  graphRef: Ref<HTMLElement>;
+}) {
   const { api, board } = useApp();
   const orders = useMemo(
     () => board.shipments.filter((s) => s.batchId === batch),
@@ -234,7 +242,7 @@ export function TraceFlow({ trace, batch }: { trace: Trace; batch: string }) {
     [batch, trace, orders, receipts.data],
   );
   return (
-    <section className="flow-view" aria-label="批次分養關係">
+    <section ref={graphRef} tabIndex={-1} className="flow-view" aria-label="批次分養關係">
       {verify && receipts.isLoading ? (
         <output className="flow-busy">核對簽收原單…</output>
       ) : (
