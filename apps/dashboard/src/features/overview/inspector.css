@@ -356,3 +356,18 @@
     padding-top: 14px;
   }
 }
+
+.stay-summary {
+  min-height: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-block: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stay-summary span {
+  color: var(--ink);
+  font-weight: 600;
+}

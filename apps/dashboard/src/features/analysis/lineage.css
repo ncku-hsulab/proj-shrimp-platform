@@ -1,0 +1,128 @@
+.lineage-tools,
+.lineage-body {
+  display: grid;
+  gap: clamp(14px, 2.8vw, 48px);
+  grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
+}
+.lineage-tools {
+  grid-template-columns: minmax(260px, 28%) minmax(150px, 1fr) minmax(225px, 1fr);
+  align-items: center;
+  padding-block: 10px 20px;
+}
+.lineage-tools .segments button {
+  flex: 1;
+  padding-inline: 5px;
+}
+.lineage-tools .segments {
+  display: flex;
+}
+.lineage-body {
+  border-top: 1px solid var(--line);
+  padding-block: 22px;
+}
+.lineage-body section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineage-list h2 {
+  margin: 0 12px 14px;
+}
+.lineage-row {
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  margin-block: 4px;
+}
+.lineage-row:hover {
+  background: var(--hover);
+}
+.lineage-row[data-active] {
+  background: var(--control);
+}
+.lineage-row button:first-child {
+  display: grid;
+  gap: 5px;
+  justify-content: start;
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+}
+.lineage-row button + button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.lineage-row button:disabled {
+  opacity: 0.45;
+}
+.lineage-row b {
+  font-size: 15px;
+  font-weight: 550;
+}
+.lineage small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.lineage-chart {
+  position: sticky;
+  top: var(--analysis-pin);
+  align-self: start;
+}
+.lineage-chart h2 {
+  font-size: 22px;
+}
+.lineage-summary {
+  margin: 6px 0 22px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.lineage-summary > small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.lineage-summary dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+.lineage-summary dd {
+  color: var(--ink);
+  font-size: clamp(20px, 2.4vw, 36px);
+  letter-spacing: -0.035em;
+  margin: 4px 0;
+}
+@media (max-width: 950px) {
+  .lineage-tools {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .lineage-tools .segments {
+    grid-column: 1/-1;
+  }
+  .lineage-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 14px;
+  }
+  .lineage-chart {
+    position: static;
+    grid-row: 1;
+  }
+  .lineage-tools input {
+    min-width: 0;
+  }
+  .lineage-summary dd small {
+    display: block;
+  }
+  .lineage-summary > small {
+    font-size: 12px;
+  }
+  .lineage-summary dl {
+    margin-block: 10px;
+  }
+}

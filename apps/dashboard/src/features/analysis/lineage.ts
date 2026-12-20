@@ -1,0 +1,50 @@
+import type { Lineage } from "@/api/types";
+import { dayCount } from "@/lib/time";
+
+export const modes = [
+  { value: "family", label: "家系" },
+  { value: "mother", label: "母蝦" },
+  { value: "name", label: "批次" },
+  { value: "pond", label: "池位" },
+] as const;
+export type Mode = (typeof modes)[number]["value"];
+
+export function growth(row: Lineage) {
+  const first = row.points[0],
+    last = row.points.at(-1);
+  if (!first || !last) return {};
+  const days = dayCount(first.day, last.day);
+  return {
+    first,
+    last,
+    days,
+    adg: days > 0 ? (last.grams - first.grams) / days : undefined,
+    gain: days > 0 && first.grams > 0 ? (last.grams / first.grams - 1) * 100 : undefined,
+  };
+}
+
+export function groupLineages(rows: Lineage[], mode: Mode, search: string) {
+  const q = search.trim().toLowerCase();
+  const groups = new Map<string, Lineage[]>();
+  for (const r of rows) {
+    if (
+      q &&
+      ![r.family, r.mother, r.pond, r.genes, r.name, r.generation].some((v) =>
+        v?.toLowerCase().includes(q),
+      )
+    )
+      continue;
+    const key = r[mode]?.trim() || "未登記";
+    const group = groups.get(key) ?? [];
+    group.push(r);
+    groups.set(key, group);
+  }
+  for (const group of groups.values())
+    group.sort((a, b) => (b.points.at(-1)?.day ?? "").localeCompare(a.points.at(-1)?.day ?? ""));
+  return [...groups].sort(
+    ([a, x], [b, y]) =>
+      Number(a === "未登記") - Number(b === "未登記") ||
+      Number(!x[0].points.length) - Number(!y[0].points.length) ||
+      a.localeCompare(b, "zh-TW", { numeric: true }),
+  );
+}

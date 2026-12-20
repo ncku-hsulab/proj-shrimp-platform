@@ -1340,6 +1340,24 @@ export interface components {
             action: "hold" | "resume" | "close" | "disable" | "enable";
             reason?: string;
         };
+        Lineage: {
+            batchId?: string;
+            family: string;
+            generation?: string;
+            genes: string;
+            id: string;
+            mother: string;
+            name: string;
+            points: components["schemas"]["LineagePoint"][];
+            pond: string;
+            source: string;
+        };
+        LineagePoint: {
+            /** Format: date */
+            day: string;
+            /** Format: double */
+            grams: number;
+        };
         Logbook: {
             /** @description 所選月份有作業及先前月份至今未結案的工作，含完整歷程和目前狀態 */
             items: components["schemas"]["WorkItem"][];
@@ -2029,6 +2047,7 @@ export interface components {
         SiteAnalysis: {
             /** Format: date-time */
             asOf: string;
+            lineages?: components["schemas"]["Lineage"][] | null;
             ponds: components["schemas"]["PondAnalysis"][];
             /** @enum {string} */
             site: "annan" | "hualien";

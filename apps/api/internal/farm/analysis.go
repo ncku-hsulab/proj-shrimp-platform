@@ -8,9 +8,10 @@ import (
 )
 
 type SiteAnalysis struct {
-	Site  string         `json:"site" enum:"annan,hualien"`
-	AsOf  string         `json:"asOf" format:"date-time"`
-	Ponds []PondAnalysis `json:"ponds" nullable:"false"`
+	Lineages []Lineage      `json:"lineages,omitempty"`
+	Site     string         `json:"site" enum:"annan,hualien"`
+	AsOf     string         `json:"asOf" format:"date-time"`
+	Ponds    []PondAnalysis `json:"ponds" nullable:"false"`
 }
 
 type PondAnalysis struct {
@@ -71,6 +72,10 @@ func (s *Store) Analysis(ctx context.Context, site string) (SiteAnalysis, error)
 			if err := readAnalysis(tx, &a.Ponds[i], site, now); err != nil {
 				return a, err
 			}
+		}
+		a.Lineages, err = readLineages(tx, site, a.AsOf)
+		if err != nil {
+			return a, err
 		}
 		return a, nil
 	})

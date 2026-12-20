@@ -5,12 +5,14 @@ import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { inStage } from "@/lib/workflow";
 import { Empty, Loading, Problem } from "@/components/States";
+import { FamilyGrowth } from "./FamilyGrowth";
 import { Week } from "./Week";
 import { Orders } from "./Orders";
 import { PondTrends } from "./PondTrends";
 import "./analysis.css";
 
 const views = [
+  { value: "family", label: "家系成長" },
   { value: "week", label: "七日巡池" },
   { value: "trends", label: "池況趨勢" },
   { value: "order", label: "進貨試算" },
@@ -18,7 +20,7 @@ const views = [
 type View = (typeof views)[number]["value"];
 export function Analysis() {
   const { board, site, selected, select, queries } = useApp();
-  const [view, show] = useWorkspaceState<View>("analysisView/" + site, "week");
+  const [view, show] = useWorkspaceState<View>("analysisView/" + site, "family");
   const reduced = useReducedMotion();
   const { data, error, refetch } = useQuery(queries.analysis(site));
   const all = board.ponds.filter((p) => inStage(p, site, "grow") && p.status === "active");
@@ -41,7 +43,7 @@ export function Analysis() {
         <Segments indicator="capsule" name="分析檢視" items={views} value={view} choose={show} />
         {date && <time dateTime={date}>{date.replaceAll("-", " / ")}</time>}
       </header>
-      {!current ? (
+      {!current && view !== "family" ? (
         <Empty title="本場沒有進行中的育成池期" />
       ) : error ? (
         <Problem error={error} retry={() => void refetch()} />
@@ -60,7 +62,9 @@ export function Analysis() {
             exit={reduced ? {} : { opacity: 0, y: -3 }}
             transition={{ duration: reduced ? 0 : 0.14 }}
           >
-            {view === "week" ? (
+            {view === "family" ? (
+              <FamilyGrowth rows={data.lineages ?? []} />
+            ) : view === "week" ? (
               <Week {...overview} />
             ) : view === "order" ? (
               <Orders {...overview} />

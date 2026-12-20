@@ -1,4 +1,4 @@
-import { firstArrival } from "./firstArrival";
+import { Occupants, StaySummary } from "./Occupants";
 import { type RefObject, lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,7 +15,7 @@ import { Button, Dialog, AutoHeight } from "@ui";
 import { useApp } from "@/app/context";
 import { latestReadings } from "@/lib/water";
 import { useJump } from "@/hooks/useJump";
-import { balance, fmt, getBatch, kinds, sexNames, writable } from "@/lib/farm";
+import { balance, fmt, kinds, writable } from "@/lib/farm";
 import { dayCount, formatTime } from "@/lib/time";
 import { Status } from "@/components/FarmControls";
 import { Problem } from "@/components/States";
@@ -23,76 +23,6 @@ import { EventLine } from "@/features/ledger/EventLine";
 import { Measurements } from "./Measurements";
 
 const PondLabel = lazy(() => import("./PondLabel"));
-
-// Mounted by the disclosure, never by a full map of unselected ponds.
-function Holding({ id }: { id: string }) {
-  const { board, selected: p, queries } = useApp();
-  const batch = getBatch(board, id);
-  const groups = p.holdings.filter((h) => h.batchId === id);
-  const jump = useJump();
-  const { data } = useQuery(queries.trace(id));
-  const first = firstArrival(data, p.cycleId);
-  return (
-    <div className="current-lot">
-      <button type="button" onClick={() => jump.batch(id)}>
-        <span>
-          {batch?.name ?? id} <ArrowUpRight size={12} />
-        </span>
-        <span>
-          {groups
-            .map((h) => (h.sex === "mixed" ? "" : sexNames[h.sex] + " ") + fmt(h.count) + " 尾")
-            .join(" · ")}
-        </span>
-      </button>
-      <dl>
-        {first && (
-          <div>
-            <dt>首次入池</dt>
-            <dd>
-              <time dateTime={first.at}>{first.day}</time> · {fmt(first.count)} 尾
-            </dd>
-          </div>
-        )}
-        {[
-          ["家系", [batch?.family, batch?.generation].filter(Boolean).join(" · ")],
-          ["母蝦眼標", batch?.mother],
-          ["基因", batch?.genes],
-        ].map(
-          ([label, value]) =>
-            value && (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
-    </div>
-  );
-}
-
-function Occupants() {
-  const { selected: p } = useApp();
-  const jump = useJump();
-  const batches = [...new Set(p.holdings.map((h) => h.batchId))];
-  return (
-    <div className="occupants">
-      {batches.map((id) => (
-        <Holding key={id} id={id} />
-      ))}
-      {!!p.tagged && (
-        <button onClick={() => jump.tag(p.code)} type="button">
-          <span>
-            已標記個體
-            <ArrowUpRight size={12} />
-          </span>
-          <span>{p.tagged} 尾</span>
-        </button>
-      )}
-      {!balance(p) && <p className="fine">帳面尾數已歸零，可核對清池。</p>}
-    </div>
-  );
-}
 
 function PondCode() {
   const [open, show] = useState(false);
@@ -171,7 +101,9 @@ export function PondCommands({ rounds }: { rounds?: () => void }) {
 
 function useLocationText() {
   const { board, selected: p } = useApp();
-  return p.openedAt ? p.zone + " · 第 " + (dayCount(p.openedAt, board.now) + 1) + " 天" : p.zone;
+  return p.openedAt
+    ? p.zone + " · 池期第 " + (dayCount(p.openedAt, board.now) + 1) + " 天"
+    : p.zone;
 }
 
 export function PondSheet({
@@ -282,6 +214,7 @@ export function PondPanel({
       )}
       {open ? (
         <>
+          <StaySummary />
           <DetailsRow
             name="在池批次"
             value={

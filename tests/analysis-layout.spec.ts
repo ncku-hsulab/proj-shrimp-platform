@@ -48,6 +48,7 @@ for (const [site, width, mobile] of [
       await page.goto("/analysis");
       const views = page.getByRole("group", { name: "分析檢視" });
       await expect(views).toHaveAttribute("data-indicator", "capsule");
+      await views.getByRole("button", { name: "七日巡池" }).click();
       const last = page.locator("button.week-grid").last();
       const code = await last.locator("strong").innerText();
       await checkPinned(page, ".week-head");
@@ -84,3 +85,14 @@ for (const [site, width, mobile] of [
     });
   });
 }
+
+test("家系優先，可用母蝦、池位與批次查找子代", async ({ page }) => {
+  await page.goto("/analysis");
+  const scope = page.getByRole("group", { name: "查找方式" });
+  await expect(scope.getByRole("button", { name: "家系" })).toHaveAttribute("aria-pressed", "true");
+  await scope.getByRole("button", { name: "母蝦" }).click();
+  await expect(page.getByRole("combobox", { name: "選擇母蝦" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "搜尋子代" }).fill("NR2-3");
+  await expect(page.locator(".lineage-summary").first()).toContainText("NR2-3");
+  await expect(page.locator(".lineage-summary").first()).toContainText("日增重");
+});
