@@ -1,14 +1,15 @@
 import { RangeTrend } from "@/components/RangeTrend";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Check, Plus, Search, MapPin } from "lucide-react";
+import { BatchList } from "./BatchList";
+import { Search } from "lucide-react";
 import { Segments, Selector } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import { LineageTitle, Summary } from "./LineageTitle";
 import type { Lineage } from "@/api/types";
 import { Empty } from "@/components/States";
-import { groupLineages, modes, type Mode } from "./lineage";
+import { batchRows, groupLineages, modes, type Mode } from "./lineage";
 import "./lineage.css";
 
 type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; limit?: number };
@@ -27,9 +28,14 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   const all = focus.group === "*";
   const list = all ? groups.flatMap(([, rows]) => rows) : (current?.[1] ?? []);
   const selected = focus.ids?.map((id) => list.find((x) => x.id === id)).filter((x) => !!x) ?? [];
-  const first = list.slice(0, limit).find((row) => row.points.length > 1);
+  const batches = batchRows(list, mode);
+  const first = batches
+    .slice(0, limit)
+    .flatMap((b) => b.items)
+    .find((row) => row.points.length > 1);
   const chosen = selected.length ? selected : first ? [first] : list.slice(0, 1);
   const label = modes.find((m) => m.value === mode)?.label;
+  const height = useChartHeight(chosen.length);
   const reduced = useReducedMotion();
   function select(ids: string[]) {
     set({ ...focus, ids });
@@ -39,10 +45,6 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
       );
     }
   }
-  const compare = (row: Lineage) => {
-    const ids = chosen.map((x) => x.id);
-    select(ids.includes(row.id) ? ids.filter((id) => id !== row.id) : [...ids, row.id]);
-  };
   return (
     <div className="lineage">
       <div className="lineage-tools">
@@ -65,7 +67,10 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           <option value="*">全部{label}</option>
           {groups.map(([key, group]) => (
             <option key={key} value={key}>
-              {key} · {group.length} 組
+              {key} ·{" "}
+              {mode === "name"
+                ? new Set(group.map((r) => r.pond)).size + " 池"
+                : batchRows(group, mode).length + (mode === "pond" ? " 段" : " 批")}
             </option>
           ))}
         </Selector>
@@ -84,44 +89,14 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
         <Empty title={search ? "沒有符合的批次" : "尚無子代資料"} />
       ) : (
         <div className="lineage-body">
-          <section className="lineage-list">
-            <h2>
-              批次 <small>{list.length}</small>
-            </h2>
-            {list.slice(0, limit).map((row) => {
-              const i = chosen.indexOf(row);
-              return (
-                <div className="lineage-row" key={row.id} data-active={i >= 0 || undefined}>
-                  <button aria-pressed={i >= 0} onClick={() => select([row.id])}>
-                    <b>{row.name}</b>
-                    <small>
-                      <MapPin size={13} aria-hidden />
-                      {row.pond}
-                      <span>{row.points.length ? row.points.length + " 次秤重" : "尚無秤重"}</span>
-                    </small>
-                  </button>
-                  {list.length > 1 && (
-                    <button
-                      aria-label={(i >= 0 ? "取消比較 " : "加入比較 ") + row.name}
-                      disabled={
-                        i >= 0
-                          ? chosen.length === 1
-                          : chosen.length >= 3 || !row.points.length || !chosen[0]?.points.length
-                      }
-                      onClick={() => compare(row)}
-                    >
-                      {i >= 0 ? <Check size={17} /> : <Plus size={17} />}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-            {list.length > limit && (
-              <button className="inline-link" onClick={() => set({ ...focus, limit: limit + 12 })}>
-                顯示更多（剩 {list.length - limit} 組）
-              </button>
-            )}
-          </section>
+          <BatchList
+            batches={batches}
+            mode={mode}
+            chosen={chosen}
+            limit={limit}
+            select={select}
+            more={() => set({ ...focus, limit: limit + 12 })}
+          />
           <motion.section
             key={chosen.map((r) => r.id).join("|")}
             className="lineage-chart"
@@ -143,7 +118,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                   ))
                 }
                 label="子代平均體重"
-                height={246}
+                height={height}
                 unit="g／尾"
                 decimals={2}
                 series={chosen.map((r, i) => ({
@@ -164,4 +139,20 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
       )}
     </div>
   );
+}
+
+// Reserve room for the filter, batch identity, metrics and legend.
+// A tall desktop can use more plotting space without stretching mobile charts.
+function useChartHeight(count: number) {
+  const [height, setHeight] = useState(246);
+  useEffect(() => {
+    function resize() {
+      const available = window.innerHeight - 430 - (count - 1) * 108;
+      setHeight(window.innerWidth <= 950 ? 220 : Math.max(190, Math.min(510, available)));
+    }
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [count]);
+  return height;
 }

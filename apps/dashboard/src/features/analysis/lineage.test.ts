@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { growth, groupLineages } from "./lineage";
+import { batchRows, growth, groupLineages } from "./lineage";
 const row = {
   id: "1",
   name: "S1",
@@ -21,4 +21,31 @@ it("按母蝦找出不同池段，保留批次與基因的區別", () => {
 it("期間日增重使用實際曆日，同日量測不推算", () => {
   expect(growth(row)).toMatchObject({ days: 2, adg: 0.5, gain: 50 });
   expect(growth({ ...row, points: [row.points[0], row.points[0]] }).adg).toBeUndefined();
+});
+it("同批次跨池只列一次，按池位查找則保留各次在池紀錄", () => {
+  const split = { ...row, id: "2", pond: "P2", points: [] };
+  const rows = [row, split];
+  for (const mode of ["family", "mother", "name"] as const) {
+    expect(batchRows(rows, mode).map((b) => b.items)).toEqual([rows]);
+  }
+  expect(batchRows(rows, "pond")).toHaveLength(2);
+  expect(batchRows([row, { ...split, mother: "M2" }], "family")).toHaveLength(2);
+  expect(
+    batchRows(
+      [
+        { ...row, batchId: "a" },
+        { ...split, batchId: "b" },
+      ],
+      "name",
+    ),
+  ).toHaveLength(2);
+  expect(
+    batchRows(
+      [
+        { ...row, batchId: "a" },
+        { ...split, batchId: "a", name: "改名" },
+      ],
+      "family",
+    ),
+  ).toHaveLength(1);
 });

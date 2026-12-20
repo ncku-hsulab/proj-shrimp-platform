@@ -4,55 +4,35 @@
   margin: 8px 0 12px;
   font-variant-numeric: tabular-nums;
 }
-.plot-inline,
-.plot-period {
+.plot-inline {
   display: flex;
   align-items: center;
-  gap: 12px;
-  white-space: nowrap;
+  gap: 18px;
   font-size: 13px;
   color: var(--muted);
+  white-space: nowrap;
 }
-.plot-period {
-  gap: 2px;
-  margin-inline-start: -7px;
-}
-.plot-inline .date-trigger,
 .plot-inline .choice-trigger {
-  border-radius: 24px;
+  flex: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 12px;
+  color: var(--muted);
   width: auto;
-  min-width: 0;
   min-height: 34px;
   height: 34px;
   gap: 4px;
-  font-size: 13px;
-  line-height: 1;
-  color: var(--ink);
-  padding-inline: 9px;
+  padding-inline: 6px;
 }
-.plot-inline .date-trigger {
-  background: transparent;
-  border-radius: 12px;
-  transition:
-    background 0.18s,
-    transform 0.18s;
-  box-shadow: none;
-}
-.plot-inline .date-trigger:is(:hover, [aria-expanded="true"]) {
+.plot-inline .choice-trigger:is(:hover, [aria-expanded="true"]) {
   background: var(--hover);
+  color: var(--ink);
 }
-.plot-inline .date-trigger svg {
-  color: var(--muted);
+.plot-inline .choice-trigger > span {
+  font-size: 13px;
+}
+.plot-inline .choice-trigger > svg {
   width: 14px;
-  margin-left: 3px;
-  opacity: 0.72;
-}
-
-.plot-inline .date-short {
-  display: none;
-}
-.plot-inline output {
-  font-size: 12px;
 }
 .date-brush {
   flex: 1;
@@ -104,9 +84,12 @@
   gap: 8px;
   color: var(--muted);
 }
+
+.date-brush:hover b {
+  scale: 1.4 1.1;
+}
 @container (max-width:530px) {
-  .date-brush,
-  .plot-inline output {
+  .date-brush {
     display: none;
   }
   .plot-inline {
@@ -114,43 +97,36 @@
     gap: 4px;
   }
 }
-@container (max-width:460px) {
-  .plot-inline button:is(.date-trigger, .choice-trigger) > span {
-    font-size: 12.5px;
-  }
-  .plot-inline .choice-trigger {
-    flex: none;
-  }
-  .plot-inline .choice-trigger > svg {
-    width: 14px;
-  }
-  .plot-inline .date-trigger svg,
+@container (max-width:400px) {
   .plot-inline .date-long {
     display: none;
   }
   .plot-inline .date-short {
     display: inline;
   }
-  .plot-inline .date-trigger,
-  .plot-inline .choice-trigger {
+  .plot-inline .date-range,
+  .plot-inline .choice-trigger > span {
     font-size: 12px;
-    padding-inline: 6px;
   }
-  .plot-period {
-    gap: 3px;
+  .plot-inline .date-range {
+    gap: 5px;
+  }
+  .plot-inline .choice-trigger {
+    padding-inline: 2px;
   }
 }
-@container (max-width:270px) {
-  .plot-inline button:is(.date-trigger, .choice-trigger) > span {
-    font-size: 11px;
-  }
+@container (max-width:290px) {
   .plot-inline .choice-trigger svg {
     display: none;
   }
-  .plot-inline .date-trigger,
-  .plot-inline .choice-trigger {
+  .plot-inline .date-range,
+  .plot-inline .choice-trigger > span {
     font-size: 11px;
-    padding-inline: 3px;
+  }
+}
+@container (max-width:250px) {
+  .plot-inline .date-range svg {
+    display: none;
   }
 }
 @media print {
@@ -159,26 +135,9 @@
     display: none;
   }
 }
-.plot-inline .date-trigger:active {
-  transform: scale(0.96);
-}
-.plot-inline .date-trigger[aria-expanded="true"] {
-  background: var(--control);
-}
-.plot-inline .date-trigger svg {
-  transition: transform 0.2s;
-}
-.plot-inline .date-trigger:hover svg {
-  transform: rotate(-10deg);
-}
-.date-brush:hover b {
-  scale: 1.4 1.1;
-}
 @media (prefers-reduced-motion: reduce) {
-  .plot-inline .date-trigger,
-  .plot-inline .date-trigger svg,
+  .date-brush,
   .date-brush b {
     transition: none;
-    transform: none;
   }
 }

@@ -104,7 +104,7 @@ test("日期軸可拖曳縮短，再回到完整秤重期間", async ({ page }) 
 
   const brush = plot.locator(".date-brush");
   await expect(brush).toBeVisible();
-  const start = plot.getByRole("button", { name: "圖表起日" });
+  const start = plot.getByRole("button", { name: /圖表期間/ });
   const before = await start.textContent();
   const box = (await brush.boundingBox())!;
   await page.mouse.move(box.x + 3, box.y + 13);
@@ -129,4 +129,34 @@ test("家系圖以標籤區分批次與池位，範圍和家系細節可按需�
   await plot.getByRole("button", { name: "批次資料" }).click();
   await expect(page.getByRole("note", { name: "批次資料" })).toContainText("母蝦眼標");
   await expect(page.getByRole("button", { name: "查核匯入來源" })).toHaveCount(0);
+});
+
+test("同批分池只顯示一個批次標題，搜尋與分類捲動後仍可使用", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 680 });
+  await page.goto("/analysis");
+  const stays = page.locator(".batch-stays").first();
+  await expect(stays.locator(".lineage-row")).toHaveCount(2);
+  await expect(page.locator(".lineage-list h2")).toContainText("1");
+  await choose(page.getByRole("combobox", { name: "選擇家系" }), "*");
+  await checkPinned(page, ".lineage-tools");
+  await expect(page.getByRole("searchbox", { name: "搜尋子代" })).toBeInViewport();
+});
+
+test("同一日曆可編輯起訖日，取消時保留原區間", async ({ page }) => {
+  await page.goto("/analysis");
+  const trigger = page.getByRole("button", { name: /圖表期間/ });
+  const before = await trigger.getAttribute("aria-label");
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "選擇日期區間" });
+  await dialog.locator("[data-date]:enabled").nth(1).click();
+  await expect(dialog.getByRole("button", { name: /迄日/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(trigger).toHaveAttribute("aria-label", before!);
+  await trigger.click();
+  await dialog.locator("[data-date]:enabled").nth(1).click();
+  await dialog.getByRole("button", { name: "套用區間" }).click();
+  await expect(trigger).not.toHaveAttribute("aria-label", before!);
 });

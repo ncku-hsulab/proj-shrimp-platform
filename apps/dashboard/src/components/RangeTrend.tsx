@@ -1,6 +1,6 @@
 import { DateBrush } from "./DateBrush";
 import { useState, type ReactNode } from "react";
-import { DatePicker, Selector, Trend, type TrendProps } from "@ui";
+import { DateRangePicker, Selector, Trend, type TrendProps } from "@ui";
 import { extent, recent, within, type WindowDays } from "./trendWindow";
 import "./range-trend.css";
 
@@ -25,7 +25,7 @@ function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowD
   const presets = [7, 30, 90, 365].filter((n) => recent(full, n).start > full.start);
   const options = [0, ...presets].map((n) => ({
     value: String(n),
-    label: n ? n + " 天" : "全期",
+    label: n ? "近 " + n + " 天" : "全期",
     target: n ? recent(full, n) : full,
   }));
   const match = options.find((o) => o.target.start === start && o.target.end === end);
@@ -37,27 +37,7 @@ function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowD
             <span>僅有 {start.replaceAll("-", "/")} 的紀錄</span>
           ) : (
             <>
-              <div className="plot-period">
-                <DatePicker
-                  compact
-                  aria-label="圖表起日"
-                  value={start}
-                  min={full.start}
-                  max={end}
-                  clearable={false}
-                  onValueChange={(start) => set({ ...range, start })}
-                />
-                <span>至</span>
-                <DatePicker
-                  compact
-                  aria-label="圖表迄日"
-                  value={end}
-                  min={start}
-                  max={full.end}
-                  clearable={false}
-                  onValueChange={(end) => set({ ...range, end })}
-                />
-              </div>
+              <DateRangePicker value={range} bounds={full} onChange={set} />
               <DateBrush full={full} range={range} set={set} />
               <Selector
                 aria-label="快捷區間"
@@ -75,7 +55,6 @@ function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowD
               </Selector>
             </>
           )}
-          <output>{count} 筆</output>
         </div>
       </div>
       {summary?.(range, selected)}

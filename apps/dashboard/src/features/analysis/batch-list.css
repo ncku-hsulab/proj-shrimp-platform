@@ -1,0 +1,82 @@
+.lineage-row {
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  margin-block: 4px;
+}
+.lineage-row:hover {
+  background: var(--hover);
+}
+.lineage-row[data-active] {
+  background: var(--control);
+}
+.lineage-row button:first-child {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+}
+.lineage-row button + button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.lineage-row button:disabled {
+  opacity: 0.45;
+}
+.lineage-row b {
+  font-size: 15px;
+  font-weight: 550;
+}
+.batch-stays {
+  border-radius: 14px;
+  margin-block: 4px;
+}
+.batch-stays > button {
+  padding: 6px 12px;
+  gap: 6px;
+  min-height: 50px;
+  border-radius: 14px;
+}
+.batch-stays > button:hover {
+  background: var(--hover);
+}
+.batch-stays > button span:first-of-type {
+  font-size: 15px;
+  color: var(--ink);
+  min-width: 0;
+}
+.batch-stays > button span:last-of-type {
+  flex: 0 0 auto;
+  max-width: 35%;
+  font-size: 12px;
+}
+.batch-stays .disclosure-inner {
+  padding: 0 0 2px 12px;
+  border-inline-start: 1px solid var(--line);
+  margin-inline-start: 12px;
+}
+.batch-stays .lineage-row {
+  margin-block: 2px;
+  border-radius: 12px;
+}
+.batch-stays .lineage-row[data-active] small {
+  color: var(--ink);
+}
+.lineage-list button {
+  scroll-margin-top: calc(var(--analysis-pin) + 108px);
+}
+
+.lineage-row small {
+  flex-wrap: wrap;
+}
+.batch-stays > button span:last-of-type:empty {
+  display: none;
+}
+.batch-stays > button svg:last-child {
+  margin-inline-start: auto;
+}

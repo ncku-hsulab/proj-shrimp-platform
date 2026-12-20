@@ -48,3 +48,21 @@ export function groupLineages(rows: Lineage[], mode: Mode, search: string) {
       a.localeCompare(b, "zh-TW", { numeric: true }),
   );
 }
+
+// A historical import has no live batch ID. Only group matching source labels
+// within the current site for display. Each pond stay keeps its own readings.
+export function batchRows(rows: Lineage[], mode: Mode) {
+  const batches = new Map<string, Lineage[]>();
+  for (const row of rows) {
+    const key =
+      mode === "pond" || !row.name.trim()
+        ? row.id
+        : row.batchId
+          ? "batch:" + row.batchId
+          : JSON.stringify([row.name, row.family, row.mother, row.generation, row.genes]);
+    const items = batches.get(key);
+    if (items) items.push(row);
+    else batches.set(key, [row]);
+  }
+  return Array.from(batches, ([key, items]) => ({ key, items }));
+}
