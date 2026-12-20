@@ -216,34 +216,6 @@ test("舊版雙色偏好會全頁套用純黑，列印仍用白紙", async ({ pa
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
-test("立體圖切頁後沿用原場景，平面與立體共用池位", async ({ page }) => {
-  await page.goto("/dashboard");
-  // A machine without a GPU still exercises the fallback test below.
-  const webgl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
-  test.skip(!webgl, "沒有 WebGL2");
-  const canvas = page.locator(".site-figure[data-rendered] canvas.site-model");
-  await expect(canvas).toHaveCount(1, { timeout: 12000 });
-  const initial = await canvas.elementHandle();
-  if (!initial) throw new Error("找不到場圖");
-  await visit(page, "/records");
-  await expect(page.locator(".log-row").first()).toBeVisible();
-  expect(await initial.evaluate((el) => el.isConnected)).toBe(false);
-  await visit(page, "/dashboard");
-  await expect(canvas).toHaveCount(1);
-  expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
-  // A cached 3D view must not flash the vector preview over the canvas.
-  for (const selector of [".site-model", ".plan-structure", ".plan-tank"]) {
-    await expect(page.locator(selector).first()).toHaveCSS("transition-duration", "0s");
-  }
-  await page.getByRole("button", { name: "平面", exact: true }).click();
-  await page.locator('[data-pond-code="NR1-3"]').click();
-  await page.getByRole("button", { name: "立體", exact: true }).click();
-  await expect(canvas).toHaveCount(1);
-  await expect(page.locator('[data-pond-code="NR1-3"]')).toHaveAttribute("aria-pressed", "true");
-  expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
-  await initial.dispose();
-});
-
 test("窄螢幕排序與搜尋顯示完整池列，按 Enter 開啟排序後第一列", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 620 });
   await page.goto("/dashboard");

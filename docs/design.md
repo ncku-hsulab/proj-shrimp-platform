@@ -73,6 +73,7 @@ pnpm test:e2e tests/alignment.spec.ts tests/native.spec.ts
 - [鏡頭移動](../apps/dashboard/src/features/map/useProjection.ts)以同一個角度推進 Three.js 正交相機、SVG 圖面及點擊位置。反向操作從當前角度接續。場圖和清單切換時，只讓視圖轉場。左右欄各自滑動，避免整頁快照重疊。[投影測試](../apps/dashboard/src/features/map/projection.test.ts)核對兩場的幾何位置，[場域互動測試](../tests/field-motion.spec.ts)檢查中途折返、鍵盤和面板的穩定性。
 - [模型](../apps/dashboard/src/features/map/scene/model.ts)重用相同幾何。水體以[水面材質](../apps/dashboard/src/features/map/scene/water.ts)取不同方向的波面斜率與反射，空池保留乾燥內襯。使用低反差明暗和實線標記。閒置時不跑每幀重繪。
 - 兩指在地圖內以觸點中間縮放，單指使用原生捲動。放開才調整繪圖緩衝區。每次登入保留至多一個[立體場景](../apps/dashboard/src/features/map/SceneSession.tsx)，回到同場時更新狀態，換場、登出或移離場圖 60 秒會釋放。紙單與報表單獨進站不必載入 Three.js。[建置設定](../apps/dashboard/vite.config.ts)將 Three.js 核心與 WebGL 模組各自分檔，調整模型與水面材質後仍可沿用引擎的快取。
+- [場景測試](../tests/scene.spec.ts)使用實際 WebGL 畫布檢查切頁和繪圖復原。模擬繪圖中斷期間，仍能在向量圖選池，恢復後須保留相同畫布和池位。
 
 ## 哪些動效值得留
 
