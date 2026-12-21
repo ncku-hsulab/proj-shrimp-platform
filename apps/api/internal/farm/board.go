@@ -66,7 +66,7 @@ type Board struct {
 
 func read[T any](ctx context.Context, s *Store, fn func(*sql.Tx) (T, error)) (T, error) {
 	var zero T
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := s.reads.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return zero, err
 	}

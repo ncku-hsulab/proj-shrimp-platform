@@ -156,6 +156,6 @@ func (s *Store) Photos(ctx context.Context, eventID string) ([]Photo, error) {
 func (s *Store) PhotoContent(ctx context.Context, id string) (string, []byte, error) {
 	var contentType string
 	var data []byte
-	err := s.db.QueryRowContext(ctx, "SELECT content_type,image_data FROM event_photos WHERE id=?", id).Scan(&contentType, &data)
+	err := s.reads.QueryRowContext(ctx, "SELECT content_type,image_data FROM event_photos WHERE id=?", id).Scan(&contentType, &data)
 	return contentType, data, err
 }
