@@ -31,7 +31,7 @@ func (s *Store) HistoricalSteps(ctx context.Context, actor Actor, site string) (
 	if !canReadArchive(actor, site) {
 		return nil, ErrForbidden
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT batch,family,day,kind,origin,pond,amount,source FROM historical_steps WHERE site=? ORDER BY day DESC,batch,pond,kind`, site)
+	rows, err := s.reads.QueryContext(ctx, `SELECT batch,family,day,kind,origin,pond,amount,source FROM historical_steps WHERE site=? ORDER BY day DESC,batch,pond,kind`, site)
 	if err != nil {
 		return nil, err
 	}

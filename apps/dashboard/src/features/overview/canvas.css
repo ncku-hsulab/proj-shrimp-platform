@@ -44,7 +44,7 @@
   margin-left: auto;
 }
 .field-head .legend button {
-  border-radius: 5px;
+  border-radius: var(--round-s);
 }
 
 .sync-time {
@@ -131,7 +131,7 @@
 .pond-peek {
   display: none;
 }
-@media (max-width: 1120px) {
+@media (max-width: 1180px) {
   .legend {
     gap: 3px 14px;
   }

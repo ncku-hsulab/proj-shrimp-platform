@@ -125,7 +125,7 @@
   display: grid;
   place-items: center;
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--round-s);
 }
 .brood-picker button:disabled {
   opacity: 0.35;
@@ -133,7 +133,7 @@
 .brood-picker .brood-mobile-select {
   min-height: 44px;
   font-size: 14px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
 }
 @media (hover: hover) {
   .brood-person:not([aria-pressed="true"]):hover,
@@ -174,7 +174,7 @@
     font-size: 14px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 374px) {
   .brood-picker {
     gap: 2px;
   }

@@ -46,7 +46,7 @@
   display: grid;
   gap: 4px;
 }
-@media (max-width: 360px) {
+@media (max-width: 374px) {
   .setting-line {
     padding-block: 4px;
   }

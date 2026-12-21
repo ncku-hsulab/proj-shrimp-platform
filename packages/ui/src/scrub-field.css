@@ -82,7 +82,7 @@
   color: var(--paper);
   font-size: 17px;
   font-weight: 620;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   white-space: nowrap;
   translate: -50% 0;
 }
@@ -115,7 +115,7 @@
     background: var(--ink);
     font-size: 14px;
     padding: 3px 7px;
-    border-radius: 9px;
+    border-radius: var(--round-s);
   }
 }
 @media (hover: hover) {

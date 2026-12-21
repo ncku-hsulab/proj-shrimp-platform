@@ -71,7 +71,7 @@
 .paper-clock .carry-day {
   min-height: 44px;
   padding-inline: 7px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   cursor: pointer;
 }
 .paper-clock,
@@ -105,7 +105,7 @@
   z-index: 2;
 }
 .review-head small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .review-head span:last-child {
   text-align: center;
@@ -125,7 +125,7 @@
 .review-cell :is(.date-trigger, input, .choice-trigger) {
   height: var(--reading-height);
   font-size: 15px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   padding: 6px 8px;
 }
 .review-cell .choice-trigger {
@@ -190,7 +190,7 @@ label.row-key {
   place-items: center;
   width: 40px;
   height: var(--reading-height);
-  border-radius: 7px;
+  border-radius: var(--round-s);
   color: var(--muted);
   justify-self: center;
 }

@@ -46,7 +46,7 @@
   place-items: center;
   color: var(--muted);
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--round-s);
   background: var(--tint);
 }
 .brood-timeline li:first-child .brood-event {

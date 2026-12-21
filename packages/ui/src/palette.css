@@ -47,6 +47,11 @@
   --material-shadow: 0 2px 5px #11141c08, 0 9px 28px -8px #11141c26;
   --lift: inset 0 1px 0 #ffffff55, 0 1px 2px #18182008;
   --radius: 11px;
+  /* Tag, control, card, sheet. Nested corners step down by one. */
+  --round-s: 8px;
+  --round-m: 12px;
+  --round-l: 16px;
+  --round-xl: 24px;
   --shade: 0 1px 2px #15171c09, 0 6px 22px -4px #15171c0d;
   --focus: 0 0 0 3px #5b81d72e;
 

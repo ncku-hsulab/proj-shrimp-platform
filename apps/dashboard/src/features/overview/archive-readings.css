@@ -46,7 +46,7 @@
 .archive-nearest button {
   padding-inline: 10px;
   background: var(--control);
-  border-radius: 20px;
+  border-radius: var(--round-xl);
 }
 .archive-context > a span {
   margin-left: auto;
@@ -66,8 +66,8 @@
   gap: 4px;
   align-items: center;
   justify-content: end;
-  border-radius: 9px;
-  font-size: 11px;
+  border-radius: var(--round-s);
+  font-size: 12px;
   padding-block: 5px;
 }
 .archive-week a:not([aria-disabled]):hover,

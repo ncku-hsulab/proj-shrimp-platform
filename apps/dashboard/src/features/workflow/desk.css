@@ -43,7 +43,7 @@ main.page:has(.pond-desk) {
   text-align: left;
   width: 100%;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
 }
 .desk-ponds button:hover {
   background: var(--hover);

@@ -10,7 +10,7 @@
     "serve": "cd apps/api && go run ./cmd/api -demo -web ../dashboard/dist/client",
     "generate": "node scripts/contract.mjs",
     "types": "tsc --noEmit",
-    "lint": "oxlint --type-aware --deny-warnings",
+    "lint": "oxlint --type-aware --deny-warnings && node scripts/check-css.mjs",
     "format": "oxfmt --write && pnpm format:go",
     "format:go": "cd apps/api && gofmt -w cmd internal",
     "format:check": "oxfmt --check",

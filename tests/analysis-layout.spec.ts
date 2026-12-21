@@ -156,7 +156,15 @@ test("同批分池只顯示一個批次標題，搜尋與分類捲動後仍可�
   await expect(page.locator(".lineage-list h2")).toContainText("1");
   await choose(page.getByRole("combobox", { name: "選擇家系" }), "*");
   await checkPinned(page, ".lineage-tools");
-  await expect(page.getByRole("searchbox", { name: "搜尋子代" })).toBeInViewport();
+  const find = page.getByRole("button", { name: "查找方式與搜尋" });
+  await expect(find).toBeInViewport();
+  await find.click();
+  const sheet = page.getByRole("dialog", { name: "查找子代" });
+  await sheet.getByRole("button", { name: "池位" }).click();
+  await sheet.getByRole("searchbox", { name: "搜尋子代" }).fill("NR2-3");
+  await sheet.getByRole("button", { name: "套用篩選" }).click();
+  await expect(page.getByRole("combobox", { name: "選擇池位" })).toBeVisible();
+  await expect(find).toHaveText("篩選 2");
 });
 
 test("同一日曆可編輯起訖日，取消時保留原區間", async ({ page }) => {

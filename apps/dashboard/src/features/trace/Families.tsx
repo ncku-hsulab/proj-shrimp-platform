@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Segments } from "@ui";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
@@ -7,11 +8,31 @@ import { fmt } from "@/lib/farm";
 import { RosterHeading } from "@/components/RosterHeading";
 import { SearchBox } from "@/components/FarmControls";
 import { Empty } from "@/components/States";
+import { useSteps } from "@/components/HistoricalLedger";
+import { CycleStartButton } from "@/components/CycleStartButton";
 import { ProfileEditor } from "./ProfileEditor";
 import "./family-roster.css";
 
+// Reconstructed batches describe the past. They become current only after
+// someone confirms what is in the pond, so offer both ways forward.
+function ArchivedFamilies() {
+  const steps = useSteps();
+  const count = new Set(steps.data?.map((s) => s.batch)).size;
+  return (
+    <Empty
+      title="還沒有確認在池的批次"
+      detail={count ? "歷史資料已整理出 " + count + " 批，盤點後就會列在這裡。" : undefined}
+    >
+      <CycleStartButton inventory="開始盤點" />
+      <Link className="btn" to="/batches">
+        查看歷史批次
+      </Link>
+    </Empty>
+  );
+}
+
 export function Families() {
-  const { site, board } = useApp();
+  const { site, board, user } = useApp();
   const [term, find] = useWorkspaceState("familyTerm/" + site, "");
   const [filter, change] = useWorkspaceState<"all" | "current" | "transit">(
     "familyFilter/" + site,
@@ -114,7 +135,12 @@ export function Families() {
           <ChevronRight size={17} aria-hidden />
         </button>
       ))}
-      {!matches.length && <Empty title={term ? "找不到相符批次" : "目前沒有符合的批次"} />}
+      {!matches.length &&
+        (rows.length || !user.archive ? (
+          <Empty title={term ? "找不到相符批次" : "目前沒有符合的批次"} />
+        ) : (
+          <ArchivedFamilies />
+        ))}
       {focused && (
         <ProfileEditor key={focused.id} batch={focused} close={() => open("")} fromRoster />
       )}

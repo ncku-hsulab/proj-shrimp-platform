@@ -44,8 +44,11 @@ func timestamp(t time.Time) string { return t.In(taipei).Format(clockLayout) }
 func parsed(s string) time.Time    { t, _ := time.Parse(time.RFC3339, s); return t }
 
 type Store struct {
-	db  *sql.DB
-	now func() time.Time
+	db *sql.DB
+	// reads never waits behind a long query on the writer's only connection.
+	// In-memory databases exist on one connection, so there both are the same.
+	reads *sql.DB
+	now   func() time.Time
 }
 
 func Open(path string) (*Store, error) {
@@ -73,15 +76,34 @@ func Open(path string) (*Store, error) {
 	}
 	// One writer for the local node. Keep the connection alive for in-memory tests.
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, now: time.Now}
+	s := &Store{db: db, reads: db, now: time.Now}
 	if err = s.migrate(); err != nil {
 		db.Close()
 		return nil, err
 	}
+	if path == ":memory:" {
+		return s, nil
+	}
+	// WAL readers see the last committed state while a write is in progress.
+	s.reads, err = sql.Open("sqlite", dsn+"?_pragma=query_only(1)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	s.reads.SetMaxOpenConns(readers)
+	s.reads.SetMaxIdleConns(readers)
 	return s, nil
 }
 
-func (s *Store) Close() error { return s.db.Close() }
+// The dashboard opens with about five independent reads.
+const readers = 4
+
+func (s *Store) Close() error {
+	if s.reads != s.db {
+		return errors.Join(s.reads.Close(), s.db.Close())
+	}
+	return s.db.Close()
+}
 
 func (s *Store) migrate() error {
 	tx, err := s.db.Begin()

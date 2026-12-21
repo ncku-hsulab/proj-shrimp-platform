@@ -19,6 +19,21 @@ import "./ledger.css";
 import "./archive.css";
 import { sites } from "@/lib/farm";
 
+// An empty system ledger is not an empty history: the imported sheets are one
+// step away and must not look like missing data.
+function NoRecords({ refined, archive }: { refined: boolean; archive?: () => void }) {
+  if (refined || !archive)
+    return <Empty title="沒有相符的作業" detail="請試試其他日期或篩選條件。" />;
+  return (
+    <Empty title="系統內還沒有新登記" detail="過去的紙本與 Excel 紀錄保存在歷史原表。">
+      <Button onClick={archive}>
+        <Files size={16} />
+        查看歷史原表
+      </Button>
+    </Empty>
+  );
+}
+
 const Archive = lazy(() => import("./Archive"));
 export function Records() {
   const [history, setHistory] = useWorkspaceState("sourceHistory", false);
@@ -139,7 +154,10 @@ export function Records() {
           ) : !rows.length && query.error ? (
             <Problem error={query.error} retry={() => void query.refetch()} />
           ) : rows.length === 0 ? (
-            <Empty title="沒有相符的作業" detail="請試試其他日期或篩選條件。" />
+            <NoRecords
+              refined={Object.keys(filter).some((key) => key !== "site")}
+              archive={user.archive ? () => setHistory(true) : undefined}
+            />
           ) : null}
           {rows.length > 0 && (
             <LogResults

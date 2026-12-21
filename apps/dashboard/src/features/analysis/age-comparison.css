@@ -65,7 +65,7 @@
 .age-family > button {
   padding: 7px 10px;
   min-height: 40px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   gap: 6px;
 }
 .age-family > button > span:first-child {

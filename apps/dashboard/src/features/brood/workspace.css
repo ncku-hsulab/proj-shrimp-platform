@@ -64,7 +64,7 @@
 }
 .brood-tools .btn.sm,
 .brood-actions .btn.sm {
-  border-radius: 8px;
+  border-radius: var(--round-s);
   min-height: 35px;
   gap: 6px;
 }
@@ -89,7 +89,7 @@
 }
 .brood-notice {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--round-s);
   background: var(--tint);
   color: var(--muted);
   font-size: 13px;

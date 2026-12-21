@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ArrowLeftRight,
   Check,
+  History,
 } from "lucide-react";
 import { useDraftRows, Button, Disclosure, Segments, AutoHeight, SpringCheck } from "@ui";
 import { useApp } from "@/app/context";
@@ -23,6 +24,9 @@ import { StepNumber } from "./Quantity";
 import { hasAmounts, quantityStep } from "./quantity";
 import { FeedInventory, FeedMark } from "./FeedInventory";
 import { chosenLines, feedOptions, portionPatch, type FeedOption } from "./feedOptions";
+import { previousFeed } from "./previousFeed";
+import { shortDate } from "@/lib/time";
+import { fmt } from "@/lib/farm";
 import "./feeding.css";
 import "./feed-inventory.css";
 
@@ -66,6 +70,23 @@ export function Feeding({ draft, request, change }: DraftProps) {
     lines.some((l) => Number(l.offered) > 0 || Number(l.residual) > 0 || l.residualSeen === "true");
   const active = focus === null ? undefined : lines[focus];
   const adding = !active && (picking || (!lines.length && !stopped));
+  const prior =
+    event || lines.length || stopped
+      ? undefined
+      : previousFeed(recent.data?.pages.flatMap((p) => p.items) ?? [], items, {
+          cycleId: draft.entry.cycleId,
+          day: values.day || draft.when.slice(0, 10),
+          meal: byMeal ? Number(values.meal) || undefined : undefined,
+        });
+  function repeat() {
+    if (!prior) return;
+    change(
+      "lines",
+      prior.lines.map((row) => ({ ...row, localKey: crypto.randomUUID() })),
+    );
+    pick(false);
+    setFocus(prior.lines.length === 1 ? 0 : null);
+  }
   const group = useId();
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -249,7 +270,27 @@ export function Feeding({ draft, request, change }: DraftProps) {
                 )}
               </section>
             ) : adding ? (
-              shelf(add)
+              <>
+                {prior && (
+                  <button type="button" className="feed-repeat" onClick={repeat}>
+                    <History size={18} aria-hidden />
+                    <span>
+                      <strong>
+                        帶入 {shortDate(prior.day)}
+                        {prior.meal ? " 第 " + prior.meal + " 餐" : ""}
+                      </strong>
+                      <small>
+                        {prior.lines
+                          .map((l) => l.code + " " + fmt(Number(l.offered)) + " " + l.unit)
+                          .join("、")}
+                        {prior.skipped.length > 0 && "（" + prior.skipped.join("、") + " 請另選）"}
+                      </small>
+                    </span>
+                    <ChevronRight size={16} aria-hidden />
+                  </button>
+                )}
+                {shelf(add)}
+              </>
             ) : (
               <>
                 <div className="split">

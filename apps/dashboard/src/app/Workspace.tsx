@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense, useEffect, useCallback, type ReactNode } from "react";
+import { useRef, useState, lazy, Suspense, useEffect, useCallback, type ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Notice, useNotice } from "@ui";
 import { CloudOff } from "lucide-react";
@@ -20,7 +20,7 @@ const CycleStart = lazy(() => import("@/features/workflow/CycleStart"));
 const Editor = lazy(() => import("@/features/editor/Editor"));
 const EventViewer = lazy(() => import("@/features/ledger/EventViewer"));
 
-// A location preference lives for one tab. Drafts and queries never enter storage.
+// A location preference lives for one tab. Queries never enter storage.
 const siteKey = "field.location";
 function initialSite(user: Session): Site {
   try {
@@ -58,16 +58,25 @@ export function Workspace({
   const [editor, setEditor] = useState<EditRequest>();
   const [event, setEvent] = useState<Event>();
   const { current, dismiss, notice } = useNotice();
+  const [drafts] = useWorkspaceState<Record<string, unknown>>("editorDrafts", {});
+  const unsent = useRef(drafts);
+  useEffect(() => {
+    unsent.current = drafts;
+  }, [drafts]);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
+    const update = () => {
+      setOnline(navigator.onLine);
+      const waiting = Object.keys(unsent.current).length;
+      if (navigator.onLine && waiting) notice("連線恢復，有 " + waiting + " 筆草稿尚未送出");
+    };
     window.addEventListener("offline", update);
     window.addEventListener("online", update);
     return () => {
       window.removeEventListener("offline", update);
       window.removeEventListener("online", update);
     };
-  }, []);
+  }, [notice]);
   const select = useCallback(
     (next: Site, code?: string) => {
       try {
@@ -140,7 +149,7 @@ export function Workspace({
         {(!online || boardQuery.isError) && (
           <div aria-live="polite" className="offline">
             <CloudOff size={16} />
-            目前顯示上次取得的資料。連線恢復後會更新，未送出的作業請重新送出。
+            目前顯示上次取得的資料。連線恢復後會更新。未送出的作業已留成草稿。
             <button type="button" onClick={() => void boardQuery.refetch()}>
               重試
             </button>

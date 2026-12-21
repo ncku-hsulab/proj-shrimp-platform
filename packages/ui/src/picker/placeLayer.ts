@@ -19,6 +19,7 @@ export function position(layer: HTMLElement, anchor: HTMLElement, kind: LayerKin
     (view?.width ?? document.documentElement.clientWidth) -
     Math.max(10, parseFloat(pad.getPropertyValue("--inset-right")) || 0);
   const calendar = kind === "calendar";
+  if (kind === "menu") matchTrigger(layer, anchor, frame.height);
   const preferredWidth = parseFloat(pad.getPropertyValue("--picker-width"));
   const menuWidth = preferredWidth || clamp(frame.width + 12, 226, 520);
   const width = Math.min(right - left, calendar ? 346 : menuWidth);
@@ -88,6 +89,17 @@ export function position(layer: HTMLElement, anchor: HTMLElement, kind: LayerKin
   layer.style.top = y + "px";
   setOrigin(layer, frame, x, y);
   layer.dataset.placed = "";
+}
+
+// A compact trigger opens a compact list. Touch screens keep a full-size
+// target whatever the trigger looks like.
+function matchTrigger(layer: HTMLElement, anchor: HTMLElement, height: number) {
+  const label = anchor.querySelector("span:not(.sr-only)") ?? anchor;
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const row = touch ? 44 : clamp(Math.round(height), 32, 44);
+  const text = clamp(parseFloat(getComputedStyle(label).fontSize) || 15, touch ? 15 : 13, 16);
+  layer.style.setProperty("--picker-row", row + "px");
+  layer.style.setProperty("--picker-text", text + "px");
 }
 
 // Filtering changes the height and the active row without moving the search

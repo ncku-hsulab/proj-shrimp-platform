@@ -23,7 +23,7 @@
   inset-inline: 0;
   height: 44px;
   background: var(--sheet-control);
-  border-radius: 13px;
+  border-radius: var(--round-m);
   z-index: -1;
 }
 .clock-segment {
@@ -33,7 +33,7 @@
   overflow: hidden;
   position: relative;
   outline-offset: -3px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   touch-action: none;
   cursor: grab;
   mask-image: linear-gradient(transparent, black 20%, black 80%, transparent);

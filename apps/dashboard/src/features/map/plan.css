@@ -156,7 +156,7 @@
   stroke: var(--ink);
   stroke-width: 1.25;
 }
-@media (max-width: 680px) {
+@media (max-width: 640px) {
   .plan-scroll:not([data-zoomed]) .site-figure[data-tilt] .plan-label text {
     font-size: 32px;
   }

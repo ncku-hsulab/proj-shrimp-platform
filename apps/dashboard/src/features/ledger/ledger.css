@@ -57,7 +57,7 @@ main.page:has(> .log-panel) {
   min-width: 0;
 }
 .record-search .search input[type="search"] {
-  border-radius: 14px;
+  border-radius: var(--round-l);
   min-height: 42px;
 }
 .record-search .search:focus-within svg {
@@ -101,7 +101,7 @@ main.page:has(> .log-panel) {
     background: var(--hover);
   }
 }
-@media (min-width: 741px) {
+@media (min-width: 761px) {
   .page .page-head.ledger-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -117,7 +117,7 @@ main.page:has(> .log-panel) {
     flex-wrap: nowrap;
   }
 }
-@media (max-width: 740px) {
+@media (max-width: 760px) {
   main.page:has(> .log-panel) {
     padding-top: 4px;
   }
@@ -149,7 +149,7 @@ main.page:has(> .log-panel) {
     min-height: 40px;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 640px) {
   main:has(.page-create) .log-window {
     --operation-gap: calc(82px + env(safe-area-inset-bottom));
   }

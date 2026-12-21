@@ -228,7 +228,7 @@
   min-width: 44px;
   padding: 0 10px;
   font-size: 14px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   justify-content: center;
   gap: 7px;
   color: var(--muted);
@@ -298,7 +298,7 @@
   margin-right: -8px;
   gap: 3px;
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .route-bar {
     margin-block: -10px 8px;
   }
@@ -319,7 +319,7 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .route-current {
     font-size: 18px;
     gap: 6px;
@@ -332,7 +332,7 @@
     font-size: 14px;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .route-tools a > span {
     display: none;
   }
@@ -340,7 +340,7 @@
     gap: 0;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 374px) {
   .route-current {
     font-size: 17px;
   }
@@ -415,7 +415,7 @@
     opacity: 1;
   }
 }
-@media (min-width: 701px) {
+@media (min-width: 761px) {
   .route-bar:has([data-flow-label]) .route-parent:first-child .route-back-arrow {
     display: block;
   }

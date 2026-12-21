@@ -1,3 +1,4 @@
+import { mass, massInGrams } from "@/lib/mass";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShrimpMark } from "./ShrimpMark";
@@ -12,8 +13,7 @@ export function readingDescription(series: Lines) {
         line.name,
         last.date,
         "均重",
-        last.value.toFixed(2),
-        "克／尾",
+        mass(last.value) + "／尾",
         last.coverage,
         last.method,
       ].join(" ");
@@ -84,7 +84,7 @@ export function WeightReadings({ series }: { series: Lines }) {
         <span key={line.sex}>
           <ShrimpMark line={line} />
           {line.sex === "mixed" ? "未分" : line.sex === "male" ? "公" : "母"}{" "}
-          <strong>{line.points.at(-1)!.value.toFixed(2)}</strong>
+          <strong>{massInGrams(line.points.at(-1)!.value)}</strong>
         </span>
       ))}
       {position &&
@@ -105,7 +105,7 @@ export function WeightReadings({ series }: { series: Lines }) {
                 <div key={line.sex}>
                   <ShrimpMark line={line} />
                   <span>{line.name}</span>
-                  <b>{p.value.toFixed(2)} g／尾</b>
+                  <b>{mass(p.value)}／尾</b>
                   <small>
                     {p.date} · {p.coverage} · {p.method}
                   </small>

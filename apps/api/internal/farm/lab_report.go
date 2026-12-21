@@ -120,6 +120,6 @@ func (s *Store) ReportContent(ctx context.Context, actor Actor, id string) ([]by
 		return nil, err
 	}
 	var data []byte
-	err := s.db.QueryRowContext(ctx, "SELECT content FROM lab_reports WHERE id=?", id).Scan(&data)
+	err := s.reads.QueryRowContext(ctx, "SELECT content FROM lab_reports WHERE id=?", id).Scan(&data)
 	return data, err
 }

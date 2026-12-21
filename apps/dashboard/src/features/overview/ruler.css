@@ -16,7 +16,7 @@
 }
 .time-link small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .ruler-track {
@@ -108,7 +108,7 @@
   white-space: nowrap;
   background: var(--raised);
   box-shadow: var(--shade);
-  border-radius: 10px;
+  border-radius: var(--round-m);
   pointer-events: none;
 }
 .time-reset {
@@ -116,7 +116,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--round-s);
   background: var(--tint);
 }
 @media (max-height: 760px) and (min-width: 961px) {
@@ -125,7 +125,7 @@
     padding-top: 12px;
   }
 }
-@media (max-width: 1120px) {
+@media (max-width: 1180px) {
   .history-ruler {
     gap: 15px;
   }
@@ -142,7 +142,7 @@
   place-items: center;
   width: 28px;
   height: 36px;
-  border-radius: 22px;
+  border-radius: var(--round-xl);
   color: var(--muted);
   transition: background var(--fast);
 }
@@ -180,7 +180,7 @@
 }
 .tick-tag small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -202,20 +202,20 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 6px;
   color: var(--muted);
   background: var(--paper);
-  border-radius: 14px;
+  border-radius: var(--round-l);
   white-space: nowrap;
   z-index: 3;
 }
 .time-latest:hover {
   color: var(--ink);
 }
-@media (max-width: 500px) {
+@media (max-width: 540px) {
   .time-latest {
-    font-size: 10px;
+    font-size: 12px;
     left: -12px;
   }
 }

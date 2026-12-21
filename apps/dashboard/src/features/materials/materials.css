@@ -43,7 +43,7 @@
 @media (hover: hover) {
   .material-list button:hover {
     background: var(--hover);
-    border-radius: 12px;
+    border-radius: var(--round-m);
   }
 }
 .material-list :is(svg, time, .material-kind, .material-name > span, .material-unit small),

@@ -21,10 +21,14 @@ import {
 } from "@/lib/workflow";
 import { fmt, balance, getBatch, matchesPond, writable, statusNames } from "@/lib/farm";
 import { formatTime, shortDate } from "@/lib/time";
+import { doneToday, remaining } from "@/lib/progress";
 import type { Pond } from "@/api/types";
 import { AssignmentDrafts, assignmentRequest } from "./AssignmentDrafts";
 import { BeforeClosure } from "./BeforeClosure";
 import { useDailyFeed, labelOfFeed } from "./useDailyFeed";
+
+// Walked pond by pond. Transfers, harvests and closures each need their own decision.
+const sequential: Assignment[] = ["water", "feed", "sample", "check", "checklist", "additive"];
 
 function reading(p: Pond, task: Assignment) {
   if (task === "sample") {
@@ -75,6 +79,8 @@ export function PondAssignments({
   const [view, choose] = useWorkspaceState<"grid" | "list">("assignment-layout/" + site, "grid");
   const grid = view === "grid";
   const closing = task === "close";
+  const zoneNames = [...new Set(visible.map((p) => p.zone))];
+  const ordered = grid ? zoneNames.flatMap((z) => visible.filter((p) => p.zone === z)) : visible;
   const ready = closing ? visible.filter((p) => balance(p) === 0) : visible;
   const waiting = closing ? visible.filter((p) => balance(p) > 0) : [];
   function begin(p: Pond) {
@@ -84,7 +90,15 @@ export function PondAssignments({
     const original = requiresReference(p) ? feed.existing(p) : undefined;
     if (original) return inspect(original);
     if (closing && balance(p) > 0) return review(p);
-    edit(assignmentRequest(p, task, daily ? feed.day : undefined));
+    const done = daily
+      ? (other: Pond) => !feed.ready(other) || !!feed.existing(other)
+      : ["water", "feed", "sample"].includes(task)
+        ? (other: Pond) => doneToday(other, task, board.now)
+        : undefined;
+    edit({
+      ...assignmentRequest(p, task, daily ? feed.day : undefined),
+      queue: sequential.includes(task) ? remaining(ordered, p.code, done) : undefined,
+    });
   }
   function metric(p: Pond) {
     if (!canWrite) return "查看紀錄";

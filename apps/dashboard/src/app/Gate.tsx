@@ -5,6 +5,7 @@ import { ApiError } from "@/api/client";
 import type { Services } from "@/api/queries";
 import { WorkspaceState } from "./state";
 import { Workspace } from "./Workspace";
+import { clearDrafts } from "./draftStore";
 import { Startup } from "./Startup";
 import { Problem } from "@/components/States";
 
@@ -17,6 +18,7 @@ export function Gate({ services, children }: { services: Services; children: Rea
   function logout() {
     setKey("");
     setFailed(false);
+    clearDrafts();
     services.signOut();
   }
   if (session.error instanceof ApiError && session.error.status === 401) {
@@ -65,7 +67,7 @@ export function Gate({ services, children }: { services: Services; children: Rea
   return (
     <Startup session={!!session.data} paused={session.data ? board.isPaused : session.isPaused}>
       {session.data && board.data && (
-        <WorkspaceState key={session.data.name}>
+        <WorkspaceState key={session.data.name} owner={session.data.name}>
           <Workspace services={services} boardQuery={board} user={session.data} logout={logout}>
             {children}
           </Workspace>

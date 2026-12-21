@@ -46,7 +46,7 @@
 .sheet-grip {
   display: none;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .sheet-grip {
     display: grid;
     place-items: center;
@@ -82,7 +82,7 @@
     font-size: max(16px, var(--input-size, 1rem)) !important;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .dialog .dialog-footer {
     padding-block: 8px calc(10px + env(safe-area-inset-bottom));
   }

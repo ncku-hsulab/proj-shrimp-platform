@@ -3,16 +3,30 @@ import {
   CalendarRange,
   ClipboardPenLine,
   MessageSquareText,
+  Check,
+  ClipboardCheck,
   Droplets,
+  Mars,
   Route,
+  Shell,
+  Shrimp,
   TriangleAlert,
+  Utensils,
+  Venus,
+  type LucideIcon,
 } from "lucide-react";
 import { Disclosure, LiquidGauge, Selector } from "@ui";
 import { journals } from "@/lib/farm";
 import { Input, QuickPick, type InputProps } from "./Inputs";
+import { sexBalance } from "./inspection";
+import { Tally } from "./Tally";
 import "./journal-fields.css";
 import { usePhrases } from "./phrases";
 
+const measureIcons: Partial<Record<string, LucideIcon>> = {
+  換水: Droplets,
+  減料: Utensils,
+};
 const symbols = {
   operation: ClipboardPenLine,
   incident: TriangleAlert,
@@ -32,6 +46,7 @@ export function JournalFields({ fields, set }: InputProps) {
   const [showFollowup, setShowFollowup] = useState(
     fields.kind !== "operation" || !!followup.length,
   );
+  const [showWater, setShowWater] = useState(!!water);
   const phrases = usePhrases(showFollowup);
   return (
     <>
@@ -53,6 +68,7 @@ export function JournalFields({ fields, set }: InputProps) {
           </option>
         ))}
       </Selector>
+      {fields.kind === "operation" && <Measures {...controls} water={() => setShowWater(true)} />}
       <Input
         name="text"
         label="記事內容"
@@ -65,7 +81,8 @@ export function JournalFields({ fields, set }: InputProps) {
         <Disclosure
           label="換水比例"
           icon={<Droplets size={18} aria-hidden />}
-          initial={!!water}
+          open={showWater}
+          onOpenChange={setShowWater}
           summary={water && water + "%"}
         >
           <LiquidGauge
@@ -111,17 +128,101 @@ export function JournalFields({ fields, set }: InputProps) {
 
 export function InspectionFields(controls: InputProps) {
   const options = { "": "未確認", yes: "有", no: "無" };
+  const balance = sexBalance(controls.fields);
   return (
     <>
-      <Input {...controls} name="count" label="在池隻數" type="int" adjust={{ unit: "隻" }} />
-      <Input {...controls} name="femaleCount" label="母蝦隻數" type="int" adjust={{ unit: "隻" }} />
-      <Input {...controls} name="maleCount" label="公蝦隻數" type="int" adjust={{ unit: "隻" }} />
-      <Input {...controls} name="molts" label="脫殼數" type="int" adjust={{ unit: "隻" }} />
-      <Input {...controls} name="deaths" label="死亡觀察數" type="int" adjust={{ unit: "隻" }} />
-      <p className="fine">死亡觀察不扣庫存。</p>
+      <div className="span tally-list">
+        <Tally
+          {...controls}
+          large
+          name="count"
+          label="在池"
+          icon={<Shrimp size={20} aria-hidden />}
+        />
+        <div className="tally-pair">
+          <Tally
+            {...controls}
+            name="femaleCount"
+            label="母蝦"
+            icon={<Venus size={18} aria-hidden />}
+          />
+          <Tally
+            {...controls}
+            name="maleCount"
+            label="公蝦"
+            icon={<Mars size={18} aria-hidden />}
+          />
+        </div>
+        {balance && (
+          <output className="inspection-balance" data-state={balance.state}>
+            {balance.state === "match" ? (
+              <>
+                <Check size={16} aria-hidden /> 公母合計相符
+              </>
+            ) : balance.state === "differs" ? (
+              <>
+                <TriangleAlert size={16} aria-hidden /> 公母合計 {balance.sexed} 隻，與在池數差{" "}
+                {balance.difference} 隻
+              </>
+            ) : (
+              <>
+                公母合計 {balance.sexed} 隻
+                <button
+                  type="button"
+                  className="inline-link"
+                  onClick={() => controls.set("count", String(balance.sexed))}
+                >
+                  填入在池數
+                </button>
+              </>
+            )}
+          </output>
+        )}
+      </div>
+      <div className="span tally-pair">
+        <Tally {...controls} name="molts" label="脫殼" icon={<Shell size={18} aria-hidden />} />
+        <Tally
+          {...controls}
+          name="deaths"
+          label="死亡"
+          tone="alert"
+          icon={<TriangleAlert size={18} aria-hidden />}
+          aside="僅記觀察，不扣庫存"
+        />
+      </div>
       <QuickPick {...controls} name="residualM" label="殘餌 M" options={options} />
       <QuickPick {...controls} name="residualK" label="殘餌 K" options={options} />
     </>
+  );
+}
+
+// Common measures become the first words of the note. The site's own list is
+// maintained under 處置快捷語, only water exchange has a value of its own.
+function Measures({ fields, set, water }: InputProps & { water: () => void }) {
+  const phrases = usePhrases();
+  const parts = (fields.text ?? "").split("、").filter(Boolean);
+  const choices = ["換水", "減料", ...(phrases.data?.responses ?? [])];
+  return (
+    <fieldset className="span measures" aria-label="本次措施">
+      {[...new Set(choices)].map((name) => {
+        const Icon = measureIcons[name] ?? ClipboardCheck;
+        const chosen = parts.includes(name);
+        return (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={chosen}
+            onClick={() => {
+              set("text", (chosen ? parts.filter((p) => p !== name) : [...parts, name]).join("、"));
+              if (name === "換水" && !chosen) water();
+            }}
+          >
+            <Icon size={20} aria-hidden />
+            {name}
+          </button>
+        );
+      })}
+    </fieldset>
   );
 }
 

@@ -62,7 +62,7 @@
   box-shadow:
     0 2px 6px #06070b0f,
     0 10px 32px -6px #06070b29;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   isolation: isolate;
   user-select: none;
   -webkit-user-select: none;

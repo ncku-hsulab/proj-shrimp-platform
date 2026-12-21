@@ -42,7 +42,7 @@ func (v RevisionSnapshot) VisibleTo(actor Actor) Revisions {
 // appends a work step. A paper row can acquire an entry exactly once.
 func (s *Store) RevisionSnapshot(ctx context.Context) (RevisionSnapshot, error) {
 	var v RevisionSnapshot
-	err := s.db.QueryRowContext(ctx, boardRevisionSQL+`,
+	err := s.reads.QueryRowContext(ctx, boardRevisionSQL+`,
 			(SELECT COALESCE(MAX(seq),0) FROM work_steps),
 			(SELECT COUNT(*) FROM event_photos),
 			(SELECT COALESCE(MAX(seq),0) FROM material_versions),

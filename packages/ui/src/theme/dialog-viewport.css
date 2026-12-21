@@ -10,7 +10,7 @@
   }
   .dialog {
     max-height: calc(var(--overlay-height, 100dvh) - var(--edge-top) - var(--edge-bottom));
-    border-radius: 21px;
+    border-radius: var(--round-xl);
   }
   .sheet-grip {
     display: none;

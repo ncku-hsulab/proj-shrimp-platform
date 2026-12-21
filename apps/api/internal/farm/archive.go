@@ -64,7 +64,7 @@ type ArchivePage struct {
 
 func (s *Store) HasArchive(ctx context.Context) (bool, error) {
 	var anyRows bool
-	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM source_records)").Scan(&anyRows)
+	err := s.reads.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM source_records)").Scan(&anyRows)
 	return anyRows, err
 }
 func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (ArchivePage, error) {
@@ -73,7 +73,7 @@ func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (Archi
 		return page, ErrForbidden
 	}
 	if q.Summary {
-		rows, err := s.db.QueryContext(ctx, `SELECT substr(day,1,7),count(*),count(DISTINCT nullif(pond,'')) FROM source_records WHERE site=? AND day GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]*' AND substr(day,6,2) BETWEEN '01' AND '12' GROUP BY 1 ORDER BY 1 DESC`, q.Site)
+		rows, err := s.reads.QueryContext(ctx, `SELECT substr(day,1,7),count(*),count(DISTINCT nullif(pond,'')) FROM source_records WHERE site=? AND day GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]*' AND substr(day,6,2) BETWEEN '01' AND '12' GROUP BY 1 ORDER BY 1 DESC`, q.Site)
 		if err != nil {
 			return page, err
 		}
@@ -89,7 +89,7 @@ func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (Archi
 		return page, rows.Err()
 	}
 	options := func(query string, list *[]string) error {
-		rows, err := s.db.QueryContext(ctx, query, q.Site)
+		rows, err := s.reads.QueryContext(ctx, query, q.Site)
 		if err != nil {
 			return err
 		}
@@ -131,10 +131,10 @@ func (s *Store) Archive(ctx context.Context, actor Actor, q ArchiveQuery) (Archi
 		where += " AND instr(lower(pond||' '||day||' '||kind||' '||fields||' '||source),lower(?))>0"
 		args = append(args, needle)
 	}
-	if err := s.db.QueryRowContext(ctx, "SELECT count(*)"+where, args...).Scan(&page.Total); err != nil {
+	if err := s.reads.QueryRowContext(ctx, "SELECT count(*)"+where, args...).Scan(&page.Total); err != nil {
 		return page, err
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT id,day,pond,kind,source,fields"+where+" ORDER BY day DESC,id DESC LIMIT 50 OFFSET ?", append(args, q.Offset)...)
+	rows, err := s.reads.QueryContext(ctx, "SELECT id,day,pond,kind,source,fields"+where+" ORDER BY day DESC,id DESC LIMIT 50 OFFSET ?", append(args, q.Offset)...)
 	if err != nil {
 		return page, err
 	}

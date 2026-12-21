@@ -63,7 +63,7 @@
   font-weight: 540;
   min-width: 68px;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   background: var(--control);
   white-space: nowrap;
 }
@@ -121,7 +121,7 @@
     min-width: 36px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 374px) {
   .moment-button {
     font-size: 14px;
   }

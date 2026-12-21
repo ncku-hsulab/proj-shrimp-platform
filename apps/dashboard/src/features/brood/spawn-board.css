@@ -1,0 +1,86 @@
+.spawn-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 20px;
+  align-items: start;
+  padding-bottom: 20px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.spawn-step {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.spawn-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 15px;
+  font-weight: 580;
+}
+.spawn-step h2 span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.spawn-step h2 svg {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.spawn-step[data-empty] h2 {
+  color: var(--muted);
+  font-weight: 480;
+}
+.spawn-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--round-l);
+  background: var(--field-fill);
+}
+.spawn-task[data-active] {
+  background: var(--field-active);
+}
+.spawn-task > button:first-child {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  align-content: center;
+  text-align: left;
+}
+.spawn-task strong {
+  font-size: 16px;
+  font-weight: 590;
+}
+.spawn-task button > span {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.spawn-task .btn {
+  flex: none;
+  min-height: 40px;
+}
+@media (max-width: 1180px) {
+  .spawn-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .spawn-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .spawn-step:not([data-empty]) {
+    padding-bottom: 8px;
+  }
+  .spawn-step h2 svg {
+    display: none;
+  }
+}

@@ -102,7 +102,7 @@
     padding-inline: 11px;
     font-size: 13px;
     background: var(--control);
-    border-radius: 12px;
+    border-radius: var(--round-m);
   }
   .exchange-options:is([aria-expanded="true"], [data-filtered="true"]) {
     color: var(--accent);
@@ -144,7 +144,7 @@
     grid-area: batch;
   }
   .exchange-line time {
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .exchange-state {
     grid-area: status;
@@ -233,7 +233,7 @@
     font-size: 12px;
   }
   .exchange-line time {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @container exchange (max-width:320px) {

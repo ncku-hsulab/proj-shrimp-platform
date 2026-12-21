@@ -37,7 +37,7 @@
   text-align: right;
 }
 .individual-month strong {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 580;
 }
 .individual-month small {
@@ -103,7 +103,7 @@
     font-size: 17px;
   }
   .individual-month small {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @container observations (width < 370px) {
@@ -136,7 +136,7 @@
   min-height: 38px;
   font-size: 14px;
 }
-@media screen and (max-width: 380px) {
+@media screen and (max-width: 374px) {
   .report-work .inline-link {
     font-size: 13px;
   }
@@ -154,7 +154,7 @@
 
 /* One row per observation. Keep the primary figures on the same baseline,
    with the sample range, stock estimate and comparison below each figure. */
-@media screen and (max-width: 860px) {
+@media screen and (max-width: 960px) {
   .report-samples :is(table, thead, tbody) {
     display: block;
   }

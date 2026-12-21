@@ -47,7 +47,7 @@
   transform: translate(calc(-50% - var(--delta, 0px)), calc(-100% + var(--rise, 0px)));
   pointer-events: none;
   font-variant-numeric: tabular-nums;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   padding: 7px 12px;
   white-space: nowrap;
   transition:
@@ -103,12 +103,12 @@
   order: 2;
 }
 .plan-controls .segments {
-  border-radius: 16px;
+  border-radius: var(--round-l);
   padding: 4px;
 }
 .plan-controls .segments button {
   min-height: 30px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   font-size: 12px;
   padding-inline: 11px;
 }
@@ -123,21 +123,21 @@
   font-size: 12px;
   height: 38px;
   padding: 0 13px;
-  border-radius: 16px;
+  border-radius: var(--round-l);
 }
 .map-tools {
   margin: 0;
   min-width: 0;
   padding: 3px;
   gap: 2px;
-  border-radius: 16px;
+  border-radius: var(--round-l);
 }
 .map-tools .zone-locator {
   height: 32px;
 }
 .map-tools .zone-locator:hover {
   background: var(--hover);
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .map-tools .zone-locator span {
   white-space: nowrap;
@@ -151,7 +151,7 @@
   width: 32px;
   min-width: 32px;
   min-height: 32px;
-  border-radius: 11px;
+  border-radius: var(--round-m);
 }
 .map-tools svg {
   width: 16px;

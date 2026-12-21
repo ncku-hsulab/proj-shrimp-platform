@@ -8,7 +8,13 @@ import { useWorkspaceState } from "@/app/state";
 
 import { tagSources } from "./draft";
 import { BroodStart } from "./BroodStart";
-export function BroodPage({ embedded = false }: { embedded?: boolean }) {
+export function BroodPage({
+  embedded = false,
+  spawning = false,
+}: {
+  embedded?: boolean;
+  spawning?: boolean;
+}) {
   const { queries, board, user, save, site, area } = useApp();
   const data = useQuery({ ...queries.brood(), enabled: site === "annan" });
   const [tag] = useWorkspaceState("focusTag", "");
@@ -31,6 +37,7 @@ export function BroodPage({ embedded = false }: { embedded?: boolean }) {
   return (
     <BroodPanel
       embedded={embedded}
+      spawning={spawning}
       board={board}
       brood={data.data}
       canWrite={canWrite}

@@ -11,7 +11,7 @@
   position: relative;
   cursor: ns-resize;
   flex: none;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -37,7 +37,7 @@
   width: 23px;
   height: 4px;
   background: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--round-s);
   box-shadow: 0 0 0 2px var(--sheet);
   pointer-events: none;
 }
@@ -56,7 +56,7 @@
   align-items: center;
   gap: 3px;
   min-height: 44px;
-  border-radius: 22px;
+  border-radius: var(--round-xl);
   font-variant-numeric: tabular-nums;
 }
 .gauge-readout label {
@@ -79,7 +79,7 @@
 }
 .gauge-readout label:focus-within {
   background: var(--field-fill);
-  border-radius: 12px;
+  border-radius: var(--round-m);
   padding-right: 3px;
 }
 .gauge-readout input[type="number"]:focus-visible {

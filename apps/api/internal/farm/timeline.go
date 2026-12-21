@@ -21,7 +21,7 @@ func (s *Store) Timeline(ctx context.Context, actor Actor, site string) (Timelin
 		return t, ErrForbidden
 	}
 	now := timestamp(s.now())
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := s.reads.QueryContext(ctx, `
 	SELECT day, sum(sources), sum(events), max(latest) FROM (
 		SELECT day, count(*) AS sources, 0 AS events, '' AS latest
 		FROM source_records WHERE site=? AND day BETWEEN '1900-01-01' AND ?

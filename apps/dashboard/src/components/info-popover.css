@@ -29,7 +29,7 @@
   font-size: 13px;
   line-height: 1.6;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--round-l);
   box-shadow: var(--material-shadow);
 }
 .info-popover strong {

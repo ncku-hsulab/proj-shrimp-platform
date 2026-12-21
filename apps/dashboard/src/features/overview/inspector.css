@@ -177,7 +177,7 @@
 .measure-select .segments button {
   height: 36px;
   padding: 4px 10px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   font-size: 14px;
 }
 .measure-select .segment-thumb {
@@ -255,10 +255,10 @@
   line-height: 1.95;
 }
 .readings span small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .readings > div > small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .water-foot {
   margin-top: 6px;
@@ -288,7 +288,7 @@
   font-size: 14px;
   min-height: 44px;
   padding-inline: 6px;
-  border-radius: 16px;
+  border-radius: var(--round-l);
 }
 .idle-pond {
   padding-block: 26px;
@@ -334,12 +334,12 @@
 .dialog:has(.pond-panel) .dialog-head h2 {
   font-size: 23px;
 }
-@media (max-width: 355px) {
+@media (max-width: 374px) {
   .measure-select .segments button {
     padding-inline: 8px;
   }
   .measure-context {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (min-width: 961px) and (max-height: 800px) {
@@ -398,7 +398,7 @@
   gap: 10px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--round-l);
   margin-block: 14px;
   min-width: 0;
   overflow-wrap: anywhere;

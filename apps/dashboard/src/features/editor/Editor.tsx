@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { isAdditive } from "../materials/catalog";
 import { actions, available } from "@/lib/workflow";
 import { TaskMark, isFrequent } from "./TaskMark";
-import { useState, useId } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import {
   ArrowLeftRight,
   ClipboardPenLine,
@@ -17,6 +17,7 @@ import {
   Utensils,
   Waves,
   ArrowLeft,
+  ArrowRight,
 } from "lucide-react";
 import { AutoHeight, Selector, Button, Dialog, useDialogStep } from "@ui";
 import { useApp, type EditRequest, type EditorKind } from "@/app/context";
@@ -46,7 +47,7 @@ export default function Editor({ request, close }: Props) {
   const [open, setOpen] = useState(true);
   const [kind, setKind] = useDialogStep<EditorKind>(request.kind);
   const [pond, setPond] = useState(request.pond);
-  const { board, user, queries } = useApp();
+  const { board, user, queries, select } = useApp();
   const catalog = useQuery({ ...queries.materials(pond.site), enabled: kind === "additive" });
   const setup =
     kind === "additive" &&
@@ -67,6 +68,30 @@ export default function Editor({ request, close }: Props) {
     : sites[pond.site] + " · " + pond.zone + " · " + pond.code;
   const [pending, setPending] = useState(false);
   const id = useId();
+  // Keep the sheet in place between ponds. Only the form inside is replaced.
+  const [visited, visit] = useState<string[]>([]);
+  const continuing = useRef(false);
+  const next = request.queue
+    ?.filter((code) => code !== pond.code && !visited.includes(code))
+    .map((code) => board.ponds.find((p) => p.site === pond.site && p.code === code))
+    .find((p) => !!p);
+  function finish() {
+    if (!continuing.current || !next) return setOpen(false);
+    continuing.current = false;
+    visit([...visited, pond.code]);
+    select(next.site, next.code);
+    setPond(next);
+  }
+  useEffect(() => {
+    if (!visited.length) return;
+    const fields = document
+      .getElementById(id)
+      ?.querySelectorAll<HTMLElement>(
+        "input:enabled:not([type=hidden], [type=checkbox], [hidden])",
+      );
+    // Custom controls keep a form value in an input without a box.
+    [...(fields ?? [])].find((el) => el.getClientRects().length)?.focus({ preventScroll: true });
+  }, [id, visited.length]);
   const [drafts] = useWorkspaceState<Record<string, Draft>>("editorDrafts", {});
   return (
     <Dialog
@@ -95,8 +120,29 @@ export default function Editor({ request, close }: Props) {
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               取消
             </Button>
+            {next && !setup && (
+              <Button
+                className="save-next"
+                disabled={pending}
+                onClick={() => {
+                  const form = document.getElementById(id);
+                  if (!(form instanceof HTMLFormElement)) return;
+                  continuing.current = true;
+                  form.requestSubmit();
+                }}
+              >
+                儲存，接 {next.code}
+                <ArrowRight size={16} aria-hidden />
+              </Button>
+            )}
             {!setup && (
-              <Button form={id} type="submit" variant="primary" loading={pending}>
+              <Button
+                form={id}
+                type="submit"
+                variant="primary"
+                loading={pending}
+                onClick={() => (continuing.current = false)}
+              >
                 {request.event ? "儲存更正" : kind === "receive" ? "確認簽收" : "儲存紀錄"}
               </Button>
             )}
@@ -112,7 +158,7 @@ export default function Editor({ request, close }: Props) {
           key={kind + pond.code}
           kind={kind}
           request={{ ...request, pond }}
-          close={() => setOpen(false)}
+          close={finish}
           setBusy={setPending}
           id={id}
         />

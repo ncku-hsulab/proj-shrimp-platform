@@ -415,6 +415,8 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
   await submit();
   await action("確認孵化");
   await field("N2 估計尾數").fill("480");
+  await expect(field("N2 暫置位置")).toHaveCount(0);
+  await dlg.getByRole("button", { name: /暫置、備缸與交班/ }).click();
   await field("N2 暫置位置").fill("測試暫置桶");
   await submit();
   await action("分配育苗缸");

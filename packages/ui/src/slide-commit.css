@@ -14,7 +14,7 @@
   font-size: 15px;
   font-weight: 590;
   line-height: 1.2;
-  border-radius: 28px;
+  border-radius: var(--round-xl);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -62,7 +62,7 @@
   color: inherit;
   background: var(--surface);
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .slide-commit {
     font-size: 14px;
     padding-inline-end: 8px;

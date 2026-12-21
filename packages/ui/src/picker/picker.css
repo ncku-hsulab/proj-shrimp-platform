@@ -59,7 +59,7 @@
   box-shadow:
     0 2px 5px #12141912,
     0 12px 42px -6px #0405093d;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   overflow: hidden;
   overscroll-behavior: contain;
   font-size: 15px;
@@ -111,12 +111,12 @@
     opacity: 0.74;
   }
   to {
-    clip-path: inset(0 round 20px);
+    clip-path: inset(0 round var(--picker-radius, var(--round-xl)));
   }
 }
 @keyframes picker-fold {
   from {
-    clip-path: inset(0 round 20px);
+    clip-path: inset(0 round var(--picker-radius, var(--round-xl)));
   }
   to {
     clip-path: var(--picker-start);
@@ -150,38 +150,52 @@
 .picker-options:focus-visible {
   outline: none;
 }
-.picker-options:focus-visible [data-current]:not([aria-selected="true"]) {
-  box-shadow: inset 0 0 0 2px var(--accent);
+.picker-options:focus-visible .picker-glide {
+  box-shadow: inset 0 0 0 1px var(--choice-edge);
 }
-.picker-search:focus-within {
-  box-shadow: inset 0 0 0 1px var(--accent);
+.picker-surface .picker-search:focus-within {
+  box-shadow: inset 0 0 0 1px var(--choice-edge);
+}
+/* One highlight follows the pointer and the arrow keys. The chosen value is
+   marked by weight and a check, so the two never read as two selections. */
+.picker-glide {
+  position: absolute;
+  inset: 0 6px auto;
+  border-radius: var(--round-m);
+  background: var(--hover);
+  opacity: 0;
+  pointer-events: none;
+}
+.picker-glide[data-ready] {
+  opacity: 1;
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 150ms ease,
+    opacity 100ms;
 }
 .picker-options > [role="option"] {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--picker-row, 44px);
+  position: relative;
   display: flex;
   align-items: center;
   text-align: start;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  transition: background-color 110ms;
+  padding: 4px 12px;
+  border-radius: var(--round-m);
+  font-size: var(--picker-text, inherit);
 }
 .picker-options > [role="option"] span {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
 }
-.picker-options > [role="option"][data-current] {
-  background-color: var(--hover);
-}
 .picker-options > [role="option"][aria-selected="true"] {
   color: var(--ink);
-  background: var(--accent-wash);
-  font-weight: 620;
+  font-weight: 650;
 }
 .picker-options > [role="option"] svg:last-child {
-  color: var(--accent);
+  color: var(--ink);
   flex-shrink: 0;
 }
 .picker-options > [role="option"]:active {
@@ -195,14 +209,15 @@
   align-items: center;
   flex: none;
   gap: 8px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   background: var(--field-fill);
   margin: 9px 9px 1px;
   padding-inline: 12px;
   color: var(--muted);
 }
 .picker-search input[type="search"]:not([hidden]) {
-  min-height: 40px;
+  min-height: max(36px, var(--picker-row, 40px) - 4px);
+  font-size: max(var(--picker-text, 15px), var(--input-size, 0px));
   flex: 1;
   box-shadow: none;
   outline: 0;
@@ -227,7 +242,7 @@
   color: var(--brand);
   padding-bottom: 6px;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .picker-surface,
   .choice-trigger,
   .date-trigger {
@@ -242,6 +257,9 @@
   .picker-surface[data-placed][data-state],
   .picker-shade[data-state] {
     animation: none;
+  }
+  .picker-glide[data-ready] {
+    transition: none;
   }
   .choice-trigger > svg:last-child {
     transition: none;

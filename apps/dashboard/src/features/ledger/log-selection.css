@@ -83,7 +83,7 @@
 .log-clear {
   border-radius: 100px;
 }
-@media (max-width: 740px) {
+@media (max-width: 760px) {
   .log-selection {
     margin-bottom: 8px;
     gap: 7px;

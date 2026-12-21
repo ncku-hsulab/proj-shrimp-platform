@@ -188,7 +188,7 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
               />
             )}
             <Fields profile={profile} board={board} d={d} spawn={spawn} update={patch} />
-            {d.action === "tag" ? (
+            {d.action === "tag" || d.action === "hatch" ? (
               <Disclosure className="span" label="備註" initial={!!d.note}>
                 <input
                   aria-label="備註"

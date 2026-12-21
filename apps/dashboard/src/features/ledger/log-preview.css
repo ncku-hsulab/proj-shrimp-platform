@@ -128,7 +128,7 @@
 .log-preview footer .btn {
   justify-content: space-between;
   width: 100%;
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 @media (prefers-reduced-motion: no-preference) {
   .log-preview-content {

@@ -17,6 +17,7 @@ import {
   type Mode,
 } from "./draft";
 import { applySampleCode, changeDate, type DayReference } from "./references";
+import { PreviousDay } from "./PreviousDay";
 import { ReferenceStatus } from "./ExistingEntries";
 import { RoundGrid } from "./RoundGrid";
 import type { RoundLookups } from "./useRoundReferences";
@@ -204,6 +205,17 @@ export function RoundEntry({
         <span className="rounds-keys">Enter 跳至下一池，Tab 移至下一欄。</span>
       </p>
       <ReferenceStatus state={references.status} />
+      {!water && references.ready && (
+        <PreviousDay
+          key={draft.when.slice(0, 10)}
+          board={board}
+          site={site}
+          ponds={visible}
+          draft={draft}
+          references={references}
+          update={update}
+        />
+      )}
       {hidden > 0 && (
         <output className="hint">
           另有 {hidden} 池已填寫，一併列入核對。

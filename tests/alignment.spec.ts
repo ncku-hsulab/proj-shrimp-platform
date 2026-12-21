@@ -35,7 +35,9 @@ async function alignment(page: Page, selectors: string[]) {
         // Only the active item in a collapsed rail stacks a caption below its
         // symbol. Check the pair against the control, then each ink run inside
         // its own line, so the two cannot accidentally mask one another.
-        const caption = control.querySelector(".nav-caption");
+        // The phone tab bar stacks every item the same way.
+        const tab = control.matches(".tab-bar *");
+        const caption = control.querySelector(tab ? ".tab-caption" : ".nav-caption");
         const stacked = caption && painted(caption) ? caption.getBoundingClientRect() : null;
         const symbol = stacked
           ? control.querySelector(".nav-symbol")!.getBoundingClientRect()

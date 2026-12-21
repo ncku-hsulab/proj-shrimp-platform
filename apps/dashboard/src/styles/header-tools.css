@@ -49,7 +49,7 @@
   white-space: nowrap;
   color: var(--paper);
   background: var(--ink);
-  border-radius: 10px;
+  border-radius: var(--round-m);
   box-shadow: var(--shade);
   padding: 7px 11px;
   font-size: 13px;

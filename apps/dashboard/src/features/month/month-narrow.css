@@ -47,7 +47,7 @@
     font-size: 13px;
   }
   .month-table tbody small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .month-table .month-pond {
     position: relative;
@@ -76,7 +76,7 @@
     height: 2px;
     margin-left: var(--pin);
     background: var(--line);
-    border-radius: 10px;
+    border-radius: var(--round-m);
   }
   .month-position i {
     display: block;
@@ -138,6 +138,6 @@
     max-width: 100%;
   }
   .month-table .month-pond small {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 }

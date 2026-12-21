@@ -48,3 +48,24 @@ export function draftRevision(draft: Draft, kind: EditorKind, board: Board) {
   }
   return { current, periodChanged, updatedDestinations, outdated, reviewed };
 }
+
+// Rebuild the request behind a saved draft. Corrections and receipts need their
+// original record, so they can only be resumed from where they were opened.
+export function requestFromSlot(slot: string, board: Board): EditRequest | undefined {
+  const [site, code, kind, variant, reference] = slot.split("/");
+  const pond = board.ponds.find((p) => p.site === site && p.code === code);
+  if (!pond) return;
+  const request: EditRequest = { pond, kind: kind as EditorKind };
+  if (variant === "send") Object.assign(request, { send: true, assignment: "send" });
+  else if (["close", "retain", "checklist", "move"].includes(variant))
+    Object.assign(request, { assignment: variant });
+  else if (variant) Object.assign(request, { journalKind: variant });
+  if (reference) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reference)) return;
+    Object.assign(
+      request,
+      kind === "feed" ? { feedDay: reference, assignment: "feed" } : { journalDate: reference },
+    );
+  }
+  return slotFor(request, request.kind ?? "water") === slot ? request : undefined;
+}

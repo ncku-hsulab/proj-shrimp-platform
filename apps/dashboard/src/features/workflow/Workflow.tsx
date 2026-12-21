@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
   ArrowUpRight,
   Boxes,
+  Check,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
@@ -42,6 +43,8 @@ import {
   phases,
 } from "@/lib/workflow";
 import { writable } from "@/lib/farm";
+import { stageProgress, taskProgress } from "@/lib/progress";
+import { SiteDrafts } from "./SiteDrafts";
 import { Cycle } from "./Cycle";
 import "./workflow.css";
 
@@ -71,18 +74,30 @@ const icons: Record<Action, LucideIcon> = {
 };
 
 function Assignments({ stage }: { stage: Stage }) {
-  const { site } = useApp();
+  const { site, board } = useApp();
   const write = useWorkspaceWriter();
   const { waiting, openReceipts } = useReceipts();
   const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
   function taskRow(task: Action) {
     const Icon = icons[task];
     const label = actionLabel(stage, task);
+    const progress = taskProgress(board, site, stage, task);
     const row = (
       <>
         <Icon size={20} />
         <span data-journey={"/tasks/" + stage + "/" + task}>{label}</span>
         {task === "receive" && !!waiting && <small>{waiting} 筆待簽收</small>}
+        {progress && (
+          <small
+            id={"progress-" + stage + "-" + task}
+            className="task-progress"
+            data-complete={progress.done === progress.total}
+          >
+            <span className="sr-only">今日已登記 </span>
+            {progress.done === progress.total && <Check size={14} aria-hidden />}
+            {progress.done} / {progress.total}
+          </small>
+        )}
         <ChevronRight size={17} />
       </>
     );
@@ -113,7 +128,13 @@ function Assignments({ stage }: { stage: Stage }) {
         </Link>
       );
     return (
-      <Link key={task} to="/tasks/$stage/$task" params={{ stage, task }}>
+      <Link
+        key={task}
+        to="/tasks/$stage/$task"
+        params={{ stage, task }}
+        aria-label={progress && label}
+        aria-describedby={progress && "progress-" + stage + "-" + task}
+      >
         {row}
       </Link>
     );
@@ -192,6 +213,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
           </h1>
           {writable(user, site) ? (
             <div className="cycle-actions">
+              <SiteDrafts />
               {pending > 0 && <CycleStartButton inventory={"待盤點 " + pending + " 池"} />}
               <CycleStartButton />
               <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
@@ -211,6 +233,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
             value={overview ? undefined : stage}
             choose={choose}
             active={active}
+            progress={(s) => stageProgress(board, site, s)}
             pending={ponds.filter((p) => p.pendingInventory).length}
             total={ponds.length}
           />

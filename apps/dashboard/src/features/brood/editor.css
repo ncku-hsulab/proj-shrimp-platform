@@ -56,7 +56,7 @@
 .brood-footer > span {
   margin-right: auto;
 }
-@media (max-width: 590px) {
+@media (max-width: 640px) {
   .brood-footer {
     gap: 5px;
   }
@@ -67,7 +67,7 @@
     gap: 7px;
   }
 }
-@media (max-width: 510px) {
+@media (max-width: 540px) {
   .brood-source {
     grid-column: 1/-1;
   }
@@ -130,7 +130,7 @@
 .tag-balance {
   padding: 12px;
   background: var(--field-fill);
-  border-radius: 14px;
+  border-radius: var(--round-l);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -152,7 +152,7 @@
   margin-bottom: 6px;
 }
 .tag-sex button {
-  border-radius: 13px;
+  border-radius: var(--round-m);
   min-height: 44px;
   flex: 1;
   display: flex;
@@ -174,7 +174,7 @@
 .brood-fields[data-action="tag"] {
   gap: 12px;
 }
-@media (max-width: 530px) {
+@media (max-width: 540px) {
   .tag-sex,
   .brood-fields[data-action="tag"] > .field {
     grid-column: 1/-1;
@@ -191,4 +191,36 @@
   .task-page:has(.brood-start, .brood-task-tools) .route-current {
     font-size: 16px;
   }
+}
+
+.hatch-flow {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+.hatch-flow > div {
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.hatch-flow > div small,
+.hatch-flow output {
+  font-size: 13px;
+  color: var(--muted);
+}
+.hatch-flow > div strong {
+  font-size: 22px;
+  font-weight: 580;
+  letter-spacing: -0.02em;
+}
+.hatch-flow > svg {
+  color: var(--muted);
+}
+.hatch-flow output {
+  grid-column: 3;
+  font-variant-numeric: tabular-nums;
+}
+.hatch-flow output[data-over] {
+  color: var(--amber);
 }

@@ -222,7 +222,7 @@
       opacity 0s,
       transform 210ms var(--rail-ease);
     top: calc(50% + 3px);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.25;
     font-weight: 560;
     transform: translateY(4px);
@@ -260,7 +260,7 @@
     bottom: 0;
     min-width: 196px;
     padding: 7px;
-    border-radius: 20px;
+    border-radius: var(--round-xl);
     --hover: #ffffff15;
     --control: #ffffff22;
     --ink: var(--rail-text);

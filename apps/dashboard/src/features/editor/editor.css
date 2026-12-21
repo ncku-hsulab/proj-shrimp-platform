@@ -35,7 +35,7 @@
   min-height: 48px;
   padding: 9px;
   gap: 9px;
-  border-radius: 16px;
+  border-radius: var(--round-l);
   text-align: start;
   font-size: 15px;
   font-weight: 560;
@@ -69,7 +69,7 @@
   right: 0;
   padding: 3px 6px;
   background: var(--sheet-control);
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .op-list button small {
   margin-left: auto;
@@ -96,7 +96,7 @@
     font-size: 14px;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .op-list button {
     padding: 6px 4px;
     gap: 6px;
@@ -211,7 +211,7 @@
 }
 .quick-pick .segments {
   max-width: 100%;
-  border-radius: 14px;
+  border-radius: var(--round-l);
 }
 @container (max-width:420px) {
   .quick-pick .segments button {
@@ -339,8 +339,30 @@
 .editor-fields[data-kind="additive"]:has(.entry-scope) {
   grid-template-columns: auto minmax(0, 1fr);
 }
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .editor-fields[data-kind="additive"] > .entry-scope {
     font-size: 12px;
   }
+}
+
+.sample-last,
+.sample-check {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sample-last b {
+  color: var(--ink);
+  font-weight: 560;
+}
+.sample-check {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--amber);
 }

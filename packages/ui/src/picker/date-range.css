@@ -5,7 +5,7 @@
   gap: 7px;
   padding-inline: 8px;
   margin-inline: -8px 0;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   font-size: 13px;
   font-weight: 425;
   color: var(--muted);
@@ -53,7 +53,7 @@
   padding: 6px 12px 10px;
 }
 .range-confirm button {
-  border-radius: 24px;
+  border-radius: var(--round-xl);
   min-height: 38px;
   padding-inline: 16px;
   font-size: 14px;

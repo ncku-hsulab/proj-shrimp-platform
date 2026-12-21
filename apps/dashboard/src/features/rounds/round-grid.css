@@ -25,7 +25,7 @@
   width: 36px;
 }
 .rounds-table thead small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   display: block;
 }
@@ -41,7 +41,7 @@
   text-overflow: ellipsis;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .rounds-table tbody tr:last-child th {
@@ -92,7 +92,7 @@
 .rounds-table input[type="text"] {
   min-height: 38px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--round-s);
   scroll-margin-top: 76px;
 }
 .rounds-table input[inputmode="decimal"] {
@@ -103,7 +103,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--round-s);
   color: var(--muted);
 }
 .rounds-clear button:hover {
@@ -148,7 +148,7 @@
     align-items: center;
     gap: 10px;
     padding: 5px 44px 5px 10px;
-    border-radius: 5px;
+    border-radius: var(--round-s);
     background: var(--tint);
     font-size: 15px;
   }
@@ -211,7 +211,7 @@
   background: transparent;
   min-height: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--round-s);
 }
 /* ScrollFade masks the entire scroller, including sticky descendants. */
 .dialog-body:has(.rounds-table thead) {

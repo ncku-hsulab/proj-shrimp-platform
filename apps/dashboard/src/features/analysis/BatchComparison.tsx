@@ -1,3 +1,4 @@
+import { massInGrams } from "@/lib/mass";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Segments, Selector, Trend } from "@ui";
@@ -114,7 +115,7 @@ export function BatchComparison({
                       <small key={line.sex} title={line.points.at(-1)?.date}>
                         <ShrimpMark line={line} />
                         {line.sex === "mixed" ? "未分" : line.sex === "male" ? "公" : "母"}{" "}
-                        {line.points.at(-1)?.value.toFixed(2)}
+                        {massInGrams(line.points.at(-1)?.value ?? 0)}
                       </small>
                     ))}
                   </span>

@@ -95,7 +95,7 @@
     margin-top: -10px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .task-page .assignment-zone {
     display: none;
   }
@@ -106,7 +106,7 @@
     min-height: 44px;
   }
 }
-@media (min-width: 701px) {
+@media (min-width: 761px) {
   .task-page .assignment-label,
   .task-page .pond-rows > button {
     display: grid;
@@ -212,7 +212,7 @@
   width: 100%;
   max-width: 100%;
 }
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .feed-switch .segments {
     display: flex;
   }

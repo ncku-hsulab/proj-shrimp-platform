@@ -17,7 +17,7 @@
   place-items: center;
   height: 36px;
   min-width: 36px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   transition:
     color var(--fast),
     background var(--fast);

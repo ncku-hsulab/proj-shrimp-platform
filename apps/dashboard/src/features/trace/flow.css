@@ -37,7 +37,7 @@
   padding-inline: 5px;
   display: inline-grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: var(--round-s);
   font-weight: 600;
   font-size: 12px;
   transition:
@@ -131,7 +131,7 @@
   grid-template-rows: auto 1fr;
   gap: 7px 9px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   text-align: left;
   background: var(--field-fill);
   transition:
@@ -167,7 +167,7 @@
 .flow-emblem {
   width: 29px;
   height: 29px;
-  border-radius: 8px;
+  border-radius: var(--round-s);
   display: grid;
   place-items: center;
   color: var(--hue);
@@ -189,7 +189,7 @@
 }
 .flow-title small {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--muted);
 }

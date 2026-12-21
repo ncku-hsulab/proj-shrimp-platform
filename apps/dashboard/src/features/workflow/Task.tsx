@@ -143,7 +143,7 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
       </Trail>
       {brood ? (
         <Suspense fallback={<Loading />}>
-          <BroodPage embedded />
+          <BroodPage embedded spawning={task === "spawn"} />
         </Suspense>
       ) : task === "feed" ? (
         <FeedEntry stage={stage} ponds={ponds} />

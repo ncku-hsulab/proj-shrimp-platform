@@ -1,3 +1,4 @@
+import { massParts } from "@/lib/mass";
 import { readableBatch, lineageLabel } from "./batchLabel";
 import { ArrowUpRight, Bug, Dna, MapPin, Venus, Layers } from "lucide-react";
 import type { Lineage } from "@/api/types";
@@ -98,7 +99,7 @@ export function Summary({
           <div>
             <dt>最近均重</dt>
             <dd>
-              {last.grams.toFixed(2)} <small>g／尾</small>
+              {massParts(last.grams).value} <small>{massParts(last.grams).unit}／尾</small>
             </dd>
           </div>
           <div>

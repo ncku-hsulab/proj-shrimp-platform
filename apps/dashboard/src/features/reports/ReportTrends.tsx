@@ -105,7 +105,7 @@ function subscribe(notify: () => void) {
 }
 
 function plotHeight() {
-  const compact = window.innerWidth <= 610;
+  const compact = window.innerWidth <= 640;
   const available = window.innerHeight - (compact ? 663 : 364);
   return Math.max(160, Math.min(292, available));
 }

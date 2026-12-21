@@ -27,7 +27,7 @@
   justify-content: center;
   min-width: 82px;
   padding-inline: 7px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   font-size: 14px;
   line-height: 1.4;
   font-weight: 550;
@@ -89,7 +89,7 @@
 .shift-toggle {
   justify-content: flex-end;
   padding-inline: 6px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   font-size: 14px;
   font-weight: 510;
   color: var(--ink);
@@ -113,7 +113,7 @@
 .shift-toggle[data-checked="true"] {
   color: var(--accent);
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .shift-toggle,
   .pause-feed {
     padding-inline: 3px;
@@ -149,7 +149,7 @@
   font-size: 13px;
 }
 .product-lot button {
-  border-radius: 18px;
+  border-radius: var(--round-l);
   background: var(--control);
   padding: 8px 12px;
   min-height: 38px;
@@ -191,7 +191,7 @@
 .additive-entry .step-control {
   width: 100%;
   padding-block: 0;
-  border-radius: 13px;
+  border-radius: var(--round-m);
 }
 .additive-entry .product-lot {
   align-content: start;
@@ -212,7 +212,7 @@
 .additive-setup .material-shelf {
   background: var(--field-fill);
   padding: 6px;
-  border-radius: 18px;
+  border-radius: var(--round-l);
 }
 .additive-setup .material-key {
   min-height: 0;
@@ -223,9 +223,42 @@
 .additive-entry .product-lot .field input {
   min-height: 44px;
 }
-@media (min-width: 620px) {
+@media (min-width: 641px) {
   .additive-entry {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+}
+
+.feed-repeat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--round-l);
+  background: var(--field-fill);
+  text-align: left;
+}
+.feed-repeat > svg {
+  color: var(--muted);
+  flex: none;
+}
+.feed-repeat span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.feed-repeat small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .feed-repeat:hover {
+    background: var(--field-active);
   }
 }

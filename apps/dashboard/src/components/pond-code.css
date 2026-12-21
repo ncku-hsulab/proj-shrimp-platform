@@ -11,7 +11,7 @@
   z-index: 10000;
   pointer-events: none;
   width: min(264px, calc(100vw - 20px));
-  border-radius: 19px;
+  border-radius: var(--round-xl);
   background: var(--paper);
   color: var(--ink);
   box-shadow:
