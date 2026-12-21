@@ -9,6 +9,16 @@ export function Loading({ label = "載入場務資料" }: { label?: string }) {
     </output>
   );
 }
+// Holds roughly the space of the form to come, so its arrival moves little.
+export function FormSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <output className="form-skeleton" aria-label="載入中">
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} />
+      ))}
+    </output>
+  );
+}
 export function Problem({ error, retry }: { error: Error; retry?: () => void }) {
   return (
     <div className="center-state" role="alert">

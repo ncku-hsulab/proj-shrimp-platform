@@ -1,15 +1,6 @@
 import { useState } from "react";
 import { Plus, X, ArrowRight, History } from "lucide-react";
-import {
-  Button,
-  Dialog,
-  Disclosure,
-  Field,
-  Selector,
-  SpringCheck,
-  Reveal,
-  type DialogProps,
-} from "@ui";
+import { Button, DialogFooter, Disclosure, Field, Selector, SpringCheck, Reveal } from "@ui";
 import { Segments } from "@/components/FarmControls";
 import type { Pond, HistoricalStep, SourceRecord } from "@/api/types";
 import { bases, sexNames, fmt } from "@/lib/farm";
@@ -27,7 +18,7 @@ export function InventoryFields({
   archive,
   choices,
   submit,
-  dialog,
+  busy,
   error,
 }: {
   pond: Pond;
@@ -35,7 +26,7 @@ export function InventoryFields({
   archive: SourceRecord[];
   choices: Choices;
   submit: (groups: ReviewGroup[], note: string) => void;
-  dialog: Omit<DialogProps, "children">;
+  busy: boolean;
   error: string;
 }) {
   const { vacant, estimate, amounts } = sourceHints(archive, rows[0]?.day ?? "");
@@ -87,12 +78,11 @@ export function InventoryFields({
     ),
   ].join("\n");
   return (
-    <Dialog
-      {...dialog}
-      footer={
+    <>
+      <DialogFooter>
         <div className="inventory-footer">
           <SpringCheck
-            disabled={!ready || dialog.busy}
+            disabled={!ready || busy}
             checked={verified}
             onChange={(e) => verify(e.target.checked)}
           >
@@ -104,8 +94,8 @@ export function InventoryFields({
           </SpringCheck>
           <Button
             variant="primary"
-            loading={dialog.busy}
-            disabled={dialog.busy || !ready || !verified}
+            loading={busy}
+            disabled={busy || !ready || !verified}
             onClick={() =>
               submit(empty ? [] : groups, [note, source].filter(Boolean).join("\n").slice(0, 400))
             }
@@ -113,8 +103,7 @@ export function InventoryFields({
             {empty ? "確認空池" : "確認並開期"}
           </Button>
         </div>
-      }
-    >
+      </DialogFooter>
       <div className="inventory-check">
         <div className="split inventory-question">
           <h3>現在池裡還有蝦嗎？</h3>
@@ -196,7 +185,7 @@ export function InventoryFields({
               const change = (patch: Partial<ReviewGroup>) =>
                 update(groups.map((x) => (x.id === g.id ? { ...x, ...patch } : x)));
               return (
-                <fieldset className="inventory-row" key={g.id} disabled={dialog.busy}>
+                <fieldset className="inventory-row" key={g.id} disabled={busy}>
                   <Field label="在池批次">
                     <Selector
                       value={g.key}
@@ -279,7 +268,7 @@ export function InventoryFields({
             <Button
               size="sm"
               variant="ghost"
-              disabled={dialog.busy || groups.length >= 32}
+              disabled={busy || groups.length >= 32}
               onClick={() => update([...groups, initialGroup()])}
             >
               <Plus size={15} />
@@ -298,6 +287,6 @@ export function InventoryFields({
         </Disclosure>
         {error && <p role="alert">{error}</p>}
       </div>
-    </Dialog>
+    </>
   );
 }

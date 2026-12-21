@@ -1,4 +1,12 @@
-import { useLayoutEffect, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
 import { ChevronLeft, X } from "lucide-react";
@@ -6,6 +14,7 @@ import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { type DialogOrigin } from "./useDialogOrigin";
 import { useDialogMotion } from "./useDialogMotion";
 import { useDialogFocus } from "./useDialogFocus";
+import { useDialogSettle } from "./useDialogSettle";
 import { DialogTextButton, useDialogScale } from "./DialogText";
 import { Button } from "./Button";
 
@@ -26,6 +35,16 @@ export interface DialogProps {
   backLabel?: string;
   headerAction?: ReactNode;
   onExited?: () => void;
+  // Name what the dialog is showing. A change of phase resizes the same
+  // surface smoothly, for example from loading to a form.
+  phase?: string;
+}
+
+const FooterSlot = createContext<HTMLElement | null>(null);
+// Lets a form that appears later own the actions of the dialog around it.
+export function DialogFooter({ children }: { children: ReactNode }) {
+  const slot = useContext(FooterSlot);
+  return slot ? createPortal(children, slot) : null;
 }
 export function Dialog(props: DialogProps) {
   const { open, onOpenChange, busy, onExited } = props;
@@ -65,7 +84,9 @@ function DialogLayer({
   backLabel,
   textSizeControl,
   searchInput,
+  phase,
 }: DialogProps) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const scale = useDialogScale();
   const present = useIsPresent();
   const focus = useDialogFocus();
@@ -76,6 +97,7 @@ function DialogLayer({
     origin,
     !!searchInput,
   );
+  useDialogSettle(panel, phase);
   useLayoutEffect(() => {
     const layer = panel.current;
     if (!layer) return;
@@ -201,9 +223,13 @@ function DialogLayer({
                   shrink={0}
                   className="dialog-body"
                 >
-                  {children}
+                  <FooterSlot.Provider value={slot}>{children}</FooterSlot.Provider>
                 </ScrollFade>
-                {footer && <footer className="dialog-footer">{footer}</footer>}
+                {(footer || phase !== undefined) && (
+                  <footer className="dialog-footer" ref={setSlot}>
+                    {footer}
+                  </footer>
+                )}
               </>
             )}
           </motion.div>

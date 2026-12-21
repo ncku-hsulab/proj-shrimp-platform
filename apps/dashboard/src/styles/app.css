@@ -376,3 +376,40 @@
     padding: 0;
   }
 }
+
+/* Most reads finish before a spinner would help. Showing it at once only adds a flash. */
+.center-state:has(> .spin) {
+  animation: wait-in 200ms ease-out 180ms backwards;
+}
+.form-skeleton {
+  display: grid;
+  gap: 14px;
+  animation: wait-in 180ms ease-out 90ms backwards;
+}
+.form-skeleton span {
+  height: 46px;
+  border-radius: var(--round-m);
+  background: var(--field-fill);
+}
+.form-skeleton span:first-child {
+  height: 96px;
+  border-radius: var(--round-l);
+}
+.form-skeleton span:last-child {
+  width: 62%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .form-skeleton span {
+    animation: wait-pulse 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wait-pulse {
+  to {
+    opacity: 0.55;
+  }
+}
