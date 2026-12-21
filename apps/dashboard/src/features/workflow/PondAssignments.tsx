@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { CycleStartButton } from "@/components/CycleStartButton";
+
 import { statusLabel } from "@/features/overview/inventory";
 import { PondCode } from "@/components/PondCode";
 import "./assignment-grid.css";
@@ -159,11 +160,7 @@ export function PondAssignments({
               : "請檢查池況與在池批次。"
           }
         />
-        {needsStock && canWrite && stage === "grow" && (
-          <Link className="inline-link" to="/tasks/$stage/$task" params={{ stage, task: "stock" }}>
-            開池放養
-          </Link>
-        )}
+        {needsStock && canWrite && <CycleStartButton />}
       </>
     );
   }
@@ -197,6 +194,7 @@ export function PondAssignments({
             if (visible.length === 1) begin(visible[0]);
           }}
         />
+        {task !== "stock" && all.some((p) => p.pendingInventory) && <CycleStartButton />}
         {canWrite && hasCycle && mode && (
           <Button size="sm" disabled={daily && !feed.valid} onClick={() => show(true)}>
             <Rows3 size={16} />

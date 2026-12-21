@@ -99,7 +99,7 @@ export function PondDesk() {
                 <span>
                   {p.status === "active"
                     ? fmt(balance(p)) + " 尾"
-                    : statusLabel(user.archive, p.status)}
+                    : statusLabel(p.pendingInventory, p.status)}
                 </span>
                 <ChevronRight size={16} />
               </button>

@@ -98,7 +98,7 @@ export function MapFrame({ children, history = false, ...props }: FrameProps) {
         </fieldset>
       </div>
 
-      <MapViewport {...props} controls={controls} scope={scope} />
+      <MapViewport history={history} {...props} controls={controls} scope={scope} />
     </div>
   );
 }
@@ -111,9 +111,10 @@ function MapViewport({
   ponds,
   pick,
   matchingCodes,
+  history,
   relief = false,
   request = 0,
-}: Omit<FrameProps, "children" | "history"> & { controls: MapControls; scope: string }) {
+}: Omit<FrameProps, "children"> & { controls: MapControls; scope: string }) {
   const { site, selected: current, user } = useApp();
   // The live selection gives us the location while a snapshot is loading,
   // but only the displayed dataset may supply a status or a count.
@@ -121,12 +122,12 @@ function MapViewport({
     () =>
       user.archive
         ? ponds.map((p) =>
-            pendingInventory(user.archive, p)
+            (history ? pendingInventory(user.archive, p) : p.pendingInventory)
               ? { code: p.code, status: "pending" as const, attention: p.attention }
               : p,
           )
         : ponds,
-    [ponds, user.archive],
+    [ponds, user.archive, history],
   );
   const marker = ponds.find((p) => p.code === current.code);
   const selected = marker ?? current;
@@ -168,7 +169,7 @@ function MapViewport({
                 <small>
                   {marker.cycleId
                     ? fmt(balance(marker)) + " 尾"
-                    : statusLabel(user.archive, marker.status)}
+                    : statusLabel(history ? user.archive : marker.pendingInventory, marker.status)}
                 </small>
               </span>
             )}

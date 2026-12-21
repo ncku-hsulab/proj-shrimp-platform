@@ -13,7 +13,10 @@ export function StockFields(props: DraftProps) {
   const fields = controls.fields;
   return (
     <>
-      <p className="span fine">既有批次請從來源缸移出，外場送達請到「跨場交接」簽收。</p>
+      <p className="span fine">
+        {!pond.cycleId && "請填實際放養時間，儲存後自動建立池期。"}
+        既有批次請從來源缸移出，外場送達請到「跨場交接」簽收。
+      </p>
       <Input {...controls} name="name" label="批次名稱" required />
       <Input {...controls} name="stage" label="放養階段" placeholder="例如 PL13" />
       <CountInput {...controls} wide />

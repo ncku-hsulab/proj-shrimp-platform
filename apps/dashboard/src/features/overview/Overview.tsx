@@ -51,18 +51,21 @@ const views = [
   },
 ] as const;
 
+type PondFilter = Pond["status"] | "attention" | "pending";
+function matchesStatus(p: Pond, status: PondFilter) {
+  if (status === "attention") return p.attention;
+  return (p.pendingInventory ? "pending" : p.status) === status;
+}
+
 export function Overview({ initialReplay = false }: { initialReplay?: boolean }) {
   const replay = useReplay(initialReplay);
   const reviewing = replay.active;
-  const { board, site, selected, select, user } = useApp();
+  const { board, site, selected, select } = useApp();
   const { pinned, pin, closeButton, openButton } = useFieldInspector();
   const [liveView, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const view = reviewing && liveView === "list" ? "map" : liveView;
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
-  const [status, setStatus] = useWorkspaceState<Pond["status"] | "attention" | "">(
-    "overviewStatus-" + site,
-    "",
-  );
+  const [status, setStatus] = useWorkspaceState<PondFilter | "">("overviewStatus-" + site, "");
   const [request, locate] = useState(0);
   const [find, setFind] = useWorkspaceState("pondLookup", false);
   const compact = useCompact();
@@ -77,11 +80,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
   const matchingCodes = useMemo(
     () =>
       status
-        ? new Set(
-            ponds
-              .filter((p) => (status === "attention" ? p.attention : p.status === status))
-              .map((p) => p.code),
-          )
+        ? new Set(ponds.filter((p) => matchesStatus(p, status)).map((p) => p.code))
         : undefined,
     [ponds, status],
   );
@@ -90,7 +89,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
     setFilter("");
     showFilters(false);
     if (!next || view === "list") return;
-    const matches = ponds.filter((p) => (next === "attention" ? p.attention : p.status === next));
+    const matches = ponds.filter((p) => matchesStatus(p, next));
     const first = matches.find((p) => p.code === selected.code) ?? matches[0];
     if (first) {
       select(site, first.code);
@@ -110,9 +109,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
   const list = useMemo(
     () =>
       ponds.filter(
-        (p) =>
-          (!status || (status === "attention" ? p.attention : p.status === status)) &&
-          matchesPond(p, search, board.batches),
+        (p) => (!status || matchesStatus(p, status)) && matchesPond(p, search, board.batches),
       ),
     [board.batches, ponds, status, search],
   );
@@ -126,11 +123,13 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
     locate((value) => value + 1);
     setFind(false);
   }
-  const counts = (["active", "holding", "empty", "disabled", "attention"] as const).map((k) => ({
-    key: k,
-    name: k === "attention" ? "待追蹤" : statusLabel(user.archive, k),
-    n: ponds.filter((p) => (k === "attention" ? p.attention : p.status === k)).length,
-  }));
+  const counts = (["active", "holding", "empty", "pending", "disabled", "attention"] as const)
+    .map((k) => ({
+      key: k,
+      name: k === "attention" ? "待追蹤" : k === "pending" ? "盤點待核" : statusLabel(false, k),
+      n: ponds.filter((p) => matchesStatus(p, k)).length,
+    }))
+    .filter(({ key, n }) => key !== "pending" || n > 0 || status === key);
   const lookup = <FindTrigger compact={compact} onClick={() => setFind(true)} />;
   const attention = counts.find((s) => s.key === "attention")?.n ?? 0;
   const filterLabel = counts.find((s) => s.key === status)?.name;

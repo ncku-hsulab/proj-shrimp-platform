@@ -56,7 +56,7 @@ export function Lookup({
   close: () => void;
   choose: (p: Pond) => void;
 }) {
-  const { board, site, selected, user } = useApp();
+  const { board, site, selected } = useApp();
 
   const navigate = useNavigate();
   const [scanning, scan] = useState(false);
@@ -212,7 +212,7 @@ export function Lookup({
                     </span>
                   </span>
                   <small data-attention={pond.attention || undefined}>
-                    {pond.attention ? "待追蹤" : statusLabel(user.archive, pond.status)}
+                    {pond.attention ? "待追蹤" : statusLabel(pond.pendingInventory, pond.status)}
                   </small>
                   {active === i ? (
                     <CornerDownLeft aria-hidden="true" size={16} />

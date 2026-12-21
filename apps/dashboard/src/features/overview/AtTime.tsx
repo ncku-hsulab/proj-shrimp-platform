@@ -104,11 +104,11 @@ export function AtTime({
           ))}
         </div>
       )}
-      {(!pending || !pendingInventory(user.archive, selected)) && (
+      {(!pending || !selected.pendingInventory) && (
         <div className="pond-section stack">
           <h3>與現在相比</h3>
           <p>
-            {pendingInventory(user.archive, selected) ? (
+            {selected.pendingInventory ? (
               "目前盤點待核。"
             ) : (
               <>

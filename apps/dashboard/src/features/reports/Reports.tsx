@@ -1,3 +1,5 @@
+import { CycleStartButton } from "@/components/CycleStartButton";
+import { useJump } from "@/hooks/useJump";
 import { PondCode } from "@/components/PondCode";
 import { WallButton } from "../overview/WallButton";
 import { useState } from "react";
@@ -56,6 +58,7 @@ function CycleDates({ cycle }: { cycle: Cycle }) {
 
 export function Reports() {
   const { board, user, notice, queries, site, select, selected: p } = useApp();
+  const jump = useJump();
   const navigate = useNavigate();
   const [, setSiteMonth] = useWorkspaceState("siteMonth/" + site, currentMonth);
   const [month, setMonth] = useWorkspaceState("reportMonth/" + site, "");
@@ -73,7 +76,11 @@ export function Reports() {
   const calendar = useQuery(queries.month(site, current ? month : ""));
   const printable = !!current && (!month || !!reportData(calendar));
   const latest = current?.closedAt?.slice(0, 7) || currentMonth();
-  const empty = detail?.cycles.length ? "目前空池 · 可選擇已封存池期" : "尚無池期資料";
+  const empty = p.pendingInventory
+    ? "在養狀況待核對"
+    : detail?.cycles.length
+      ? "目前空池 · 可選擇已封存池期"
+      : "尚無池期資料";
   const loading = query.error ? "無法讀取池期" : "讀取池期中";
   const period = current ? <CycleDates cycle={current} /> : detail ? empty : loading;
   const title =
@@ -164,12 +171,14 @@ export function Reports() {
               .filter((x) => x.site === site)
               .map((x) => (
                 <option key={x.code} value={x.code}>
-                  {x.code} · {statusNames[x.status]}
+                  {x.code} · {x.pendingInventory ? "待核對" : statusNames[x.status]}
                 </option>
               ))}
           </Selector>
           <Selector aria-label="養殖期" value={requested} onValueChange={changePeriod}>
-            <option value="">{p.cycleId ? "目前池期" : "目前空池"}</option>
+            <option value="">
+              {p.cycleId ? "目前池期" : p.pendingInventory ? "尚未開期" : "目前空池"}
+            </option>
             {detail?.cycles.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.openedAt.slice(0, 10)} 至 {c.closedAt?.slice(0, 10) ?? "目前"}
@@ -193,6 +202,19 @@ export function Reports() {
         <Problem error={query.error} retry={() => void query.refetch()} />
       ) : !detail ? (
         <Loading />
+      ) : !current && p.pendingInventory ? (
+        <section className="stack">
+          <h2>{p.code} 尚未建立池期</h2>
+          <p>
+            歷史原表保留了過去的作業，仍需核對目前在養的批次與尾數。首次放養、移入或簽收後，這裡會顯示本期報表。
+          </p>
+          <div className="toolbar">
+            <CycleStartButton code={p.code} />
+            <Button variant="ghost" onClick={() => jump.archive(p)}>
+              查看本池原表
+            </Button>
+          </div>
+        </section>
       ) : !current ? (
         <div className="panel">
           <Empty

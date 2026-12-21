@@ -22,7 +22,7 @@ export function PondPeek({ expand, source }: Origin) {
     <PondStrip
       source={source}
       pond={p}
-      archive={user.archive}
+      archive={p.pendingInventory}
       water={water}
       expand={expand}
       add={area === "work" && writable(user, site)}

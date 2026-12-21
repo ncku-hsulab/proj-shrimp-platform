@@ -74,12 +74,14 @@ export function Cycle({
   site,
   value,
   choose,
+  pending,
   active,
   total,
 }: {
   site: Site;
   value?: Stage;
   choose: (stage: Stage) => void;
+  pending: number;
   active: number;
   total: number;
 }) {
@@ -143,10 +145,13 @@ export function Cycle({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
           >
-            {active}
+            {pending || active}
             <small> / {total}</small>
           </motion.strong>
-          <span>{value ? stageLabel[value] : "全場"}池位在養</span>
+          <span>
+            {value ? stageLabel[value] : "全場"}
+            {pending ? "池待核對" : "池位在養"}
+          </span>
         </div>
       </div>
     </fieldset>

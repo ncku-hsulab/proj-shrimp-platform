@@ -1,3 +1,4 @@
+import { choose } from "./controls";
 import { expect, test, type Page } from "@playwright/test";
 import type { Board } from "../apps/dashboard/src/api/types";
 
@@ -64,4 +65,21 @@ test("水質登記明確送出池位範圍，庫存作業仍要有在池批次",
   await page.goto("/tasks/dispatch/move");
   await expect(page.getByText(/請先核對在池批次/)).toBeVisible();
   await expect(page.getByText("查歷史資料")).toHaveCount(0);
+});
+
+test("從待核報表帶入池號，確認前不寫入庫存", async ({ page }) => {
+  await pendingSite(page);
+  let writes = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/stock")) writes++;
+  });
+  await page.goto("/reports");
+  await choose(page.getByRole("combobox", { name: "池缸", exact: true }), "NR1-4");
+  await page.getByRole("button", { name: "前往建立池期" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("NR1-4 · 在養狀況待核對");
+  await dialog.getByRole("button", { name: "填寫 NR1-4 放養紀錄" }).click();
+  await expect(dialog.locator('[name="name"]')).toBeVisible();
+  await expect(dialog).toContainText("儲存後自動建立池期");
+  expect(writes).toBe(0);
 });

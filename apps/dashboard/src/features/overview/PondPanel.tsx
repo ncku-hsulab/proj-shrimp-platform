@@ -1,4 +1,5 @@
-import { pendingInventory } from "./inventory";
+import { CycleStartButton } from "@/components/CycleStartButton";
+
 import { ArchiveSummary } from "./ArchiveSummary";
 import { Occupants, StaySummary } from "./Occupants";
 import { type RefObject, lazy, Suspense, useId, useState, type ReactNode } from "react";
@@ -148,7 +149,7 @@ export function PondPanel({
   const location = useLocationText();
   const { data, error, refetch } = useQuery(queries.pond(site, p.code));
   const open = p.status === "active" || p.status === "holding";
-  const pending = pendingInventory(user.archive, p);
+  const pending = p.pendingInventory;
   const allowed = !preview && area === "work" && writable(user, site);
   const sheet = layout === "sheet";
   const water = latestReadings(
@@ -266,14 +267,15 @@ export function PondPanel({
           <div>{pending ? <span className="chip">盤點待核</span> : <Status pond={p} />}</div>
           <p>
             {pending
-              ? "尚無現行池期，歷史紀錄不代表目前存量。"
+              ? "歷史原表無法確認目前存量。核對批次與尾數後，登記首次入池即可開期。"
               : !allowed
                 ? "目前沒有在養批次。"
                 : p.status === "empty"
                   ? "可登記新批次，或從其他池缸移入。"
                   : "啟用後即可重新登記放養。"}
           </p>
-          {allowed && (
+          {pending && !preview && <CycleStartButton code={p.code} />}
+          {allowed && !pending && (
             <Button
               variant="primary"
               onClick={() => edit({ pond: p, kind: p.status === "empty" ? "stock" : "lifecycle" })}

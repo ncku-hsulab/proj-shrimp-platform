@@ -1,3 +1,5 @@
+import { useReceipts } from "./useReceipts";
+import { CycleStartButton } from "@/components/CycleStartButton";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import {
@@ -69,18 +71,10 @@ const icons: Record<Action, LucideIcon> = {
 };
 
 function Assignments({ stage }: { stage: Stage }) {
-  const { site, board } = useApp();
+  const { site } = useApp();
   const write = useWorkspaceWriter();
-  const waiting = board.shipments.filter(
-    (s) => s.target === site && s.received === undefined,
-  ).length;
+  const { waiting, openReceipts } = useReceipts();
   const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
-  function openReceipts() {
-    write("exchangeStage/" + site, "waiting");
-    write("exchangeQuery/" + site, "");
-    write("exchangeFocus/" + site, "");
-    write("exchangeDirection/" + site, site === "annan" ? "hualien" : "annan");
-  }
   function taskRow(task: Action) {
     const Icon = icons[task];
     const label = actionLabel(stage, task);
@@ -181,10 +175,13 @@ export function Workflow({ selected }: { selected?: Stage }) {
             <span data-journey="/work">作業流程</span>
           </h1>
           {writable(user, site) ? (
-            <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
-              <Droplets size={17} />
-              全場巡水
-            </Link>
+            <div className="cycle-actions">
+              <CycleStartButton />{" "}
+              <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
+                <Droplets size={17} />
+                全場巡水
+              </Link>
+            </div>
           ) : (
             <span>唯讀</span>
           )}
@@ -197,6 +194,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
             value={overview ? undefined : stage}
             choose={choose}
             active={active}
+            pending={ponds.filter((p) => p.pendingInventory).length}
             total={ponds.length}
           />
         )}

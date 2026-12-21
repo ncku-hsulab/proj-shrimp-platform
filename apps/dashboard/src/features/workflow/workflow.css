@@ -341,3 +341,17 @@ main.page:has(.workflow) {
     padding-top: 2px;
   }
 }
+.cycle-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 390px) {
+  .workflow-header {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .cycle-actions {
+    gap: 0;
+  }
+}

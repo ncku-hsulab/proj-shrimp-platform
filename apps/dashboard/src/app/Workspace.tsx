@@ -16,6 +16,7 @@ import { RouteFrame, useRoutePath } from "./routing/RouteFrame";
 import { routeInfo } from "./routing/destinations";
 import { Navigation } from "./Navigation";
 
+const CycleStart = lazy(() => import("@/features/workflow/CycleStart"));
 const Editor = lazy(() => import("@/features/editor/Editor"));
 const EventViewer = lazy(() => import("@/features/ledger/EventViewer"));
 
@@ -50,6 +51,7 @@ export function Workspace({
   useEffect(() => watchChanges(api, client), [api, client]);
   const [site, setSite] = useWorkspaceState<Site>("site", () => initialSite(user));
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
+  const [cycleStart, setCycleStart] = useWorkspaceState<string | null>("cycleStart/" + site, null);
   const [editor, setEditor] = useState<EditRequest>();
   const [event, setEvent] = useState<Event>();
   const { current, dismiss, notice } = useNotice();
@@ -79,7 +81,13 @@ export function Workspace({
     try {
       const result = await api.record(entry, command);
       await refreshChange(client, entry, command);
-      notice(result.duplicate ? "這筆作業已經儲存" : `${entry.pond} 已儲存 · ${result.summary}`);
+      notice(
+        result.duplicate
+          ? "這筆作業已經儲存"
+          : command.kind === "stock" && !entry.cycleId
+            ? `${entry.pond} 已建立池期 · ${result.summary}`
+            : `${entry.pond} 已儲存 · ${result.summary}`,
+      );
       return result;
     } catch (err) {
       if (err instanceof Error && "status" in err) {
@@ -141,6 +149,9 @@ export function Workspace({
       </div>
       <Notice current={current} dismiss={dismiss} />
       <Suspense fallback={null}>
+        {area === "work" && cycleStart !== null && (
+          <CycleStart key={site} initial={cycleStart} close={() => setCycleStart(null)} />
+        )}
         {area === "work" && editor && (
           <Editor
             key={editor.event?.id ?? editor.shipment?.id ?? editor.pond.code}

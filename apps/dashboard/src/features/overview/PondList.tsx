@@ -116,14 +116,17 @@ export function PondList({
   pick: (code: string) => void;
   children: (first?: string) => ReactNode;
 }) {
-  const { board, selected, site, user } = useApp();
+  const { board, selected, site } = useApp();
   const [sorting, setSorting] = useWorkspaceState<SortingState>("pondSorting", []);
   const columns = useMemo(() => {
     const batches = new Map(board.batches.map((batch) => [batch.id, batch.name]));
     return [
       helper.accessor("code", { sortingFn: "alphanumeric", header: "池號" }),
       helper.accessor("zone", { header: "區域" }),
-      helper.accessor((p) => statusLabel(user.archive, p.status), { id: "status", header: "池況" }),
+      helper.accessor((p) => statusLabel(p.pendingInventory, p.status), {
+        id: "status",
+        header: "池況",
+      }),
       helper.accessor((p) => p.holdings.map((h) => batches.get(h.batchId)).join("、"), {
         id: "lots",
         header: "批次",
@@ -141,7 +144,7 @@ export function PondList({
       }),
       helper.accessor("latestAt", { sortUndefined: "last", header: "最近作業" }),
     ];
-  }, [board.batches, user.archive]);
+  }, [board.batches]);
   // The table owns reactive row functions. No React Compiler is enabled.
   // oxlint-disable-next-line react/incompatible-library
   const table = useReactTable({
