@@ -4,6 +4,7 @@ import {
   isValidElement,
   useContext,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type AriaAttributes,
@@ -187,6 +188,29 @@ function OptionList({
   const current = enabled.find((o) => o.value === active) ?? enabled[0];
   const optionId = (index: number) => id + "-" + index;
   const cursor = current ? optionId(matches.indexOf(current)) : undefined;
+  const glide = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const mark = glide.current;
+    if (!mark) return;
+    const row = cursor ? document.getElementById(cursor) : null;
+    if (!row) {
+      mark.removeAttribute("data-ready");
+      return;
+    }
+    const place = () => {
+      mark.style.height = row.offsetHeight + "px";
+      mark.style.transform = "translateY(" + row.offsetTop + "px)";
+    };
+    place();
+    // The row takes its final height after the layer has measured the trigger.
+    const observer = new ResizeObserver(place);
+    observer.observe(row);
+    const frame = requestAnimationFrame(() => mark.setAttribute("data-ready", ""));
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [cursor, query]);
   function move(index: number) {
     const next = enabled[clamp(index, 0, enabled.length - 1)];
     if (!next) return;
@@ -283,6 +307,7 @@ function OptionList({
         data-picker-focus={initial ? undefined : true}
         aria-activedescendant={cursor}
       >
+        <span ref={glide} className="picker-glide" aria-hidden />
         {matches.map((o, i) => (
           <Fragment key={o.value}>
             {o.group && matches[i - 1]?.group !== o.group && (

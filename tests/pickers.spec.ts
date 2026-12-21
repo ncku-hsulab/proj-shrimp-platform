@@ -209,3 +209,34 @@ test.describe("鍵盤與小視窗", () => {
     await expect(date).toBeFocused();
   });
 });
+
+test("選單列高與字級跟隨觸發按鈕，懸浮與已選不共用底色", async ({ page }) => {
+  await page.goto("/analysis");
+  const open = async (name: RegExp) => {
+    const trigger = page.getByRole("combobox", { name }).first();
+    const height = (await trigger.boundingBox())?.height ?? 0;
+    const size = await trigger
+      .locator("span:not(.sr-only)")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    await trigger.click();
+    const row = popup(page).getByRole("option").first();
+    await expect(popup(page)).toHaveAttribute("data-placed", "");
+    const box = await row.boundingBox();
+    expect(Math.abs((box?.height ?? 0) - Math.min(44, Math.max(32, height)))).toBeLessThan(2);
+    const text = await row.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(Math.abs(text - Math.max(13, size))).toBeLessThan(0.6);
+    return row;
+  };
+  await open(/快捷區間/);
+  await page.keyboard.press("Escape");
+  await expect(popup(page)).toHaveCount(0);
+  await open(/家系/);
+  const selected = popup(page).locator('[role=option][aria-selected="true"]');
+  await popup(page).getByRole("option").nth(3).hover();
+  await expect(selected).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(selected.locator("svg")).toBeVisible();
+  const target = await popup(page).getByRole("option").nth(3).boundingBox();
+  await expect
+    .poll(async () => (await popup(page).locator(".picker-glide").boundingBox())?.y)
+    .toBeCloseTo(target?.y ?? 0, 0);
+});

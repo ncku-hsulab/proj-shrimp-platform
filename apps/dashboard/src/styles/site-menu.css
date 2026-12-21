@@ -63,7 +63,6 @@
     --hover: #ffffff17;
     --ink: var(--rail-text);
     --accent: var(--rail-text);
-    --accent-wash: #ffffff0a;
     --tint: #ffffff23;
     border-radius: var(--picker-radius);
     background: var(--rail-tone);
@@ -76,6 +75,15 @@
     display: grid;
     padding: 8px;
     gap: 8px;
+  }
+  .picker-options:has(.site-choice) > .picker-glide {
+    display: none;
+  }
+  .picker-options > [role="option"]:has(.site-choice)[data-current] {
+    background: var(--hover);
+  }
+  .picker-options > [role="option"]:has(.site-choice)[aria-selected="true"] {
+    background: #ffffff0a;
   }
   .picker-options > [role="option"]:has(.site-choice) {
     min-height: 48px;
