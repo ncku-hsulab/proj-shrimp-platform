@@ -101,3 +101,10 @@
 .batch-stays[data-contains-selection] > .lineage-row b {
   color: var(--accent);
 }
+.batch-stays .batch-stays .disclosure-inner {
+  margin-inline-start: 9px;
+  padding-inline-start: 6px;
+}
+.batch-stays .batch-stays .lineage-row button:first-child {
+  padding: 10px 6px;
+}

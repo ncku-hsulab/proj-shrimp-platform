@@ -58,6 +58,7 @@ test("家系分析的批次池號可直接預覽，保留原來的比較選擇",
     .filter({ has: page.locator("[aria-pressed=true]") })
     .locator("[aria-expanded]")
     .click();
+  await list.locator(".batch-stays .batch-stays [aria-expanded]").first().click();
   const other = list.locator('.lineage-row button[aria-pressed="false"] .pond-code').first();
   const label = await selected.getAttribute("aria-label");
   const code = await other.innerText();

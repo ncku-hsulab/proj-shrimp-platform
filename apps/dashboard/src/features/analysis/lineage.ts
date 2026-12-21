@@ -73,14 +73,17 @@ export type GrowthGroup = {
   kind: string;
   items: Lineage[];
   aggregate: boolean;
+  batches?: GrowthGroup[];
 };
 
 export function growthGroups(groups: ReturnType<typeof groupLineages>, mode: Mode): GrowthGroup[] {
   return groups.flatMap(([name, items]): GrowthGroup[] => {
     if ((mode === "family" || mode === "mother") && name !== "未登記") {
+      const key = mode + "/" + name;
       return [
         {
-          key: mode + "/" + name,
+          key,
+          batches: batchRows(items, "name").map((batch) => batchGroup(key, batch)),
           title: name,
           kind: mode === "family" ? "家系" : "母蝦",
           items,
@@ -89,12 +92,26 @@ export function growthGroups(groups: ReturnType<typeof groupLineages>, mode: Mod
       ];
     }
     // Identical labels can represent different batches. Never pool unassigned families.
-    return batchRows(items, mode).map((batch) => ({
-      key: JSON.stringify([mode, name, batch.key]),
-      title: mode === "pond" ? name : batch.items[0].name || "未登記",
-      kind: mode === "pond" ? "池位" : "批次",
-      items: batch.items,
-      aggregate: batch.items.length > 1,
-    }));
+    return batchRows(items, mode).map((batch) =>
+      mode === "pond"
+        ? {
+            key: JSON.stringify([mode, name, batch.key]),
+            title: name,
+            kind: "池位",
+            items: batch.items,
+            aggregate: false,
+          }
+        : batchGroup(mode + "/" + name, batch),
+    );
   });
+}
+
+function batchGroup(parent: string, batch: ReturnType<typeof batchRows>[number]): GrowthGroup {
+  return {
+    key: JSON.stringify([parent, batch.key]),
+    title: batch.items[0].name || "未登記",
+    kind: "批次",
+    items: batch.items,
+    aggregate: batch.items.length > 1,
+  };
 }

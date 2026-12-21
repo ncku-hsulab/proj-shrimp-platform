@@ -125,6 +125,7 @@ test("家系圖以標籤區分批次與池位，範圍和家系細節可按需�
   await expect(plot.locator("h2").first()).toContainText("家系");
   const active = page.locator(".batch-stays").filter({ has: page.locator("[aria-pressed=true]") });
   await active.locator("[aria-expanded]").click();
+  await active.locator(".batch-stays [aria-expanded]").click();
   await active.locator(".disclosure-inner button").filter({ hasText: "NR2-3" }).first().click();
   await expect(plot.locator("h2").first()).toContainText("批次");
   await expect(plot.locator(".lineage-meta")).toContainText("池位");
@@ -144,7 +145,10 @@ test("同批分池只顯示一個批次標題，搜尋與分類捲動後仍可�
   await choose(page.getByRole("combobox", { name: "選擇家系" }), "A17");
   const stays = page.locator(".batch-stays").first();
   await stays.locator("[aria-expanded]").click();
-  await expect(stays.locator(".disclosure-inner .lineage-row")).toHaveCount(2);
+  const batch = stays.locator(".batch-stays");
+  await expect(batch).toHaveCount(1);
+  await batch.locator("[aria-expanded]").click();
+  await expect(batch.locator(".disclosure-inner .lineage-row")).toHaveCount(2);
   await expect(page.locator(".lineage-list h2")).toContainText("1");
   await choose(page.getByRole("combobox", { name: "選擇家系" }), "*");
   await checkPinned(page, ".lineage-tools");
@@ -198,7 +202,7 @@ test("同一家系先看當日跨池抽樣均重，能往返批次與總覽", as
   const summary = page.locator(".lineage-summary");
   await expect(summary).toContainText("17.50");
   await expect(summary).toContainText("抽樣 8 尾");
-  await page.getByRole("button", { name: "F 的池位" }).click();
+  await page.getByRole("button", { name: "F 的批次" }).click();
   await page.getByRole("button", { name: "A NR1-1", exact: true }).click();
   await expect(summary).toContainText("10.00");
   await page.getByRole("button", { name: "家系 F 整體均重" }).click();
@@ -242,4 +246,37 @@ test("長清單捲至末端可直接選取整批，展開池位不改變圖表",
   await last.click();
   await expect(page.locator(".lineage-summary")).toContainText("100.50");
   expect(await list.locator(".batch-stays").count()).toBeLessThan(40);
+});
+
+test("同家系分批再分池，點批次只合計該批，箭頭只展開", async ({ page }) => {
+  await page.route("**/api/v1/analysis/*", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const row = { family: "F", mother: "M", source: "", genes: "", name: "A", batchId: "a" };
+    data.lineages = [10, 20, 30].map((grams, i) => ({
+      ...row,
+      id: String(i),
+      pond: "P" + i,
+      ...(i === 2 ? { name: "B", batchId: "b" } : {}),
+      points: [{ day: "2026-01-10", grams }],
+    }));
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/analysis");
+  const summary = page.locator(".lineage-summary");
+  await expect(summary).toContainText("20.00");
+  await page.getByRole("button", { name: "F 的批次" }).click();
+  const batch = page.getByRole("button", { name: "批次 A 整體均重" });
+  await batch.click();
+  await expect(summary).toContainText("15.00");
+  const toggle = page.getByRole("button", { name: "A 的池位" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(summary).toContainText("15.00");
+  await page.getByRole("button", { name: "A P0", exact: true }).click();
+  await expect(summary).toContainText("10.00");
+  await batch.click();
+  await expect(summary).toContainText("15.00");
+  await page.getByRole("button", { name: "家系 F 整體均重" }).click();
+  await expect(summary).toContainText("20.00");
 });

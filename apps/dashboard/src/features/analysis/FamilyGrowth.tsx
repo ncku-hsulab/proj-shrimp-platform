@@ -34,6 +34,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   );
   const current =
     entries.find((e) => e.key === focus.active) ??
+    entries.flatMap((e) => e.batches ?? []).find((batch) => batch.key === focus.active) ??
     entries.find((e) => e.items.some((r) => r.points.length > 1)) ??
     entries[0];
   const selected = focus.ids?.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r) ?? [];

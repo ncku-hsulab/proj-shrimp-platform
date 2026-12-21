@@ -1,10 +1,10 @@
 import { PondCode } from "@/components/PondCode";
-import { Check, MapPin, Plus, ChevronDown, Layers, Dna, Venus } from "lucide-react";
-import { Reveal } from "@ui";
-import { useState, useId, useMemo } from "react";
+import { Check, MapPin, Plus, Dna } from "lucide-react";
+import { GrowthBranch } from "./GrowthBranch";
+import { useState } from "react";
 import type { Lineage } from "@/api/types";
-import { batchRows, type GrowthGroup } from "./lineage";
-import { groupWeights } from "./familyWeights";
+import { type GrowthGroup } from "./lineage";
+
 import { GrowthWindow } from "./GrowthWindow";
 import "./batch-list.css";
 
@@ -17,33 +17,18 @@ type Props = {
 };
 
 export function BatchList({ entries, label, chosen, active, select }: Props) {
-  const [expanded, setExpanded] = useState<string>();
-  const id = useId();
-  const summaries = useMemo(
-    () =>
-      new Map(
-        entries.map(({ key, items, kind }) => {
-          const ponds = new Set(items.map((r) => r.pond).filter(Boolean));
-
-          const related = [
-            ...new Set(items.map((r) => (kind === "家系" ? r.mother : r.family)).filter(Boolean)),
-          ];
-          const last = groupWeights(items).at(-1);
-          const source = kind === "家系" ? "母蝦" : "家系";
-          const origin =
-            related.length === 1
-              ? source + " " + related[0]
-              : related.length > 1
-                ? related.length + " " + source
-                : null;
-
-          return [key, { ponds, origin, last, count: batchRows(items, "name").length }] as const;
-        }),
-      ),
-    [entries],
-  );
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  function toggle(key: string) {
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
   const ids = chosen.map((r) => r.id);
   function stay(row: Lineage, group: GrowthGroup) {
+    const nested = group.kind === "批次" && group.aggregate;
     const pressed = ids.includes(row.id);
     const repeat = group.items.some((r) => r !== row && r.pond === row.pond && r.name === row.name);
     const last = row.points.at(-1);
@@ -57,18 +42,30 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
           onClick={() => select([row.id], group.key)}
         >
           <b>
-            {row.name || "未登記批次"}
+            {nested ? (
+              row.pond ? (
+                <PondCode code={row.pond} />
+              ) : (
+                "池位未登記"
+              )
+            ) : (
+              row.name || "未登記批次"
+            )}
             {last && <time title={last.day + " 均重"}>{last.grams.toFixed(2)} g</time>}
           </b>
-          {group.kind !== "家系" && (
+          {!nested && group.kind !== "家系" && (
             <small>
               <Dna size={13} aria-hidden />
               家系 {row.family || "未登記"}
             </small>
           )}
           <small>
-            <MapPin size={13} aria-hidden />
-            {row.pond ? <PondCode code={row.pond} /> : "池位未登記"}
+            {!nested && (
+              <>
+                <MapPin size={13} aria-hidden />
+                {row.pond ? <PondCode code={row.pond} /> : "池位未登記"}
+              </>
+            )}
             {date && <time>{date}</time>}
             <span>{row.points.length ? row.points.length + " 次秤重" : "尚無秤重"}</span>
           </small>
@@ -89,57 +86,32 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
       </div>
     );
   }
+  function branch(group: GrowthGroup) {
+    if (!group.aggregate) return stay(group.items[0], group);
+    const { key, items, batches } = group;
+    return (
+      <GrowthBranch
+        key={key}
+        group={group}
+        open={expanded.has(key)}
+        active={active === key}
+        containsSelection={
+          items.some((r) => ids.includes(r.id)) || !!batches?.some((b) => b.key === active)
+        }
+        toggle={() => toggle(key)}
+        select={() => select([], key)}
+      >
+        {batches ? batches.map(branch) : items.map((row) => stay(row, group))}
+      </GrowthBranch>
+    );
+  }
   return (
     <section className="lineage-list">
       <h2>
         {label} <small>{entries.length}</small>
         <small className="weight-heading">最近均重</small>
       </h2>
-      <GrowthWindow entries={entries}>
-        {(group) => {
-          if (!group.aggregate) return stay(group.items[0], group);
-          const { key, items, title, kind } = group;
-          const open = expanded === key;
-          const Icon = kind === "家系" ? Dna : kind === "母蝦" ? Venus : Layers;
-          const { ponds, origin, last, count } = summaries.get(key)!;
-          return (
-            <div
-              className="batch-stays"
-              data-contains-selection={items.some((r) => ids.includes(r.id)) || undefined}
-            >
-              <div className="lineage-row" data-active={active === key || undefined}>
-                <button
-                  aria-pressed={active === key}
-                  aria-label={kind + " " + title + " 整體均重"}
-                  onClick={() => select([], key)}
-                >
-                  <b>
-                    <Icon size={15} aria-hidden />
-                    {title}
-                    {last && <time title={last.date + " 均重"}>{last.value.toFixed(2)} g</time>}
-                  </b>
-                  <small>
-                    {origin && <em>{origin}</em>}
-                    {kind !== "批次" && count + " 批"}{" "}
-                    <span>{ponds.size ? ponds.size + " 池" : "池位未登記"}</span>
-                  </small>
-                </button>
-                <button
-                  aria-label={title + " 的池位"}
-                  aria-expanded={open}
-                  aria-controls={open ? id : undefined}
-                  onClick={() => setExpanded(open ? undefined : key)}
-                >
-                  <ChevronDown size={16} aria-hidden />
-                </button>
-              </div>
-              <Reveal open={open} id={open ? id : undefined}>
-                <div className="disclosure-inner">{items.map((row) => stay(row, group))}</div>
-              </Reveal>
-            </div>
-          );
-        }}
-      </GrowthWindow>
+      <GrowthWindow entries={entries}>{branch}</GrowthWindow>
     </section>
   );
 }
