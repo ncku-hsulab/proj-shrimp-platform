@@ -1,3 +1,4 @@
+import { readableBatch } from "./batchLabel";
 import { isHualienArchive } from "./HualienComparison";
 import { weightSeries } from "./familyWeights";
 import { FamilyOverview } from "./FamilyOverview";
@@ -86,7 +87,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           <option value="*">全部{label}</option>
           {groups.map(([key]) => (
             <option key={key} value={key}>
-              {key}
+              {mode === "name" || mode === "mother" ? readableBatch(key) : key}
             </option>
           ))}
         </Selector>
@@ -144,7 +145,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                       series={chosen.flatMap((row) =>
                         weightSeries([row]).map((line) => ({
                           ...line,
-                          name: [row.name, row.pond, line.name].join(" · "),
+                          name: [readableBatch(row.name), row.pond, line.name].join(" · "),
                         })),
                       )}
                     />
@@ -165,7 +166,10 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                       unit="g／尾"
                       decimals={2}
                       series={chosen.map((r, i) => ({
-                        name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
+                        name:
+                          chosen.length > 1
+                            ? [i + 1, readableBatch(r.name), r.pond].join(" · ")
+                            : "平均體重",
                         points: r.points.map((x) => ({ date: x.day, value: x.grams })),
                       }))}
                     />

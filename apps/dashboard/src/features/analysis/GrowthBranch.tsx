@@ -1,4 +1,5 @@
-import { ShrimpMark } from "./ShrimpMark";
+import { WeightReadings, readingDescription } from "./WeightReadings";
+import { batchLabel } from "./batchLabel";
 import { useId, useMemo, type ReactNode } from "react";
 import { ChevronDown, Dna, Venus, Layers } from "lucide-react";
 import { Reveal } from "@ui";
@@ -33,6 +34,7 @@ export function GrowthBranch({
 }: Props) {
   const id = useId();
   const { kind, title, batches } = group;
+  const { code, birth } = batchLabel(title);
   const Icon = kind === "家系" ? Dna : kind === "母蝦" ? Venus : Layers;
   const { origin, series } = useMemo(() => describe(group), [group]);
   return (
@@ -40,29 +42,27 @@ export function GrowthBranch({
       <div className="lineage-row" data-active={active || undefined}>
         <button
           aria-pressed={active}
+          aria-describedby={id + "-weights"}
           aria-label={kind + " " + title + " 整體均重"}
           onClick={select}
         >
           <b>
             <Icon size={15} aria-hidden />
-            {title}
-            {batches ? <em>{batches.length} 批</em> : origin && <em>{origin}</em>}
+            {kind === "家系" ? title : code}
+            {birth && kind !== "家系" ? (
+              <time className="birth" dateTime={birth}>
+                出生 {birth.replaceAll("-", "/")}
+              </time>
+            ) : batches ? (
+              <em>{batches.length} 批</em>
+            ) : (
+              origin && <em>{origin}</em>
+            )}
           </b>
-          <span className="growth-readings">
-            {series.map((line) => {
-              const last = line.points.at(-1)!;
-              return (
-                <span
-                  key={line.sex}
-                  title={line.name + " · " + last.date + " · " + last.value.toFixed(2) + " g／尾"}
-                >
-                  <ShrimpMark line={line} />
-                  {last.value.toFixed(2)}
-                </span>
-              );
-            })}
-            {!series.length && "尚無秤重"}
+          <span hidden id={id + "-weights"}>
+            {readingDescription(series)}
           </span>
+          {series.length ? <WeightReadings series={series} /> : <small>尚無秤重</small>}
         </button>
         {batches && (
           <button

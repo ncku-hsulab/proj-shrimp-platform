@@ -1,3 +1,4 @@
+import { readableBatch } from "./batchLabel";
 import { ArrowUpRight, Bug, Dna, MapPin, Venus, Layers } from "lucide-react";
 import type { Lineage } from "@/api/types";
 import { useApp } from "@/app/context";
@@ -16,7 +17,7 @@ export function LineageTitle({ row }: { row: Lineage }) {
       <div className="lineage-title">
         <h2>
           <span>批次</span>
-          {row.name}
+          {readableBatch(row.name)}
         </h2>
         {batchId && (
           <button className="trace-action" onClick={() => jump.batch(batchId)}>
@@ -28,7 +29,7 @@ export function LineageTitle({ row }: { row: Lineage }) {
             家系　{row.family || "未登記"}
             {row.generation && " · " + row.generation}
           </p>
-          <p>母蝦眼標　{row.mother || "未登記"}</p>
+          <p>母蝦眼標　{readableBatch(row.mother) || "未登記"}</p>
           {row.genes && (
             <p>
               {batchId || site === "hualien" ? "基因" : "家系特性"}　{row.genes}
@@ -61,7 +62,7 @@ export function LineageTitle({ row }: { row: Lineage }) {
         )}
         <span>
           <Venus aria-hidden />
-          母蝦 <b>{row.mother || "未登記"}</b>
+          母蝦 <b>{readableBatch(row.mother) || "未登記"}</b>
         </span>
         <span>
           <MapPin aria-hidden />

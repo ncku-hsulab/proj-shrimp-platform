@@ -3,67 +3,55 @@ import { useMemo, useState } from "react";
 import type { Lineage } from "@/api/types";
 import { useApp } from "@/app/context";
 import { Selector } from "@ui";
-import { batchRows } from "./lineage";
+import type { GrowthGroup } from "./lineage";
+import { eastOptions } from "./eastMatch";
+export { isHualienArchive } from "./eastMatch";
 
-// Only this explicit archive suffix identifies a Hualien copy in the Annan import.
-export function isHualienArchive(row: Lineage) {
-  return !row.batchId && /[(（]花蓮[)）]$/.test(row.name.trim());
-}
-
-export function useHualienComparison(archive: Lineage[]) {
+export function useHualienComparison(archive: Lineage[], group: GrowthGroup) {
   const { site, queries } = useApp();
-  const [key, choose] = useState<string>();
-  const enabled = site === "annan" && key !== undefined;
+  const [manual, choose] = useState<string>();
+  const enabled = site === "annan" && manual !== undefined;
   const query = useQuery({ ...queries.analysis("hualien"), enabled });
-  const options = useMemo(() => {
-    if (!enabled) return [];
-    return [archive.filter(isHualienArchive), query.data?.lineages ?? []].flatMap((rows, i) =>
-      batchRows(
-        rows.filter((r) => r.points.length),
-        "name",
-      ).map(({ key, items }) => {
-        const r = items[0];
-        return {
-          key: i + "/" + key,
-          items,
-          label: [
-            i === 0 ? "安南原表" : "花蓮場",
-            r.family,
-            r.name,
-            r.mother && "母蝦 " + r.mother,
-            r.pond,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-        };
-      }),
-    );
-  }, [archive, enabled, query.data]);
+  const { options, automatic, conflict } = useMemo(
+    () =>
+      eastOptions(group.items, enabled ? archive : [], enabled ? (query.data?.lineages ?? []) : []),
+    [group.items, archive, enabled, query.data],
+  );
+  const selected = manual
+    ? options.find((o) => o.key === manual)
+    : query.isSuccess
+      ? automatic
+      : undefined;
+  function comparisonStatus() {
+    if (manual) return "手選";
+    if (query.isLoading) return "讀取花蓮批次…";
+    if (query.isError) return "花蓮場讀取失敗";
+    if (conflict) return "批次對應不唯一，請手選";
+    if (!automatic) return "未找到同批，請選擇對照批次";
+    return automatic.source?.strength === 2 ? "同批" : "推定";
+  }
+
   return {
     available: site === "annan",
     enabled,
     choose,
-    key,
     options,
-    selected: options.find((o) => o.key === key),
+    selected,
+    key: selected?.key ?? "",
     query,
+    status: comparisonStatus(),
   };
 }
 
 export function ComparisonPicker({ state }: { state: ReturnType<typeof useHualienComparison> }) {
-  const { query, options, choose, key } = state;
+  const { query, options, choose, key, status } = state;
   return (
     <div className="east-picker">
-      <Selector aria-label="花蓮對照批次" value={key ?? ""} onValueChange={choose}>
-        <option value="">
-          {query.isLoading
-            ? "讀取花蓮批次…"
-            : options.length
-              ? "選擇花蓮對照批次"
-              : "未找到可對照的批次"}
-        </option>
+      <Selector aria-label="花蓮對照批次" value={key} onValueChange={choose}>
+        <option value="">{key ? "恢復自動配對" : status}</option>
         {options.map((o) => (
           <option key={o.key} value={o.key}>
+            {o.key === key ? status + " · " : o.source ? "候選 · " : ""}
             {o.label}
           </option>
         ))}

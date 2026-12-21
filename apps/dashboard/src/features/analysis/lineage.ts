@@ -1,3 +1,4 @@
+import { readableBatch } from "./batchLabel";
 import type { Lineage } from "@/api/types";
 import { dayCount } from "@/lib/time";
 
@@ -29,9 +30,17 @@ export function groupLineages(rows: Lineage[], mode: Mode, search: string) {
   for (const r of rows) {
     if (
       q &&
-      ![r.family, r.mother, r.pond, r.genes, r.name, r.sourceName, r.generation].some((v) =>
-        v?.toLowerCase().includes(q),
-      )
+      ![
+        r.family,
+        r.mother,
+        r.pond,
+        r.genes,
+        r.name,
+        readableBatch(r.name),
+        readableBatch(r.name).replaceAll("/", "-"),
+        r.sourceName,
+        r.generation,
+      ].some((v) => v?.toLowerCase().includes(q))
     )
       continue;
     const key = r[mode]?.trim() || "未登記";

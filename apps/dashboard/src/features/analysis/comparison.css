@@ -1,0 +1,116 @@
+.compare-view {
+  container-type: inline-size;
+}
+.compare-tools,
+.compare-tools > div,
+.compare-filter,
+.batch-compare button > span:last-child small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare-tools,
+.compare-filter {
+  margin-block: 8px;
+  flex-wrap: wrap;
+}
+.compare-tools {
+  justify-content: space-between;
+}
+.compare-tools .segments button {
+  font-size: 13px;
+  padding-inline: 12px;
+  min-height: 34px;
+}
+.compare-tools > div button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.compare-tools > div button:enabled:hover,
+.batch-compare button:hover {
+  background: var(--hover);
+}
+.compare-filter .choice-trigger {
+  width: auto;
+  min-width: 110px;
+}
+.compare-axis,
+.batch-compare button {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 2.5fr) 120px;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px;
+  text-align: start;
+  width: 100%;
+}
+.compare-axis small {
+  font-size: 12px;
+}
+.compare-axis small span {
+  float: right;
+}
+.compare-axis small:last-child {
+  text-align: right;
+}
+.batch-compare button {
+  border-top: 1px solid var(--line);
+  min-height: 68px;
+}
+.batch-compare button > span:first-child small {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.batch-compare button > span:last-child small {
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 12px;
+}
+.batch-compare button > svg {
+  width: 100%;
+  height: clamp(48px, 8dvh, 84px);
+}
+@container (max-width:540px) {
+  .compare-tools {
+    gap: 0;
+  }
+  .compare-tools > div {
+    margin-left: auto;
+  }
+  .compare-tools .segments button {
+    padding-inline: 8px;
+  }
+  .compare-axis,
+  .batch-compare button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .compare-axis small:nth-child(2),
+  .batch-compare button > svg {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+@media (min-width: 961px) and (max-height: 690px) {
+  .compare-tools {
+    margin-block: 3px;
+  }
+  .batch-compare button {
+    min-height: 56px;
+    padding-block: 3px;
+  }
+  .batch-compare button > span:last-child .shrimp-mark {
+    height: 18px;
+  }
+  .batch-compare button > svg {
+    height: 46px;
+  }
+  .compare-view .weight-note {
+    padding-block: 4px;
+    min-height: 24px;
+  }
+}

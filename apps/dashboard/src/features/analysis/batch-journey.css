@@ -1,77 +1,169 @@
 .batch-journey {
   margin-block: 10px;
   container-type: inline-size;
+  font-variant-numeric: tabular-nums;
 }
-.batch-journey .disclosure > button {
-  min-height: 40px;
+.batch-journey .journey-heading,
+.journey-heading div,
+.journey-axis,
+.journey-lane,
+.journey-lane > span:first-child,
+.journey-axis small:nth-child(2) {
+  display: flex;
+  align-items: center;
+}
+.batch-journey .journey-heading,
+.journey-axis small:nth-child(2) {
+  justify-content: space-between;
+}
+.batch-journey .journey-heading h3 {
+  margin: 0;
+}
+.journey-heading {
+  min-height: 36px;
+}
+.journey-heading button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.journey-heading button:disabled {
+  opacity: 0.32;
 }
 .growth-tree {
+  --identity: 163px;
+  --sex: 83px;
+  --grams: 74px;
+  margin-top: 10px;
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 24px;
-  margin-block: 8px;
+  grid-template-columns: 54px minmax(0, 1fr);
+  column-gap: 14px;
 }
 .growth-tree button {
-  border-radius: 14px;
-  padding: 10px 12px;
   font-size: 13px;
-  position: relative;
-  min-height: 42px;
+  min-height: 44px;
+  border-radius: 13px;
+  padding: 8px 10px;
 }
-.growth-tree button:hover {
+.growth-tree > button {
+  grid-row: 1;
+  align-self: center;
+}
+.growth-tree button:hover,
+.journey-heading button:enabled:hover {
   background: var(--hover);
 }
 .growth-tree button[aria-pressed="true"] {
   background: var(--control);
   font-weight: 600;
 }
-.growth-tree > div > button {
-  display: flex;
-  align-items: center;
-  gap: 6px 16px;
-  flex-wrap: wrap;
+.journey-axis {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 10px;
+}
+.journey-axis small:first-child {
+  flex: none;
+  width: calc(var(--identity) + var(--sex) - 68px);
+}
+.journey-axis small:last-child {
+  flex: none;
+  width: var(--grams);
+  text-align: right;
+}
+.journey-axis small:nth-child(2) {
+  flex: 1;
+}
+.journey-axis small:nth-child(2) time:only-child {
+  margin: auto;
+}
+.journey-rows {
+  grid-column: 1/-1;
+}
+.growth-tree .journey-rows button {
   width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--identity) minmax(0, 1fr);
   text-align: start;
+  min-height: 64px;
 }
-.growth-tree > div > button small {
-  margin-inline-start: auto;
+.journey-pond {
+  display: grid;
+  gap: 4px;
+}
+.batch-journey small {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
-.growth-tree > div > button:before,
-.growth-tree > button:after {
-  content: "";
+.journey-lane {
+  min-height: 28px;
+}
+.journey-lane > span:first-child {
+  flex: none;
+  width: var(--sex);
+  font-size: 12px;
+  gap: 3px;
+}
+.journey-lane strong {
+  width: var(--grams);
+  text-align: right;
+}
+.journey-track {
+  flex: 1;
+  position: relative;
+  height: 20px;
+  background: linear-gradient(var(--line), var(--line)) center/100% 1px no-repeat;
+}
+.journey-track i {
   position: absolute;
-  width: 12px;
-  border-top: 1px solid var(--muted);
   top: 50%;
-  left: -12px;
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  translate: -50% -50%;
 }
-.growth-tree > button:after {
-  left: 100%;
+.journey-track i:first-child {
+  height: 5px;
+  width: auto;
+  opacity: 0.32;
+  translate: 0 -50%;
 }
-.growth-tree > div > button:not(:only-child):after {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 0;
-  height: 100%;
-  border-left: 1px solid var(--muted);
-}
-.growth-tree > div > button:first-child:after {
-  top: 50%;
-  height: 50%;
-}
-.growth-tree > div > button:last-child:after {
-  height: 50%;
-}
-@container (max-width:500px) {
-  .growth-tree > div > button small {
-    width: 100%;
-    margin: 0;
+@media (prefers-reduced-motion: no-preference) {
+  .journey-rows {
+    animation: journey-enter 160ms ease-out;
   }
   .growth-tree button {
-    padding: 8px;
+    transition: background 0.15s;
+  }
+}
+@keyframes journey-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@container (max-width:600px) {
+  .growth-tree {
+    --sex: 76px;
+    --grams: 50px;
+    column-gap: 6px;
+  }
+  .journey-axis small:first-child,
+  .journey-axis small:last-child {
+    display: none;
+  }
+  .growth-tree .journey-rows button {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 9px 6px;
+    row-gap: 4px;
+  }
+  .journey-pond {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
   }
 }

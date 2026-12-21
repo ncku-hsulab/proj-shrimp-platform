@@ -1,3 +1,4 @@
+import { batchLabel, readableBatch } from "./batchLabel";
 import { Layers, MapPin } from "lucide-react";
 import { InfoPopover } from "@/components/InfoPopover";
 import { useState } from "react";
@@ -35,19 +36,22 @@ export function FamilyOverview({
 
   const selected = items.find((row) => row.id === focus);
   const [tab, choose] = useState<"plot" | "detail">("plot");
-  const compare = useHualienComparison(archive);
+  const compare = useHualienComparison(archive, group);
+  const paired = compare.selected?.source?.group.items;
   const batch = kind === "批次";
+  const { code, birth } = batchLabel(title);
   const multiple = (group.batches?.length ?? 0) > 1;
   const detail = tab === "detail";
-  const ponds = new Set(items.map((r) => r.pond).filter(Boolean));
-  const families = [...new Set(items.map((r) => r.family).filter(Boolean))];
-  const mothers = [...new Set(items.map((r) => r.mother).filter(Boolean))];
+  const scope = !detail && paired ? paired : items;
+  const ponds = new Set(scope.map((r) => r.pond).filter(Boolean));
+  const families = [...new Set(scope.map((r) => r.family).filter(Boolean))];
+  const mothers = [...new Set(scope.map((r) => r.mother).filter(Boolean))];
   return (
     <>
       <div className="lineage-title">
         <h2>
           <span>{kind}</span>
-          {title}
+          {batch ? code : title}
         </h2>
         <Segments
           name="成長資料"
@@ -55,7 +59,7 @@ export function FamilyOverview({
           value={tab}
           choose={choose}
           items={[
-            { value: "plot", label: multiple ? "每日均重" : "成長曲線" },
+            { value: "plot", label: paired ? "同批對照" : multiple ? "每日均重" : "成長曲線" },
             { value: "detail", label: batch ? "池位歷程" : "分批比較" },
           ]}
         />
@@ -78,7 +82,7 @@ export function FamilyOverview({
             {kind} {title} · {items.length} 段在池紀錄
           </p>
           {families.length > 0 && <p>家系　{families.join("、")}</p>}
-          {mothers.length > 0 && <p>母蝦眼標　{mothers.join("、")}</p>}
+          {mothers.length > 0 && <p>母蝦眼標　{mothers.map(readableBatch).join("、")}</p>}
           {batch &&
             [...new Set(items.map((row) => row.sourceName).filter(Boolean))].map((name) => (
               <p key={name}>原表　{name}</p>
@@ -93,10 +97,17 @@ export function FamilyOverview({
         </InfoPopover>
       </div>
       <div className="lineage-meta">
+        {batch && birth && (
+          <span>
+            出生 <b>{birth.replaceAll("-", "/")}</b>
+          </span>
+        )}
         <span>
           <Layers aria-hidden />
           {filtered && "符合搜尋 · "}
-          {batchRows(items, "name").length} 批
+          {paired && !batch && !detail
+            ? "對照 " + readableBatch(paired[0].name)
+            : batchRows(items, "name").length + " 批"}
         </span>
         {kind !== "家系" && families.length === 1 && (
           <span>
@@ -105,7 +116,8 @@ export function FamilyOverview({
         )}
         {kind !== "母蝦" && mothers.length > 0 && (
           <span>
-            母蝦 <b>{mothers.length === 1 ? mothers[0] : mothers.length + " 尾"}</b>
+            母蝦{" "}
+            <b>{mothers.length === 1 ? batchLabel(mothers[0]).code : mothers.length + " 尾"}</b>
           </span>
         )}
         {ponds.size > 0 && (
@@ -139,10 +151,10 @@ export function FamilyOverview({
       </Reveal>
       <Reveal open={!detail}>
         <GrowthPlot
-          rows={selected ? [selected] : items}
+          rows={selected ? [selected] : (paired ?? items)}
           compare={compare.selected?.items}
           kind={kind}
-          scatter={multiple}
+          scatter={multiple && !paired}
           height={height}
         />
       </Reveal>

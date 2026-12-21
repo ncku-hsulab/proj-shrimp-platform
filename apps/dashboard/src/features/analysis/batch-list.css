@@ -149,3 +149,46 @@
 .batch-stays .lineage-row {
   margin-block: 4px;
 }
+.growth-readings strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.growth-readings {
+  gap: 4px 9px;
+}
+.growth-readings .shrimp-mark {
+  width: 20px;
+}
+.growth-readings .shrimp-mark svg:first-child {
+  width: 16px;
+}
+.weight-tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  width: min(290px, calc(100vw - 16px));
+  padding: 12px 15px;
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--material-shadow);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.weight-tooltip > div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 6px;
+  align-items: center;
+  margin-top: 7px;
+}
+.weight-tooltip small {
+  grid-column: 2/-1;
+  color: var(--muted);
+  font-size: 12px;
+}
+.batch-stays b time.birth {
+  margin-inline-start: auto;
+  font-size: 12px;
+}

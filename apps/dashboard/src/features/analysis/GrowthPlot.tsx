@@ -1,3 +1,4 @@
+import { usePlotHeight } from "./usePlotHeight";
 import { ShrimpMark } from "./ShrimpMark";
 import { useState } from "react";
 import type { Lineage } from "@/api/types";
@@ -13,9 +14,11 @@ type Props = {
   height: number;
 };
 export function GrowthPlot({ rows, compare, kind, scatter, height }: Props) {
+  const fit = usePlotHeight(height);
   const [focus, setFocus] = useState("");
   const lines = weightSeries(rows).map((line) => ({
     ...line,
+    name: compare ? "安南 · " + line.name : line.name,
     style: scatter ? ("scatter" as const) : ("line" as const),
   }));
   const east = weightSeries(compare ?? []).map((line) => ({
@@ -27,16 +30,16 @@ export function GrowthPlot({ rows, compare, kind, scatter, height }: Props) {
   if (!all.length) return <Empty title="尚無可歸屬的秤重紀錄" />;
   const active = all.find((line) => line.name === focus);
   return (
-    <div className="growth-plot">
+    <div className="growth-plot" ref={fit.ref}>
       <RangeTrend
         label={kind + "平均體重"}
-        height={height}
+        height={fit.height}
         unit="g／尾"
         decimals={2}
         series={all}
         visible={active ? (line) => line.name === active.name : undefined}
         summary={({ start, end }) => (
-          <div className="lineage-summary weight-keys">
+          <div className="lineage-summary weight-keys" data-comparing={!!compare || undefined}>
             <dl data-single={all.length === 1 || undefined}>
               {all.map((line) => {
                 const p = line.points.filter((r) => r.date >= start && r.date <= end).at(-1);
