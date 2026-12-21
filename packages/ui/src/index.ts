@@ -26,3 +26,4 @@ export * from "./revealSection";
 export * from "./ScrollEdge";
 export { DialogTextSettings } from "./DialogText";
 export * from "./picker/DateRangePicker";
+export { guardNumberFields } from "./numberEntry";

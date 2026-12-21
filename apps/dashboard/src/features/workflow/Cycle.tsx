@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { slideSelection } from "@ui";
 import type { Site } from "@/api/client";
 import type { Progress } from "@/lib/progress";
-import { stages, stageLabel, supports, type Stage } from "@/lib/workflow";
+import { actionsFor, shared, stages, stageLabel, supports, type Stage } from "@/lib/workflow";
 
 // Six silhouettes keep the positions legible at phone size. Lines below trace
 // the broodstock route; the distribution branch is a choice at dispatch.
@@ -75,6 +75,8 @@ export function Cycle({
   site,
   value,
   choose,
+  hovered,
+  onHover,
   pending,
   active,
   total,
@@ -83,6 +85,8 @@ export function Cycle({
   site: Site;
   value?: Stage;
   choose: (stage: Stage) => void;
+  hovered?: Stage;
+  onHover: (stage?: Stage) => void;
   pending: number;
   active: number;
   total: number;
@@ -91,6 +95,9 @@ export function Cycle({
   const reduced = useReducedMotion();
   const whole = supports(site, "mature");
   const centre = value && progress(value);
+  const peek = value && hovered && hovered !== value ? hovered : undefined;
+  const work = peek && actionsFor(peek);
+  const common = work?.filter((task) => shared.includes(task)).length ?? 0;
   return (
     <fieldset className="cycle-group" aria-label="標準養殖流程">
       <div className="life-cycle" data-limited={!whole || undefined}>
@@ -116,7 +123,6 @@ export function Cycle({
         </svg>
         {stages.map((stage, i) => {
           const rad = ((i * 60 - 30) * Math.PI) / 180;
-          const day = supports(site, stage) ? progress(stage) : undefined;
           const selected = (value ?? (whole ? undefined : "grow")) === stage;
           return (
             <motion.button
@@ -133,26 +139,15 @@ export function Cycle({
               }
               disabled={!supports(site, stage)}
               onClick={() => choose(stage)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse" && supports(site, stage)) onHover(stage);
+              }}
+              onPointerLeave={() => onHover()}
               whileTap={supports(site, stage) && value !== stage ? { scale: 0.94 } : undefined}
             >
               <span className="station-illustration">
                 {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}
                 <Glyph stage={stage} />
-                {day && (
-                  <svg className="station-day" viewBox="0 0 100 100" aria-hidden>
-                    <circle cx="50" cy="50" r="48" />
-                    <motion.circle
-                      cx="50"
-                      cy="50"
-                      r="48"
-                      transform="rotate(-90 50 50)"
-                      initial={false}
-                      animate={{ pathLength: day.done / day.total }}
-                      style={{ opacity: day.done ? 1 : 0 }}
-                      transition={{ duration: reduced ? 0 : 0.5, ease: "easeOut" }}
-                    />
-                  </svg>
-                )}
               </span>
               <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
             </motion.button>
@@ -160,19 +155,33 @@ export function Cycle({
         })}
         <div className="cycle-center" aria-live="polite">
           <motion.strong
-            key={value ?? "all"}
+            key={peek ?? value ?? "all"}
             initial={reduced ? false : { opacity: 0.2, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
           >
-            {pending || active}
-            <small> / {total}</small>
+            {peek ? (
+              stageLabel[peek]
+            ) : (
+              <>
+                {pending || active}
+                <small> / {total}</small>
+              </>
+            )}
           </motion.strong>
           <span>
-            {value ? stageLabel[value] : "全場"}
-            {pending ? "池待核對" : "池位在養"}
+            {work ? (
+              <>
+                {common} 項共用
+                {work.length > common && (
+                  <b className="own-count"> · {work.length - common} 項專屬</b>
+                )}
+              </>
+            ) : (
+              (value ? stageLabel[value] : "全場") + (pending ? "池待核對" : "池位在養")
+            )}
           </span>
-          {centre && (
+          {centre && !peek && (
             <span className="cycle-day">
               今日水質與投料 {centre.done} / {centre.total}
             </span>

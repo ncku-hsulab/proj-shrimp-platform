@@ -201,6 +201,7 @@ export function ScrubField({
       className="scrub-field"
       data-compact={compact || undefined}
       data-reading={requireReading || undefined}
+      data-empty={emptyReading || undefined}
       data-dragging={active || undefined}
       data-limit={preview?.limit || undefined}
     >

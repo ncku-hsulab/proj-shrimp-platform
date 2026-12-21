@@ -116,9 +116,9 @@ test("月記從時間軸寫入、整月彙整、顯示原單更正入口，跨�
   await btn(page, "記事").tap();
   await btn(page, "撰寫池月記").tap();
   const editor = page.getByRole("dialog");
-  await expect(editor.locator(".choice-trigger[data-name=kind]")).toHaveAttribute(
-    "data-value",
-    "monthly",
+  await expect(editor.getByRole("button", { name: "池月記" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
   await editor.locator("textarea[name=text]").fill("本月案例：東池完成複測");
   await editor.locator("input[name=response]").fill("已交接");
@@ -178,7 +178,7 @@ test("工作頁在窄螢幕沒有水平捲動，文字及控制元件可辨識",
     "/tasks/finish/checklist?paper=issue",
   ]) {
     await page.goto(href);
-    await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.locator("h1").first()).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
       .toBe(0);

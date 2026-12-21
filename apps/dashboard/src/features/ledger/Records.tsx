@@ -1,3 +1,5 @@
+import { useCompact } from "@/hooks/useCompact";
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button, Segments } from "@ui";
@@ -38,6 +40,7 @@ const Archive = lazy(() => import("./Archive"));
 export function Records() {
   const [history, setHistory] = useWorkspaceState("sourceHistory", false);
   const { board, api, queries, user, site, notice } = useApp();
+  const compact = useCompact();
   const showingArchive = !!user.archive && history;
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
   const [exporting, setExporting] = useState(false);
@@ -85,7 +88,9 @@ export function Records() {
       <div className="page-head compact-heading ledger-heading">
         {user.archive ? (
           <section className="record-source">
-            <h1 className="sr-only">{showingArchive ? "歷史原表" : "作業紀錄"}</h1>
+            <PageTitle className={compact ? undefined : "sr-only"}>
+              {showingArchive ? "歷史原表" : "作業紀錄"}
+            </PageTitle>
             <Segments
               name="紀錄來源"
               indicator="capsule"
@@ -115,7 +120,7 @@ export function Records() {
           </section>
         ) : (
           <div>
-            <h1>作業紀錄</h1>
+            <PageTitle>作業紀錄</PageTitle>
           </div>
         )}
         {showingArchive ? (
@@ -124,18 +129,20 @@ export function Records() {
           <>
             <RecordPeriod filter={filter} update={update} />
             <div className="actions">
-              <Button
-                className="condense"
-                aria-label="匯出篩選結果"
-                variant="ghost"
-                title="匯出篩選結果"
-                onClick={() => void exportCsv()}
-                disabled={!rows.length || changing}
-                loading={exporting}
-              >
-                <Download size={16} />
-                <span>匯出</span>
-              </Button>
+              <BarSlot id="header-actions">
+                <Button
+                  className="condense"
+                  aria-label="匯出篩選結果"
+                  variant="ghost"
+                  title="匯出篩選結果"
+                  onClick={() => void exportCsv()}
+                  disabled={!rows.length || changing}
+                  loading={exporting}
+                >
+                  <Download size={16} />
+                  <span>匯出</span>
+                </Button>
+              </BarSlot>
 
               <NewRecord filter={filter} />
             </div>

@@ -1,3 +1,4 @@
+import { HeaderActions, PageTitle } from "@/app/HeaderActions";
 import { useSteps } from "@/components/HistoricalLedger";
 import { statusNames } from "@/lib/farm";
 import { PondCode } from "@/components/PondCode";
@@ -64,8 +65,12 @@ export function PondDesk() {
     <div className="pond-desk">
       <section className="desk-list">
         <header>
-          <h1>依池登記</h1>
-          {compact && <FindTrigger compact onClick={() => setFind(true)} />}
+          <PageTitle>依池登記</PageTitle>
+          {compact && (
+            <HeaderActions>
+              <FindTrigger compact onClick={() => setFind(true)} />
+            </HeaderActions>
+          )}
         </header>
         {zones.length > 1 && (
           <Selector

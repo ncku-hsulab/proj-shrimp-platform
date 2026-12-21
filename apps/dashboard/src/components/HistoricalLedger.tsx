@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronRight, History } from "lucide-react";
@@ -128,8 +129,12 @@ export function PastBatches({ back }: { back?: () => void }) {
   return (
     <>
       <div className="page-head compact-heading">
-        <h1>批次追溯</h1>
-        {back && <Button onClick={back}>現行批次</Button>}
+        <PageTitle>批次追溯</PageTitle>
+        {back && (
+          <BarSlot id="header-actions">
+            <Button onClick={back}>現行批次</Button>
+          </BarSlot>
+        )}
       </div>
       {query.error ? (
         <Problem error={query.error} retry={() => void query.refetch()} />

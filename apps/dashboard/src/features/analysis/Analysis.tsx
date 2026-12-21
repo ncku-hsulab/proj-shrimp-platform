@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { InfoPopover } from "@/components/InfoPopover";
 import { extent } from "@/components/trendWindow";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function Analysis() {
   return (
     <div className="analysis">
       <header className="analysis-toolbar">
-        <h1>育成分析</h1>
+        <PageTitle>育成分析</PageTitle>
         <Segments indicator="capsule" name="分析檢視" items={views} value={view} choose={show} />
         {(historic || view === "family") && span.start ? (
           <InfoPopover label="秤重資料範圍">

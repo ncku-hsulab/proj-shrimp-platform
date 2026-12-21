@@ -11,6 +11,7 @@ import { useWorkspaceState } from "@/app/state";
 import { Empty, Problem } from "@/components/States";
 import { SearchBox } from "@/components/FarmControls";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
+import { useCompact } from "@/hooks/useCompact";
 import { useJump } from "@/hooks/useJump";
 import {
   actionLabel,
@@ -58,6 +59,7 @@ export function PondAssignments({
 }) {
   const { site, board, user, edit, select, inspect } = useApp();
   const jump = useJump();
+  const compact = useCompact();
   const canWrite = writable(user, site);
   const [pending, review] = useState<Pond>();
   const [rounds, show] = useState(false);
@@ -156,6 +158,34 @@ export function PondAssignments({
       </section>
     ));
   }
+  const arrange = (
+    <Segments
+      indicator="capsule"
+      name="池位排列"
+      items={[
+        {
+          value: "grid",
+          label: (
+            <>
+              <LayoutGrid size={15} />
+              <span>分區</span>
+            </>
+          ),
+        },
+        {
+          value: "list",
+          label: (
+            <>
+              <List size={15} />
+              <span>清單</span>
+            </>
+          ),
+        },
+      ]}
+      value={view}
+      choose={choose}
+    />
+  );
   if (!all.length) {
     const needsStock = ponds.some((p) => p.pendingInventory);
     return (
@@ -204,6 +234,7 @@ export function PondAssignments({
         <SearchBox
           value={text}
           onChange={search}
+          placeholder={compact ? "搜尋 " + ready.length + " 池" : undefined}
           onEnter={() => {
             if (visible.length === 1) begin(visible[0]);
           }}
@@ -214,7 +245,7 @@ export function PondAssignments({
         {canWrite && hasCycle && mode && (
           <Button size="sm" disabled={daily && !feed.valid} onClick={() => show(true)}>
             <Rows3 size={16} />
-            批次登記
+            <span>批次登記</span>
           </Button>
         )}
         {canWrite && (
@@ -230,6 +261,7 @@ export function PondAssignments({
             begin={begin}
           />
         )}
+        {compact && arrange}
       </div>
       <div className="assignment-label" data-grid={grid || undefined}>
         <span>
@@ -248,32 +280,7 @@ export function PondAssignments({
                   : ""}
           </span>
         )}
-        <Segments
-          indicator="capsule"
-          name="池位排列"
-          items={[
-            {
-              value: "grid",
-              label: (
-                <>
-                  <LayoutGrid size={15} />
-                  分區
-                </>
-              ),
-            },
-            {
-              value: "list",
-              label: (
-                <>
-                  <List size={15} />
-                  清單
-                </>
-              ),
-            },
-          ]}
-          value={view}
-          choose={choose}
-        />
+        {!compact && arrange}
       </div>
       {!grid && (
         <div className="assignment-label assignment-columns">

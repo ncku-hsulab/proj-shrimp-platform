@@ -296,10 +296,12 @@ test("流程圖、最長任務清單及兩層入口在矮螢幕仍能完整顯�
       await expect(button(page, stage)).toBeInViewport({ ratio: 0.99 });
       await noOverflow(page);
       await button(page, stage).click();
-      const last = page.locator("#station-tasks").getByRole("link", { name: "送檢與結果" });
+      const last = page.locator("#station-tasks").getByRole("link").last();
       await expect(last).toBeInViewport({ ratio: 0.99 });
       await expect(
-        page.locator("#station-tasks").getByRole("heading", { name: stage }),
+        page
+          .locator(width <= 960 ? ".app-bar" : "#station-tasks")
+          .getByRole("heading", { name: stage }),
       ).toBeVisible();
       await noOverflow(page);
       if (width <= 960) await link(page, "作業流程").last().click();

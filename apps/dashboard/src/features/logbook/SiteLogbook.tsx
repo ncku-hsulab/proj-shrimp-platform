@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { useDeferredValue, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NotebookPen, Plus } from "lucide-react";
@@ -162,7 +163,7 @@ function Logbook() {
       <div className="work-space">
         <div className="work-layout">
           <div className="work-page-bar" data-page-bar>
-            <h1>場務交班</h1>
+            <PageTitle>場務交班</PageTitle>
             <div className="actions work-actions">
               {writable(user, site) && (
                 <Button

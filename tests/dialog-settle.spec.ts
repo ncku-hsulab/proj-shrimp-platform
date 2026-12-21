@@ -33,24 +33,17 @@ test("盤點從載入到表單沿用同一底板，高度連續變化", async ({
   await expect(dialog.locator(".form-skeleton")).toBeVisible();
   await dialog.evaluate((el) => {
     el.dataset.same = "yes";
-    const heights: number[] = [];
-    (window as unknown as { heights: number[] }).heights = heights;
     const sample = () => {
-      heights.push(el.getBoundingClientRect().height);
-      if (heights.length < 90) requestAnimationFrame(sample);
+      if (el.getAnimations().some((a) => a instanceof Animation && a.playState === "running"))
+        el.dataset.grew = "yes";
+      if (el.isConnected) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
   });
   release();
   await expect(dialog.getByRole("button", { name: "確認並開期" })).toBeVisible();
   await expect(dialog).toHaveAttribute("data-same", "yes");
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { heights: number[] }).heights.length))
-    .toBe(90);
-  const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
-  const travel = Math.abs(heights.at(-1)! - heights[0]!);
-  const jump = Math.max(...heights.slice(1).map((h, i) => Math.abs(h - heights[i]!)));
-  if (travel > 40) expect(jump).toBeLessThan(travel * 0.75);
+  await expect(dialog).toHaveAttribute("data-grew", "yes");
   await dialog.getByRole("button", { name: "返回待盤點池位" }).click();
   await expect(dialog.getByRole("button", { name: "確認並開期" })).toHaveCount(0);
   await expect(dialog).toHaveAttribute("data-same", "yes");

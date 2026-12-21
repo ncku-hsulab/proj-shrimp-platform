@@ -174,3 +174,9 @@
     flex: 1;
   }
 }
+
+@media (max-width: 960px) {
+  .family-heading > .family-count {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { Plus, Search, Tag } from "lucide-react";
 import { Selector, Button, Field, Segments } from "@ui";
+import { BarSlot } from "@/app/HeaderActions";
 import { RosterHeading } from "@/components/RosterHeading";
 import { FilterSheet } from "@/components/FilterSheet";
 import type { Board, BroodView, BroodSpawn, Saved } from "@/api/types";
@@ -147,7 +148,9 @@ export function BroodPanel({
   return (
     <>
       {embedded ? (
-        <div className="brood-task-tools">{tools}</div>
+        <BarSlot id="header-actions">
+          <div className="brood-task-tools">{tools}</div>
+        </BarSlot>
       ) : (
         <RosterHeading title="種蝦與繁殖" className="page-head compact-heading brood-heading">
           {tools}

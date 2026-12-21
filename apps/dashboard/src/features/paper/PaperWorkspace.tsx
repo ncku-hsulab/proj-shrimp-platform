@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { useState, lazy, Suspense, type ReactNode } from "react";
 import { paperKey, type PaperContext } from "./context";
 import { titles } from "./common";
@@ -53,7 +54,7 @@ export function PaperWorkspace({ scope, tab, onTabChange, back }: Props) {
     <section className="paper-workspace">
       {back}
       <div className="page-head paper-head">
-        <h1>{scope ? titles[scope.kind] + "紙單" : "紙單作業"}</h1>
+        <PageTitle>{scope ? titles[scope.kind] + "紙單" : "紙單作業"}</PageTitle>
       </div>
       {!allowed ? (
         <Empty title={sites[site] + "無法開立或回填"} detail="請切換至有登記權限的場別。" />

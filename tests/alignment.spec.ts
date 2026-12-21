@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSettings } from "./location";
 
 // Border-box checks miss baseline drift from fallback CJK faces. Compare the
 // pixels with the same controls rendered without ink, at two physical pixels
@@ -148,13 +149,13 @@ for (const width of [390, 1440]) {
     await page.goto("/dashboard");
     await expect(page.locator(".zone-locator")).toBeVisible();
     const list = [
-      ".account",
-      width === 390 ? ".site-caption" : ".site-badge",
+      ...(width === 390 ? [] : [".account"]),
+      ".site-badge",
       ".pond-switcher",
       width === 390 ? ".plan-controls .segments button" : ".field-head .segments button",
       ".zone-locator",
       ...(width === 390
-        ? [".home-link", ".brief-scope"]
+        ? [".brief-scope"]
         : [".bar-tabs > .nav-link", ".header-tools .home-link", ".rail-toggle"]),
     ];
     if (width === 1440)
@@ -165,7 +166,7 @@ for (const width of [390, 1440]) {
       expect(symbols.filter((m) => m.part === "圖示")).toHaveLength(5);
       expect(symbols.filter((m) => m.part === "文字")).toHaveLength(1);
     }
-    await page.locator(".account").click();
+    await openSettings(page);
     await expect(page.locator(".dialog")).toHaveCSS("opacity", "1");
     const appearance = await alignment(page, [".appearance .segments button"]);
     for (const label of ["純黑", "亮色"]) {
@@ -183,9 +184,10 @@ for (const width of [390, 1440]) {
     }
     const ledger = await alignment(page, [
       width === 390 ? ".work-menu" : ".bar-tabs > .nav-link",
-      ...(width === 1440 ? [".site-caption", ".header-tools .home-link", ".rail-toggle"] : []),
-      ".account",
-      ".ledger-heading .btn",
+      ...(width === 1440
+        ? [".site-caption", ".header-tools .home-link", ".rail-toggle", ".account"]
+        : []),
+      width === 390 ? "#header-actions .btn" : ".ledger-heading .btn",
       ".filter-toggle",
     ]);
 

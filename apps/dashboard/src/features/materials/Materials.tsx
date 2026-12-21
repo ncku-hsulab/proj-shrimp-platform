@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { DockTitle } from "@/app/routing/DockTitle";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -43,15 +44,19 @@ export function Materials() {
   return (
     <section className="materials">
       <div className="page-head compact-heading">
-        <h1>餌料與添加劑</h1>
+        <PageTitle>餌料與添加劑</PageTitle>
         {writable(user, site) && (
-          <Button
-            variant="primary"
-            onClick={() => open(blankMaterial(site, section === "additive" ? "additive" : "feed"))}
-          >
-            <Plus size={17} />
-            新增品項
-          </Button>
+          <BarSlot id="header-actions">
+            <Button
+              variant="primary"
+              onClick={() =>
+                open(blankMaterial(site, section === "additive" ? "additive" : "feed"))
+              }
+            >
+              <Plus size={17} />
+              新增品項
+            </Button>
+          </BarSlot>
         )}
       </div>
       <div className="material-tools title-dock sticky-edge">

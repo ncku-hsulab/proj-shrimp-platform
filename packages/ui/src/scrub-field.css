@@ -23,6 +23,10 @@
 .scrub-field > input[type="number"]:is(:read-only, :disabled) {
   cursor: default;
 }
+/* There is nothing to drag until a reading has been typed. */
+.scrub-field[data-empty] > input[type="number"]:not([hidden]) {
+  cursor: text;
+}
 .scrub-field[data-dragging] input::selection {
   color: inherit;
   background: transparent;

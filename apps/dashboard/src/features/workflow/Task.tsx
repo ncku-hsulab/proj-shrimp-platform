@@ -2,8 +2,10 @@ import { Trail } from "@/app/routing/Trail";
 import { PondAssignments } from "./PondAssignments";
 import { lazy, Suspense } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
-import { Printer, ScanLine } from "lucide-react";
-import { Segments } from "@ui";
+import { CalendarDays, LayoutGrid, Printer, ScanLine } from "lucide-react";
+import { Button, Segments } from "@ui";
+import { HeaderActions } from "@/app/HeaderActions";
+import { useCompact } from "@/hooks/useCompact";
 import { AnimatePresence, motion } from "motion/react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
@@ -33,22 +35,38 @@ function FeedEntry({ ponds, stage }: { ponds: Pond[]; stage: Scope }) {
     "feedEntry/" + site + "/" + stage,
     "daily",
   );
+  const compact = useCompact();
+  const entryLabel = site === "hualien" ? "逐池日量" : "逐池登記";
   if (user.archive && !ponds.some((p) => p.cycleId))
     return <PondAssignments task="feed" stage={stage} ponds={ponds} />;
   return (
     <>
-      <div className="feed-switch">
-        <Segments
-          indicator="capsule"
-          name="投料登記方式"
-          value={mode}
-          choose={choose}
-          items={[
-            { value: "daily", label: site === "hualien" ? "逐池日量" : "逐池登記" },
-            { value: "month", label: "單池月曆" },
-          ]}
-        />
-      </div>
+      {compact ? (
+        <HeaderActions>
+          <Button
+            variant="ghost"
+            className="condense"
+            aria-label={mode === "daily" ? "單池月曆" : entryLabel}
+            title={mode === "daily" ? "單池月曆" : entryLabel}
+            onClick={() => choose(mode === "daily" ? "month" : "daily")}
+          >
+            {mode === "daily" ? <CalendarDays size={20} /> : <LayoutGrid size={20} />}
+          </Button>
+        </HeaderActions>
+      ) : (
+        <div className="feed-switch">
+          <Segments
+            indicator="capsule"
+            name="投料登記方式"
+            value={mode}
+            choose={choose}
+            items={[
+              { value: "daily", label: entryLabel },
+              { value: "month", label: "單池月曆" },
+            ]}
+          />
+        </div>
+      )}
       <div className="feed-pages">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div

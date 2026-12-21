@@ -36,8 +36,7 @@ describe("全場共用流程", () => {
       for (const phase of ["start", "daily", "end"] as const) {
         for (const task of actionsFor("grow", phase)) {
           expect(phaseFor(task)).toBe(phase);
-          if (task !== "notes" && task !== "receive")
-            expect(validAction(site, "grow", task)).toBe(true);
+          if (task !== "receive") expect(validAction(site, "grow", task)).toBe(true);
         }
       }
     }

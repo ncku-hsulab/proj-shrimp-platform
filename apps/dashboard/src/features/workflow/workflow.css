@@ -132,22 +132,6 @@ main.page:has(.workflow) {
   border-radius: inherit;
 }
 /* The thin ring is today's water and feed entries for the stage. */
-.station-illustration .station-day {
-  position: absolute;
-  inset: -5px;
-  width: calc(100% + 10px);
-  height: calc(100% + 10px);
-  fill: none;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-.station-day circle:first-child {
-  stroke: var(--line);
-}
-.station-day circle:last-child {
-  stroke: var(--teal);
-}
 .cycle-center .cycle-day {
   display: block;
   margin-top: 4px;
@@ -430,4 +414,52 @@ main.page:has(.workflow) {
   .workflow .task-links a > svg:last-child {
     display: none;
   }
+}
+
+/* Tasks only this stage has carry a colour. The shared ones stay neutral. */
+.task-line {
+  min-width: 0;
+  transition: opacity 0.16s;
+}
+.task-line[data-leaving] {
+  opacity: 0.32 !important;
+}
+.task-line[data-own] a > svg:first-child {
+  color: var(--teal);
+}
+.own-count {
+  font-weight: inherit;
+  color: var(--teal);
+}
+.task-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(14px, 2.35dvh, 24px);
+}
+.task-set .task-title h2 {
+  margin: 0;
+}
+.stage-notes {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding-inline: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.stage-notes:hover {
+  color: var(--ink);
+  background: var(--hover);
+  text-decoration: none;
+}
+.task-phases .segments {
+  display: flex;
+  width: 100%;
+}
+.task-phases .segments button {
+  flex: 1;
 }

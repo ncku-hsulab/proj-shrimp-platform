@@ -116,3 +116,27 @@
     display: none;
   }
 }
+
+@media screen and (max-width: 960px) {
+  .page:has(.report-header) {
+    --report-header-height: 50px;
+  }
+  .report-header {
+    grid-template: 50px / minmax(0, 1fr);
+  }
+  .report-heading {
+    display: none;
+  }
+  .report-header .report-tabs {
+    grid-area: 1 / 1;
+  }
+  .report-tabs .segments {
+    width: 100%;
+  }
+  .report-tabs .segments > button {
+    flex: 1;
+  }
+  #header-actions .report-tools .btn {
+    padding-inline: 9px;
+  }
+}

@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import type { ReactNode } from "react";
 import "./report-header.css";
 
@@ -12,11 +13,13 @@ export function ReportHeader({ title, children, tabs, actions }: Props) {
   return (
     <header className="report-header">
       <div className="report-heading">
-        <h1>{title}</h1>
+        <PageTitle>{title}</PageTitle>
         <p>{children}</p>
       </div>
       <div className="report-tabs no-print">{tabs}</div>
-      <div className="report-tools no-print">{actions}</div>
+      <BarSlot id="header-actions">
+        <div className="report-tools no-print">{actions}</div>
+      </BarSlot>
     </header>
   );
 }

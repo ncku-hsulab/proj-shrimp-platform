@@ -382,3 +382,9 @@
     top: auto;
   }
 }
+
+@media (max-width: 640px) {
+  .journal-page {
+    --journal-tools: 100px;
+  }
+}

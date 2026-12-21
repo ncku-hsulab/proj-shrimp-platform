@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { useSyncExternalStore, type ReactNode } from "react";
 import "./roster-heading.css";
 
@@ -31,7 +32,7 @@ export function RosterHeading({
       className={"roster-heading " + className + (stuck ? " sticky-edge" : "")}
       data-pinned={stuck || undefined}
     >
-      <h1>{title}</h1>
+      <PageTitle>{title}</PageTitle>
       {children}
     </header>
   );

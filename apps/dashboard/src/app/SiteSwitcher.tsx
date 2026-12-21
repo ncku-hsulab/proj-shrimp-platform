@@ -1,14 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState, useRef } from "react";
-import { ChevronDown, ChartNoAxesCombined, ListChecks } from "lucide-react";
+import { ChevronDown, ChartNoAxesCombined, House, ListChecks, Settings2 } from "lucide-react";
 import { Selector, Segments } from "@ui";
 import { useApp } from "./context";
 import { changeView } from "./routing/changeView";
 import { sites } from "@/lib/farm";
 import type { Site } from "@/api/client";
-import { useCollapsedHeading } from "./routing/useCollapsedHeading";
 
-export function SiteSwitcher({ path }: { path: string }) {
+export function SiteSwitcher({ settings }: { settings?: () => void }) {
   const { board, site, select, area } = useApp();
   const navigate = useNavigate();
   // Let the picker exit against its original anchor before changing rail geometry.
@@ -18,7 +17,6 @@ export function SiteSwitcher({ path }: { path: string }) {
     pending.current = null;
     action?.();
   }
-  const { title, collapsed } = useCollapsedHeading(path, site);
   const [cursor, setCursor] = useState<"pointer" | "keyboard" | null>(null);
   const available = (Object.keys(sites) as Site[])
     .filter((code) => board.ponds.some((p) => p.site === code))
@@ -81,6 +79,31 @@ export function SiteSwitcher({ path }: { path: string }) {
                 close();
               }}
             />
+            {settings && (
+              <div className="site-links">
+                <button
+                  type="button"
+                  onClick={() => {
+                    pending.current = () => void navigate({ to: "/" });
+                    close();
+                  }}
+                >
+                  <House size={17} aria-hidden />
+                  回首頁
+                </button>
+                <button
+                  type="button"
+                  className="account"
+                  onClick={() => {
+                    pending.current = settings;
+                    close();
+                  }}
+                >
+                  <Settings2 size={17} aria-hidden />
+                  設定
+                </button>
+              </div>
+            )}
           </div>
         )}
         value={site}
@@ -109,13 +132,8 @@ export function SiteSwitcher({ path }: { path: string }) {
             <span aria-hidden="true" className="site-badge">
               {sites[site][0]}
             </span>
-            <span className="site-name" data-collapsed={collapsed || undefined}>
+            <span className="site-name">
               <span className="site-caption">{sites[site]}</span>
-              {collapsed && title && (
-                <span className="scroll-title" aria-hidden>
-                  {title}
-                </span>
-              )}
             </span>
             <ChevronDown aria-hidden size={15} />
           </>

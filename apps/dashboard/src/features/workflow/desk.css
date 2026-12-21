@@ -187,3 +187,13 @@ main.page:has(.pond-desk) {
     padding-inline: 0;
   }
 }
+
+@media (max-width: 960px) {
+  .desk-list header {
+    display: none;
+  }
+  .desk-list {
+    gap: 8px;
+    padding-block: 4px 0;
+  }
+}

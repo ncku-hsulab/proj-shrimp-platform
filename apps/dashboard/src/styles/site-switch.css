@@ -34,18 +34,6 @@
   justify-content: center;
   gap: 1px;
 }
-.site-switch .site-name[data-collapsed] .site-caption {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.site-switch .scroll-title {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 16px;
-}
 .app-location .site-switch > svg {
   flex: none;
   color: var(--muted);
@@ -59,36 +47,6 @@
     background: var(--hover);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .scroll-title {
-    animation: reveal-heading 175ms ease-out;
-  }
-  @keyframes reveal-heading {
-    from {
-      opacity: 0;
-      translate: 0 4px;
-    }
-  }
-}
-@media (max-width: 960px) {
-  .app-location .site-switch {
-    font-size: 16px;
-    margin: 0;
-    gap: 5px;
-    padding: 0 4px;
-    max-width: min(42vw, 180px);
-  }
-  .app-location {
-    gap: 1px;
-  }
-  .site-switch .scroll-title {
-    font-size: 15px;
-  }
-  .masthead[data-replay] .site-switch {
-    display: none;
-  }
-}
-
 .site-switch .site-badge {
   display: none;
 }
@@ -168,5 +126,60 @@
     opacity: 1;
     translate: 0 0;
     transition-delay: 220ms;
+  }
+}
+
+/* One round key for site, workspace, home and settings. It keeps the current
+   site in sight on every page, including while entering data. */
+@media (max-width: 960px) {
+  .app-location .site-switch {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .app-location .site-switch.choice-trigger > .site-badge {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 580;
+    color: #fff8f5;
+    background: var(--site-annan);
+  }
+  .site-switch[data-value="hualien"] .site-badge {
+    background: var(--site-hualien);
+  }
+  .app-location .site-switch > svg {
+    display: none;
+  }
+  .app-location .site-switch .site-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .site-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .site-links button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    border-radius: var(--round-m);
+    background: var(--field-fill);
+    color: var(--ink);
   }
 }

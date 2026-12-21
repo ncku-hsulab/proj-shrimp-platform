@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { PondCode } from "@/components/PondCode";
 import { useSheetStep } from "@/hooks/useSheetStep";
 import { useMemo, useState } from "react";
@@ -14,6 +15,7 @@ import { WorkEditor } from "@/features/logbook/WorkEditor";
 import { WorkThread } from "@/features/logbook/WorkThread";
 import { useJump } from "@/hooks/useJump";
 import { sites, writable, fmt } from "@/lib/farm";
+import { inStage, scopeStage, stageLabel, stages, stageScope } from "@/lib/workflow";
 import { currentMonth, shortDate, today } from "@/lib/time";
 import { saveCsv } from "@/lib/download";
 import { allPonds } from "@/features/month/summary";
@@ -119,7 +121,7 @@ function MonthJournal() {
   const jump = useJump();
   const reduce = useReducedMotion();
   const [month, setMonth] = useWorkspaceState("diaryMonth/" + site, currentMonth);
-  const [pond, select] = useWorkspaceState("diaryPond/" + site, "");
+  const [scope, select] = useWorkspaceState("diaryPond/" + site, "");
   const [view, setView] = useWorkspaceState<View>("diaryView/" + site, "days");
   const [adding, add] = useState(false);
   const [creating, create] = useState(false);
@@ -127,17 +129,31 @@ function MonthJournal() {
   const valid =
     /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= "1900-01" && month <= currentMonth();
   const book = useQuery(queries.logbook(site, valid ? month : ""));
+  const stage = site === "annan" ? scopeStage(scope) : undefined;
+  const pond = stage ? "" : scope;
   const diary = useQuery(queries.diary(site, valid ? month : "", pond));
   const report = useQuery(queries.month(site, valid ? month : ""));
   const ponds = board.ponds.filter((p) => p.site === site);
-  const days = useMemo(
-    () => (diary.data && book.data ? timeline(diary.data, book.data.items) : []),
-    [diary.data, book.data],
-  );
+  const days = useMemo(() => {
+    if (!diary.data || !book.data) return [];
+    const all = timeline(diary.data, book.data.items);
+    if (!stage) return all;
+    const codes = new Set(board.ponds.filter((p) => inStage(p, site, stage)).map((p) => p.code));
+    // The daily total covers the whole site, so count only what is shown.
+    return all.flatMap((day) => {
+      const notes = day.notes.filter((n) => n.pond && codes.has(n.pond));
+      return notes.length ? [{ ...day, notes, count: notes.length }] : [];
+    });
+  }, [diary.data, book.data, stage, board.ponds, site]);
   const notes = days.flatMap((d) => d.notes);
   const entries = days.reduce((sum, d) => sum + d.count, 0);
   const current = thread && book.data?.items.find((i) => i.start.id === thread.start.id);
-  const rows = report.data?.rows.filter((r) => !pond || r.pond === pond) ?? [];
+  const rows =
+    report.data?.rows.filter((r) =>
+      stage
+        ? ponds.some((p) => p.code === r.pond && inStage(p, site, stage))
+        : !pond || r.pond === pond,
+    ) ?? [];
   const metrics = allPonds(rows);
   const error = diary.error || book.error;
   const canWrite = useApp().area === "work" && writable(user, site);
@@ -164,7 +180,13 @@ function MonthJournal() {
   }
   function download() {
     saveCsv(
-      (user.demo ? "示範_" : "") + sites[site] + "_" + (pond || "全場") + "_" + month + "_月記",
+      (user.demo ? "示範_" : "") +
+        sites[site] +
+        "_" +
+        (stage ? stageLabel[stage] : pond || "全場") +
+        "_" +
+        month +
+        "_月記",
       [
         ["日期時間", "場別", "池位", "類別", "內容", "登記人", "原始識別碼"],
         ...notes
@@ -176,7 +198,7 @@ function MonthJournal() {
   return (
     <div className="journal-page">
       <div className="diary-controls">
-        <h1>月記</h1>
+        <PageTitle>月記</PageTitle>
         <Segments indicator="capsule" name="月記檢視" items={views} value={view} choose={setView} />
         <div className="diary-filters">
           <DatePicker
@@ -188,13 +210,24 @@ function MonthJournal() {
             min="1900-01"
             max={currentMonth()}
           />
-          <Selector aria-label="記事池位" value={pond} onValueChange={select}>
+          <Selector aria-label="記事池位" value={scope} onValueChange={select}>
             <option value="">全場</option>
-            {ponds.map((p) => (
-              <option key={p.code} value={p.code}>
-                <PondCode code={p.code} />
-              </option>
-            ))}
+            {site === "annan" && (
+              <optgroup label="階段">
+                {stages.map((s) => (
+                  <option key={s} value={stageScope(s)}>
+                    {stageLabel[s]}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="池位">
+              {ponds.map((p) => (
+                <option key={p.code} value={p.code}>
+                  <PondCode code={p.code} />
+                </option>
+              ))}
+            </optgroup>
           </Selector>
         </div>
         <div className="actions">
@@ -229,7 +262,7 @@ function MonthJournal() {
         onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
       >
         <motion.div
-          key={[month, pond, view].join("/")}
+          key={[month, scope, view].join("/")}
           className="diary-body"
           initial={{ opacity: 0, y: reduce ? 0 : 5 }}
           animate={{ opacity: 1, y: 0 }}

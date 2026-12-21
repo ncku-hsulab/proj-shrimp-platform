@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Microscope, Plus, Trash2, Shrimp, FileText, FlaskConical } from "lucide-react";
-import { Button, AutoHeight, DatePicker, Disclosure, Field, Segments } from "@ui";
+import { Check, Microscope, Plus, Trash2, Shrimp, FileText, FlaskConical } from "lucide-react";
+import { Button, AutoHeight, DatePicker, Disclosure, Field, Reveal, Segments } from "@ui";
 import { InfoPopover } from "@/components/InfoPopover";
 import { fmt, labNames } from "@/lib/farm";
 import { today } from "@/lib/time";
@@ -244,9 +244,37 @@ export function StageFields(props: DraftProps) {
   );
 }
 
+const labTests = ["WSSV", "IHHNV", "EHP", "EMS", "YHV", "TPD"];
+function LabTests({ value, set }: { value: string; set: (next: string) => void }) {
+  const chosen = value.split("、").filter(Boolean);
+  return (
+    <fieldset className="lab-tests" aria-label="常用檢測">
+      {labTests.map((name) => {
+        const active = chosen.includes(name);
+        return (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={active}
+            onClick={() =>
+              set((active ? chosen.filter((x) => x !== name) : [...chosen, name]).join("、"))
+            }
+          >
+            {active && <Check size={14} aria-hidden />}
+            {name}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function LabFields(props: DraftProps) {
   const controls = draftInputs(props);
   const { request, draft, change } = props;
+  const { result, reportDate } = controls.fields;
+  // Keep anything already filled in visible, whatever the result says.
+  const reported = result !== "pending" || !!reportDate || !!draft.report;
   return (
     <div className="span specimen">
       <section className="stack">
@@ -261,7 +289,10 @@ export function LabFields(props: DraftProps) {
           placeholder="檢驗單上的識別碼"
           required
         />
-        <Input {...controls} name="item" label="檢測項目" required />
+        <div>
+          <Input {...controls} name="item" label="檢測項目" required />
+          <LabTests value={controls.fields.item ?? ""} set={(v) => controls.set("item", v)} />
+        </div>
       </section>
       <section className="stack">
         <h3>
@@ -279,17 +310,21 @@ export function LabFields(props: DraftProps) {
             </button>
           ))}
         </fieldset>
-        <Field label="報告日期">
-          <DatePicker
-            name="reportDate"
-            value={controls.fields.reportDate ?? ""}
-            min={draft.when.slice(0, 10)}
-            max={today()}
-            onValueChange={(v) => controls.set("reportDate", v)}
-          />
-        </Field>
-        <ReportPicker file={draft.report} choose={(file) => change("report", file)} />
-        <p className="fine">待回報可先儲存，收到報告後再從作業紀錄補登。</p>
+        <Reveal open={reported}>
+          <div className="stack">
+            <Field label="報告日期">
+              <DatePicker
+                name="reportDate"
+                value={controls.fields.reportDate ?? ""}
+                min={draft.when.slice(0, 10)}
+                max={today()}
+                onValueChange={(v) => controls.set("reportDate", v)}
+              />
+            </Field>
+            <ReportPicker file={draft.report} choose={(file) => change("report", file)} />
+          </div>
+        </Reveal>
+        {!reported && <p className="fine">先儲存送檢。收到報告後，從作業紀錄補上結果。</p>}
       </section>
     </div>
   );
