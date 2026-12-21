@@ -1,3 +1,4 @@
+import { massParts } from "@/lib/mass";
 import { usePlotHeight } from "./usePlotHeight";
 import { ShrimpMark } from "./ShrimpMark";
 import { useState } from "react";
@@ -59,7 +60,8 @@ export function GrowthPlot({ rows, compare, kind, scatter, height }: Props) {
                       </button>
                     </dt>
                     <dd>
-                      {p?.value.toFixed(2) ?? "—"} <small>g／尾</small>
+                      {p ? massParts(p.value).value : "—"}{" "}
+                      <small>{p ? massParts(p.value).unit : "g"}／尾</small>
                     </dd>
                     <dt>
                       {p ? (

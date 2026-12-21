@@ -58,6 +58,13 @@
   min-height: 128px;
   gap: 5px;
 }
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
 .empty-state h3 {
   color: var(--ink);
 }

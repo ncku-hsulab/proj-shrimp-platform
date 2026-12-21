@@ -1,3 +1,4 @@
+import { mass, massInGrams } from "@/lib/mass";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ShrimpMark } from "./ShrimpMark";
@@ -158,12 +159,12 @@ export function BatchJourney({
                         {line.points.map((point) => (
                           <i
                             key={point.date}
-                            title={point.date + " · " + point.value.toFixed(2) + " g／尾"}
+                            title={point.date + " · " + mass(point.value) + "／尾"}
                             style={{ left: position(point.date) }}
                           />
                         ))}
                       </span>
-                      <strong>{recent.value.toFixed(2)}</strong>
+                      <strong>{massInGrams(recent.value)}</strong>
                     </span>
                   );
                 })}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@ui";
 import { LoaderCircle, RotateCw } from "lucide-react";
 export function Loading({ label = "載入場務資料" }: { label?: string }) {
@@ -21,11 +22,20 @@ export function Problem({ error, retry }: { error: Error; retry?: () => void }) 
     </div>
   );
 }
-export function Empty({ title, detail }: { title: string; detail?: string }) {
+export function Empty({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="empty-state">
       <h3>{title}</h3>
       {detail && <p>{detail}</p>}
+      {children && <div className="empty-actions">{children}</div>}
     </div>
   );
 }

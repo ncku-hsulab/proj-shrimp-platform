@@ -1,3 +1,4 @@
+import { shortFcrReason } from "./fcrReason";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronDown } from "lucide-react";
 import type { MonthRow } from "@/api/types";
@@ -134,7 +135,7 @@ function growth(batches: Map<string, string>): Column[] {
                 }
                 onClick={row.getToggleExpandedHandler()}
               >
-                {r.fcr === undefined ? <span>無法計算</span> : fmt(r.fcr, 3)}
+                {r.fcr === undefined ? <span>{shortFcrReason(r.fcrReason)}</span> : fmt(r.fcr, 3)}
                 <ChevronDown size={14} aria-hidden="true" />
               </button>
             ) : (

@@ -1,3 +1,4 @@
+import { mass } from "@/lib/mass";
 import { lineageLabel } from "./batchLabel";
 import { PondCode } from "@/components/PondCode";
 import { Check, MapPin, Plus, Dna } from "lucide-react";
@@ -43,7 +44,7 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
         >
           <b>
             {lineageLabel(row) || "未登記批次"}
-            {last && <time title={last.day + " 均重"}>{last.grams.toFixed(2)} g</time>}
+            {last && <time title={last.day + " 均重"}>{mass(last.grams)}</time>}
           </b>
           {group.kind !== "家系" && (
             <small>

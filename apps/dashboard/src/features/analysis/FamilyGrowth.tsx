@@ -5,6 +5,8 @@ import { FamilyOverview } from "./FamilyOverview";
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useCompact } from "@/hooks/useCompact";
+import { FilterSheet } from "@/components/FilterSheet";
 import { BatchList } from "./BatchList";
 import { Search } from "lucide-react";
 import { Segments, Selector } from "@ui";
@@ -17,6 +19,25 @@ import { growthGroups, groupLineages, modes, type Mode } from "./lineage";
 import "./lineage.css";
 
 type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; active?: string };
+type Finder = Pick<Focus, "mode" | "search">;
+const modePicker = (value: Mode, choose: (next: Mode) => void) => (
+  <Segments name="查找方式" indicator="capsule" items={modes} choose={choose} value={value} />
+);
+function SearchLineage({ value, change }: { value: string; change: (next: string) => void }) {
+  return (
+    <label className="lineage-search">
+      <Search size={16} aria-hidden />
+      <input
+        type="search"
+        aria-label="搜尋子代"
+        placeholder="搜尋家系、眼標、批次或池號"
+        value={value}
+        onChange={(e) => change(e.target.value)}
+      />
+    </label>
+  );
+}
+
 export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond?: boolean }) {
   const { site } = useApp();
   const [focus, set] = useWorkspaceState<Focus>((byPond ? "pondGrowth/" : "familyGrowth/") + site, {
@@ -24,6 +45,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
     search: "",
   });
   const { mode, search } = focus;
+  const compact = useCompact();
   const local = useMemo(
     () => (site === "annan" ? rows.filter((r) => !isHualienArchive(r)) : rows),
     [rows, site],
@@ -67,17 +89,11 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   }
   return (
     <div className="lineage">
-      <div className="lineage-tools">
+      <div className="lineage-tools" data-compact={compact || undefined}>
         {byPond ? (
           <h2>各池歷史秤重</h2>
         ) : (
-          <Segments
-            name="查找方式"
-            indicator="capsule"
-            items={modes}
-            choose={(mode) => set({ mode, search })}
-            value={mode}
-          />
+          !compact && modePicker(mode, (next) => set({ mode: next, search }))
         )}
         <Selector
           aria-label={"選擇" + label}
@@ -95,16 +111,26 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
             </option>
           ))}
         </Selector>
-        <label className="lineage-search">
-          <Search size={16} aria-hidden />
-          <input
-            type="search"
-            aria-label="搜尋子代"
-            placeholder="搜尋家系、眼標、批次或池號"
-            value={search}
-            onChange={(e) => set({ mode, search: e.target.value })}
-          />
-        </label>
+        {compact ? (
+          <FilterSheet<Finder>
+            title="查找子代"
+            label="查找方式與搜尋"
+            className="lineage-find"
+            count={Number(!!search.trim()) + Number(!byPond && mode !== "family")}
+            value={{ mode, search }}
+            reset={{ mode: byPond ? "pond" : "family", search: "" }}
+            apply={(next) => set(next)}
+          >
+            {(draft, update) => (
+              <div className="stack span">
+                {!byPond && modePicker(draft.mode, (next) => update({ mode: next }))}
+                <SearchLineage value={draft.search} change={(next) => update({ search: next })} />
+              </div>
+            )}
+          </FilterSheet>
+        ) : (
+          <SearchLineage value={search} change={(next) => set({ mode, search: next })} />
+        )}
       </div>
       {!current ? (
         <Empty title={search ? "沒有符合的批次" : "尚無子代資料"} />
