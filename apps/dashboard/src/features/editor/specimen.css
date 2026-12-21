@@ -34,6 +34,30 @@
 }
 .stage-codes button {
   flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  border-radius: 14px;
+  min-height: 52px;
+}
+.stage-codes b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.stage-codes small {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.stage-codes button[aria-pressed="true"] small {
+  color: inherit;
+}
+.stage-rest {
+  justify-self: start;
+  min-height: 32px;
+}
+.specimen-pages {
+  display: none;
 }
 .specimen button[aria-pressed="true"]:is(.lab-choice button, .stage-codes button) {
   background: var(--ink);
@@ -51,7 +75,7 @@
 }
 .stage-strip {
   display: flex;
-  height: 7px;
+  height: 24px;
   border-radius: 12px;
   overflow: hidden;
   background: var(--control);
@@ -59,6 +83,12 @@
 }
 .stage-strip span {
   flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 620;
   background: var(--series-1);
 }
 .stage-strip span:nth-child(even) {
@@ -79,7 +109,24 @@
   .specimen {
     grid-template-columns: minmax(0, 1fr);
   }
-  .specimen section + section {
+  .specimen-pages {
+    display: block;
+  }
+  .specimen-pages .segments {
+    display: flex;
+  }
+  .specimen-pages .segments button {
+    flex: 1;
+  }
+  .specimen-check[data-view="count"] > [data-page="stage"],
+  .specimen-check[data-view="stage"] > [data-page="count"] {
+    display: none;
+  }
+  .specimen-check section + section {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .specimen:not(.specimen-check) section + section {
     padding: 16px 0 0;
     border-inline-start: 0;
     border-top: 1px solid var(--line);

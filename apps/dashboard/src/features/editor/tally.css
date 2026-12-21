@@ -1,0 +1,133 @@
+.tally {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+}
+.tally label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 520;
+}
+.tally label svg {
+  color: var(--teal);
+  flex: none;
+}
+.tally[data-tone="alert"] label svg {
+  color: var(--amber);
+}
+.tally label small {
+  flex-basis: 100%;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tally-keys {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border-radius: 14px;
+  background: var(--field-fill);
+}
+.tally-keys button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.tally-keys button:disabled {
+  color: var(--muted);
+  opacity: 0.45;
+}
+.tally-keys button b {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--muted);
+}
+.tally-keys input[type="number"]:not([hidden]) {
+  width: 68px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 590;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.tally-keys input::-webkit-inner-spin-button,
+.tally-keys input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.tally-keys:focus-within {
+  background: var(--field-active);
+}
+.tally[data-large] label {
+  font-size: 17px;
+}
+.tally[data-large] .tally-keys :is(button, input[type="number"]:not([hidden])) {
+  height: 56px;
+  min-height: 56px;
+}
+.tally[data-large] input[type="number"]:not([hidden]) {
+  width: 104px;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+@media (hover: hover) {
+  .tally-keys button:not(:disabled):hover {
+    background: var(--hover);
+  }
+}
+.tally-list {
+  display: grid;
+  min-width: 0;
+}
+.tally-list > .tally + .tally {
+  border-top: 1px solid var(--line);
+}
+.tally-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+@media (max-width: 600px) {
+  .tally-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tally-pair > .tally + .tally {
+    border-top: 1px solid var(--line);
+  }
+}
+.inspection-balance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 38px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.inspection-balance svg {
+  flex: none;
+}
+.inspection-balance[data-state="match"] {
+  color: var(--positive);
+}
+.inspection-balance[data-state="differs"] {
+  color: var(--amber);
+}

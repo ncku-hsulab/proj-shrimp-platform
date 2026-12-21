@@ -54,7 +54,5 @@ export function previousFeed(
       offered: String(line.offered),
     });
   }
-  return lines.length
-    ? { id: source.id, day: last, meal: feed?.meal, lines, skipped }
-    : undefined;
+  return lines.length ? { id: source.id, day: last, meal: feed?.meal, lines, skipped } : undefined;
 }

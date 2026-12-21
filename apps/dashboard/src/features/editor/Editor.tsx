@@ -86,11 +86,11 @@ export default function Editor({ request, close }: Props) {
     if (!visited.length) return;
     const fields = document
       .getElementById(id)
-      ?.querySelectorAll<HTMLElement>("input:enabled:not([type=hidden], [type=checkbox], [hidden])");
+      ?.querySelectorAll<HTMLElement>(
+        "input:enabled:not([type=hidden], [type=checkbox], [hidden])",
+      );
     // Custom controls keep a form value in an input without a box.
-    [...(fields ?? [])]
-      .find((el) => el.getClientRects().length)
-      ?.focus({ preventScroll: true });
+    [...(fields ?? [])].find((el) => el.getClientRects().length)?.focus({ preventScroll: true });
   }, [id, visited.length]);
   const [drafts] = useWorkspaceState<Record<string, Draft>>("editorDrafts", {});
   return (

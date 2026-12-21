@@ -1,7 +1,14 @@
 import type { Pond } from "@/api/types";
 import type { Site } from "@/api/client";
 import { localInput } from "./time";
-import { actionsFor, eligiblePond, inStage, type Action, type Assignment, type Scope } from "./workflow";
+import {
+  actionsFor,
+  eligiblePond,
+  inStage,
+  type Action,
+  type Assignment,
+  type Scope,
+} from "./workflow";
 
 // Only these two are recorded per pond and per day on the board. Other tasks
 // have no agreed daily target, so they never show a count.

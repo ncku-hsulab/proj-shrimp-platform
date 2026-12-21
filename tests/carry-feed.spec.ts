@@ -12,7 +12,9 @@ async function feed(
   data: object,
 ) {
   const board = await (await request.get("/api/v1/board")).json();
-  const pond = board.ponds.find((p: { site: string; code: string }) => p.site === site && p.code === code);
+  const pond = board.ponds.find(
+    (p: { site: string; code: string }) => p.site === site && p.code === code,
+  );
   const response = await request.post("/api/v1/feed", {
     data: {
       entry: {

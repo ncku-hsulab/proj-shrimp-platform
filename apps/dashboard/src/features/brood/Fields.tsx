@@ -6,7 +6,7 @@ import type { Board, BroodSpawn } from "@/api/types";
 import { holdingKey as groupKey, sexNames as groupLabels } from "@/lib/farm";
 import { destinations, groupSex, tagSources, type Draft } from "./draft";
 import { Observation } from "./Observation";
-import { formatted, shellStatusLabels, type Profile } from "./records";
+import { formatted, latestEggs, shellStatusLabels, type Profile } from "./records";
 
 type Props = {
   board: Board;
@@ -176,43 +176,71 @@ function ShellFields({ d, update }: Pick<Props, "d" | "update">) {
   );
 }
 
-function HatchFields({ d, update }: Props) {
+function HatchFields({ d, update, spawn }: Props & { spawn?: BroodSpawn }) {
+  const { eggs, fertilityPct } = spawn ? latestEggs(spawn) : {};
+  const count = Number(d.n2);
+  const share = eggs && count > 0 ? (count / eggs) * 100 : undefined;
+  const notes = [d.temporaryLocation, d.nurseryPrep, d.handover].filter(Boolean);
   return (
     <>
-      <Field required className="span" label="N2 估計尾數">
-        <ScrubField
-          compact
-          required
-          min={1}
-          max={1e9}
-          integer
-          unit="尾"
-          value={d.n2}
-          onValueChange={(next) => update({ n2: next })}
-        />
-      </Field>
-      <Field className="span" label="N2 暫置位置">
-        <input
-          maxLength={120}
-          value={d.temporaryLocation}
-          onChange={(e) => update({ temporaryLocation: e.target.value })}
-        />
-      </Field>
-      <Field className="span" label="備缸情形" hint="只供交接參考，分苗時再確認育苗缸及尾數。">
-        <input
-          maxLength={500}
-          value={d.nurseryPrep}
-          onChange={(e) => update({ nurseryPrep: e.target.value })}
-        />
-      </Field>
-      <Field className="span" label="交班事項">
-        <textarea
-          rows={2}
-          maxLength={500}
-          value={d.handover}
-          onChange={(e) => update({ handover: e.target.value })}
-        />
-      </Field>
+      <div className="span hatch-flow">
+        <div>
+          <small>卵數</small>
+          <strong>{eggs === undefined ? "未登" : formatted(eggs)}</strong>
+          {fertilityPct !== undefined && <small>受精率 {formatted(fertilityPct)}%</small>}
+        </div>
+        <ArrowRight size={18} aria-hidden />
+        <Field required label="N2 估計尾數">
+          <ScrubField
+            compact
+            required
+            min={1}
+            max={1e9}
+            integer
+            unit="尾"
+            value={d.n2}
+            onValueChange={(next) => update({ n2: next })}
+          />
+        </Field>
+        {share !== undefined && (
+          <output data-over={share > 100 || undefined}>
+            {share > 100
+              ? "N2 多於卵數，請核對"
+              : "占卵數 " + formatted(Number(share.toFixed(1))) + "%"}
+          </output>
+        )}
+      </div>
+      <Disclosure
+        className="span brood-extra"
+        label="暫置、備缸與交班"
+        summary={notes.length ? notes.join(" · ") : "選填"}
+        initial={!!notes.length}
+      >
+        <div className="form-grid">
+          <Field className="span" label="N2 暫置位置">
+            <input
+              maxLength={120}
+              value={d.temporaryLocation}
+              onChange={(e) => update({ temporaryLocation: e.target.value })}
+            />
+          </Field>
+          <Field className="span" label="備缸情形" hint="只供交接參考，分苗時再確認育苗缸及尾數。">
+            <input
+              maxLength={500}
+              value={d.nurseryPrep}
+              onChange={(e) => update({ nurseryPrep: e.target.value })}
+            />
+          </Field>
+          <Field className="span" label="交班事項">
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={d.handover}
+              onChange={(e) => update({ handover: e.target.value })}
+            />
+          </Field>
+        </div>
+      </Disclosure>
     </>
   );
 }

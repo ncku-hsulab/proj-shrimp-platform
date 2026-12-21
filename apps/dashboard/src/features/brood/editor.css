@@ -192,3 +192,35 @@
     font-size: 16px;
   }
 }
+
+.hatch-flow {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+.hatch-flow > div {
+  display: grid;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.hatch-flow > div small,
+.hatch-flow output {
+  font-size: 13px;
+  color: var(--muted);
+}
+.hatch-flow > div strong {
+  font-size: 22px;
+  font-weight: 580;
+  letter-spacing: -0.02em;
+}
+.hatch-flow > svg {
+  color: var(--muted);
+}
+.hatch-flow output {
+  grid-column: 3;
+  font-variant-numeric: tabular-nums;
+}
+.hatch-flow output[data-over] {
+  color: var(--amber);
+}

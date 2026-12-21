@@ -1,10 +1,12 @@
-import { Mars, Scale, Shrimp, Venus } from "lucide-react";
+import { Mars, Scale, Shrimp, TriangleAlert, Venus } from "lucide-react";
 
 import { MaterialField } from "@/features/materials/MaterialField";
 import { fmt } from "@/lib/farm";
+import { shortDate, timestamp } from "@/lib/time";
 
 import { BatchScope } from "./CountFields";
 import { Input, QuickPick } from "./Inputs";
+import { compareSample } from "./inspection";
 import { draftInputs, type DraftProps } from "./draft";
 
 export function SampleFields(props: DraftProps) {
@@ -17,6 +19,19 @@ export function SampleFields(props: DraftProps) {
   const { pond, event } = request;
   const count = Number(fields.sampleCount);
   const paired = fields.totalWeightG && count > 0;
+  const mean = paired ? Number(fields.totalWeightG) / count : undefined;
+  // Only the same scope is comparable: the whole pond and the same sex.
+  const previous = pond.sample;
+  const last =
+    !event &&
+    !fields.batch &&
+    pond.sampleAt &&
+    previous?.totalWeightG !== undefined &&
+    previous.sampleCount &&
+    (previous.sex ?? "mixed") === (fields.sex || "mixed")
+      ? { at: pond.sampleAt, mean: previous.totalWeightG / previous.sampleCount }
+      : undefined;
+  const growth = compareSample(mean, last, timestamp(props.draft.when));
   return (
     <>
       <BatchScope request={request} {...controls} />
@@ -41,8 +56,28 @@ export function SampleFields(props: DraftProps) {
         </div>
         <output>
           <span>本次均重</span>
-          <strong>{paired ? fmt(Number(fields.totalWeightG) / count, 3) : "—"}</strong> g／尾
+          <strong>{mean === undefined ? "—" : fmt(mean, 3)}</strong> g／尾
         </output>
+        {last && (
+          <div className="sample-last">
+            <span>
+              上次 {shortDate(last.at)}　<b>{fmt(last.mean, 3)}</b> g／尾
+            </span>
+            {growth && (
+              <span>
+                {growth.change >= 0 ? "＋" : "－"}
+                {fmt(Math.abs(growth.change), 3)} g
+                {growth.perDay !== undefined && "　日增重 " + fmt(growth.perDay, 3) + " g"}
+              </span>
+            )}
+          </div>
+        )}
+        {growth?.check && (
+          <p className="sample-check">
+            <TriangleAlert size={15} aria-hidden />
+            {growth.check === "lighter" ? "比上次輕" : "超過上次兩倍"}，請核對總重與尾數
+          </p>
+        )}
       </div>
       <QuickPick
         {...controls}
