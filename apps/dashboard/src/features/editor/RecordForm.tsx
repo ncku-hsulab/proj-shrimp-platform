@@ -1,6 +1,6 @@
 import { pondOnlyEntry } from "@/lib/workflow";
-import { AlertTriangle } from "lucide-react";
-import { Field } from "@ui";
+import { AlertTriangle, Info } from "lucide-react";
+import { Field, Disclosure } from "@ui";
 import { useApp } from "@/app/context";
 import { ActivityTime } from "./ActivityTime";
 import { FeedTime } from "./FeedTime";
@@ -41,6 +41,28 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
   const { current, outdated, periodChanged, updatedDestinations } = revision;
   const isolated = !!request.event || (kind === "move" && draft.values.reason === "loss");
 
+  const note = (
+    <Field
+      label={
+        request.event
+          ? "更正原因"
+          : kind === "move" && draft.values.reason === "loss"
+            ? "減損原因"
+            : "備註"
+      }
+      required={isolated}
+      className={isolated ? "span" : "span optional-note"}
+    >
+      <input
+        type="text"
+        maxLength={1000}
+        placeholder={isolated ? undefined : "新增備註"}
+        value={draft.values.note ?? ""}
+        required={isolated}
+        onChange={(e) => change("values", { ...draft.values, note: e.target.value })}
+      />
+    </Field>
+  );
   return (
     <form
       id={id}
@@ -52,8 +74,9 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
     >
       <fieldset disabled={busy} className="form-grid editor-fields" data-kind={kind}>
         {pondOnlyEntry(request.pond, kind) && (
-          <div className="span hint">
-            盤點待核 · 這筆只記在 {request.pond.code} 的作業紀錄，不計入池期或庫存。
+          <div className="span entry-scope">
+            <Info size={15} aria-hidden />
+            只記在 {request.pond.code}，不計入池期或庫存
           </div>
         )}
         {restored && (
@@ -109,26 +132,13 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
           request={{ ...request, pond: current ?? request.pond }}
           change={change}
         />
-        <Field
-          label={
-            request.event
-              ? "更正原因"
-              : kind === "move" && draft.values.reason === "loss"
-                ? "減損原因"
-                : "備註"
-          }
-          required={isolated}
-          className={isolated ? "span" : "span optional-note"}
-        >
-          <input
-            type="text"
-            maxLength={1000}
-            placeholder={isolated ? undefined : "新增備註"}
-            value={draft.values.note ?? ""}
-            required={isolated}
-            onChange={(e) => change("values", { ...draft.values, note: e.target.value })}
-          />
-        </Field>
+        {kind === "additive" && !isolated ? (
+          <Disclosure className="span" label="備註" initial={!!draft.values.note}>
+            {note}
+          </Disclosure>
+        ) : (
+          note
+        )}
       </fieldset>
       {(problem || outdated) && (
         <div className="alert" ref={banner} role="alert">

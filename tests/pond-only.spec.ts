@@ -83,3 +83,53 @@ test("從待核報表帶入池號，確認前不寫入庫存", async ({ page }) 
   await expect(dialog).toContainText("儲存後自動建立池期");
   expect(writes).toBe(0);
 });
+
+test("空品項庫能從育苗原表選名建檔，確認單位後只帶入品項", async ({ page }) => {
+  await pendingSite(page);
+  let record: unknown;
+  await page.route("**/api/v1/materials/annan*", (route) =>
+    route.fulfill({ json: { items: record ? [record] : [] } }),
+  );
+  await page.route("**/api/v1/materials", (route) => {
+    record = {
+      item: { ...route.request().postDataJSON().item, version: 1 },
+      actor: "test",
+      at: new Date().toISOString(),
+    };
+    return route.fulfill({ json: record });
+  });
+  await page.route("**/api/v1/archive/annan*", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            fields: {
+              "09:00 餌料": "藻",
+              "09:00 數量（原表）": "1000",
+              "10:00 餌料": "TEST-A",
+              "10:00 數量（原表）": "2ppm",
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/tasks/nursery/additive");
+  await page.locator('.assignment-pond [data-pond="LR1"]').click();
+  const form = page.getByRole("dialog", { name: "添加劑用量" });
+  await expect(form.getByText("藻", { exact: true })).toHaveCount(0);
+  await form.getByText("TEST-A", { exact: true }).click();
+  const create = page.getByRole("dialog", { name: "新增品項" });
+  await expect(create.getByRole("textbox", { name: "品名" })).toHaveValue("TEST-A");
+  await expect(create.getByRole("button", { name: "儲存品項" })).toBeDisabled();
+  await choose(create.getByLabel("常用單位"), "mL");
+  await create.getByRole("button", { name: "儲存品項" }).click();
+  await expect(create).toHaveCount(0);
+  await expect(form.locator('[name="amount"]')).toHaveValue("");
+  await expect(form.locator('[name="unit"]')).toHaveValue("mL");
+  await expect(form.locator(".material-key[aria-pressed=true]")).toContainText("TEST-A");
+  const positions = await form
+    .locator('.step-control, [name="lot"]')
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
+  expect(Math.abs(positions[0] - positions[1])).toBeLessThan(2);
+});

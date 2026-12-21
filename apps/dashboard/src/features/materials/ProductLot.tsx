@@ -10,12 +10,7 @@ export function ProductLot({ controls, site }: { controls: InputProps; site: Sit
   const lots = data?.recentLots?.[fields.materialId] ?? [];
   return (
     <div className="product-lot">
-      <Input
-        {...controls}
-        name="lot"
-        label="產品批號"
-        placeholder="填包裝上的 LOT 編號，不明可留空"
-      />
+      <Input {...controls} name="lot" label="產品批號" placeholder="包裝上的 LOT 編號（選填）" />
       {lots.length > 0 && (
         <fieldset aria-label="最近使用的產品批號">
           <span>最近使用</span>

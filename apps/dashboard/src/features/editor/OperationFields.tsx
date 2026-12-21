@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { useApp } from "@/app/context";
+import { isAdditive } from "../materials/catalog";
 import type { EditorKind } from "@/app/context";
 import { Feeding } from "./Feeding";
 import { ProductLot } from "../materials/ProductLot";
@@ -49,6 +52,10 @@ function AdditiveFields(props: DraftProps) {
     change,
   } = props;
   const fields = controls.fields;
+  const { queries } = useApp();
+  const catalog = useQuery(queries.materials(pond.site));
+  const setup =
+    !fields.code && !catalog.data?.items.some(({ item }) => item.active && isAdditive(item));
   return (
     <div className="feeding span additive-entry">
       <Portion
@@ -57,8 +64,10 @@ function AdditiveFields(props: DraftProps) {
         row={fields}
         edit={(patch) => change("values", { ...fields, ...patch })}
         additive
+        pond={pond.code}
+        setup={setup}
       />
-      <ProductLot controls={controls} site={pond.site} />
+      {!setup && <ProductLot controls={controls} site={pond.site} />}
     </div>
   );
 }

@@ -81,7 +81,15 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
     <section className="task-page">
       <Trail
         current={
-          <span data-journey={"/tasks/" + stage + "/" + task}>{actionLabel(stage, task)}</span>
+          <span data-journey={"/tasks/" + stage + "/" + task}>
+            {stage === "nursery" && task === "feed" ? (
+              <>
+                <span className="sr-only">育苗</span>餵食
+              </>
+            ) : (
+              actionLabel(stage, task)
+            )}
+          </span>
         }
         actions={
           canWrite &&

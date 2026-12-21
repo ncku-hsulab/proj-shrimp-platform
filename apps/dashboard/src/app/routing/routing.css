@@ -392,8 +392,25 @@
   .route-bar:has([data-flow-label]) .route-parent:first-child a {
     padding-left: 29px;
   }
-  .route-bar:has([data-flow-label]) .route-parent:last-child a {
-    background: var(--surface);
+  .route-bar:has([data-flow-label]) .route-parent a {
+    font-weight: 480;
+    color: var(--muted);
+    border-radius: 100px;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+  .route-bar:has([data-flow-label]) .route-parent a:is(:hover, :focus-visible) {
     color: var(--ink);
+    background: var(--hover);
+  }
+  .route-bar:has([data-flow-label]) .route-current {
+    gap: 10px;
+    align-items: center;
+  }
+  .route-bar:has([data-flow-label]) :is(.route-divider, .route-current > svg) {
+    opacity: 0.55;
+    width: 14px;
+    height: 14px;
   }
 }

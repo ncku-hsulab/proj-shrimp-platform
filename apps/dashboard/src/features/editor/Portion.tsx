@@ -12,6 +12,8 @@ export function Portion({
   row,
   edit,
   additive = false,
+  pond,
+  setup,
   stopped = false,
   exclude = [],
 }: {
@@ -20,6 +22,8 @@ export function Portion({
   row: Fields;
   edit: (changes: Fields) => void;
   additive?: boolean;
+  pond?: string;
+  setup?: boolean;
   stopped?: boolean;
   exclude?: string[];
 }) {
@@ -49,6 +53,7 @@ export function Portion({
     <>
       <MaterialField
         site={site}
+        pond={pond}
         historical={historical}
         label={additive ? "添加劑" : "料號或名稱"}
         kind={additive ? "additive" : "feed"}
@@ -59,13 +64,15 @@ export function Portion({
           request(additive ? patch : { ...patch, manual: "true", sampleDay: "", sampleAt: "" })
         }
       />
-      <Amount
-        row={row}
-        update={edit}
-        additive={additive}
-        dayTotal={site === "hualien"}
-        changeUnit={(unit) => request({ unit })}
-      />
+      {!setup && (
+        <Amount
+          row={row}
+          update={edit}
+          additive={additive}
+          dayTotal={site === "hualien"}
+          changeUnit={(unit) => request({ unit })}
+        />
+      )}
       <Dialog
         title={title}
         open={!!pending}

@@ -33,7 +33,8 @@ export function MaterialEditor({
   const [requestId, setId] = useState(() => crypto.randomUUID());
   const write = writable(user, item.site);
   const newItem = item.version === 0;
-  const weight = value.unit === "g" || value.unit === "kg";
+  const [chooseUnit, setChooseUnit] = useState(newItem && only === "additive" && !!item.name);
+  const weight = !chooseUnit && (value.unit === "g" || value.unit === "kg");
   const [history, expand] = useState(false);
   const trail = useQuery({
     ...queries.materials(item.site, item.id),
@@ -83,7 +84,7 @@ export function MaterialEditor({
               variant="primary"
               form={id}
               type="submit"
-              disabled={!!stale || reading}
+              disabled={!!stale || reading || chooseUnit}
               loading={mutation.isPending}
             >
               儲存品項
@@ -98,7 +99,7 @@ export function MaterialEditor({
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (!write || stale || reading || mutation.isPending) return;
+          if (!write || stale || reading || chooseUnit || mutation.isPending) return;
           mutation.mutate({
             requestId,
             item: {
@@ -158,9 +159,14 @@ export function MaterialEditor({
             </Field>
             <Field label="常用單位" required className={weight ? "" : "span"}>
               <Selector
-                value={value.unit}
-                onValueChange={(nextChoice) => update({ unit: nextChoice as Material["unit"] })}
+                value={chooseUnit ? "" : value.unit}
+                required
+                onValueChange={(nextChoice) => {
+                  setChooseUnit(false);
+                  update({ unit: nextChoice as Material["unit"] });
+                }}
               >
+                {chooseUnit && <option value="">選擇實際用量單位</option>}
                 {materialUnits.map((u) => (
                   <option key={u}>{u}</option>
                 ))}

@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { isAdditive } from "../materials/catalog";
 import { actions, available } from "@/lib/workflow";
 import { TaskMark, isFrequent } from "./TaskMark";
 import { useState, useId } from "react";
@@ -44,7 +46,12 @@ export default function Editor({ request, close }: Props) {
   const [open, setOpen] = useState(true);
   const [kind, setKind] = useDialogStep<EditorKind>(request.kind);
   const [pond, setPond] = useState(request.pond);
-  const { board, user } = useApp();
+  const { board, user, queries } = useApp();
+  const catalog = useQuery({ ...queries.materials(pond.site), enabled: kind === "additive" });
+  const setup =
+    kind === "additive" &&
+    !request.event &&
+    !catalog.data?.items.some(({ item }) => item.active && isAdditive(item));
   const changeable = !request.assignment && !request.event && !request.shipment && !request.feedDay;
   const title = kind
     ? (request.event ? "更正 · " : "") +
@@ -88,9 +95,11 @@ export default function Editor({ request, close }: Props) {
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               取消
             </Button>
-            <Button form={id} type="submit" variant="primary" loading={pending}>
-              {request.event ? "儲存更正" : kind === "receive" ? "確認簽收" : "儲存紀錄"}
-            </Button>
+            {!setup && (
+              <Button form={id} type="submit" variant="primary" loading={pending}>
+                {request.event ? "儲存更正" : kind === "receive" ? "確認簽收" : "儲存紀錄"}
+              </Button>
+            )}
           </>
         ) : undefined
       }

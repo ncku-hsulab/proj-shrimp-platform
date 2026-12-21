@@ -101,9 +101,7 @@
   min-height: 38px;
   min-width: 46px;
 }
-.additive-entry {
-  gap: 19px;
-}
+
 .portion-confirm {
   display: grid;
   gap: 6px;
@@ -232,16 +230,67 @@
   }
 }
 .additive-entry {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
-  align-items: start;
+  grid-template-columns: 1fr;
+  gap: 16px;
 }
-@container (min-width:749px) {
-  .additive-entry > :is(.material-select, .field) {
-    grid-row: 1/3;
-    grid-column: 1;
-  }
-  .additive-entry > .product-lot,
-  .additive-entry > .step-number {
-    grid-column: 2;
+.additive-entry > .material-select,
+.additive-entry > .additive-setup,
+.additive-entry > .field,
+.additive-entry > .material-wait {
+  grid-column: 1/-1;
+}
+.additive-entry > .step-number {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.additive-entry > .step-number label {
+  font-size: 13px;
+  font-weight: 520;
+  line-height: 1.45;
+}
+.additive-entry > .step-number label::after {
+  content: " *";
+  color: var(--brand);
+}
+.additive-entry .step-control {
+  width: 100%;
+  padding-block: 0;
+  border-radius: 13px;
+}
+.additive-entry .product-lot {
+  align-content: start;
+}
+.additive-setup {
+  display: grid;
+  gap: 12px;
+  padding-block: 6px;
+  min-width: 0;
+}
+.additive-setup .split {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.additive-setup strong {
+  font-size: 15px;
+}
+.additive-setup .material-shelf {
+  background: var(--field-fill);
+  padding: 6px;
+  border-radius: 18px;
+}
+.additive-setup .material-key {
+  min-height: 0;
+}
+.additive-setup .material-key span {
+  font-size: 13px;
+}
+.additive-entry .product-lot .field input {
+  min-height: 44px;
+}
+@media (min-width: 620px) {
+  .additive-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
   }
 }

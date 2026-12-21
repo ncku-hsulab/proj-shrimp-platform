@@ -1,3 +1,4 @@
+import { AdditiveSetup, suggestedItem, useSourceNames } from "./AdditiveSetup";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Selector, Field } from "@ui";
@@ -19,9 +20,11 @@ export function MaterialField({
   required,
   span,
   historical,
+  pond,
   exclude = [],
 }: {
   historical?: boolean;
+  pond?: string;
   exclude?: string[];
   site: Site;
   values: Values;
@@ -38,15 +41,15 @@ export function MaterialField({
   const key = kind === "sample" ? "feedCode" : "code";
   const code = values[key] ?? "";
   const locked = kind === "additive";
-  const choices = (list.data?.items ?? [])
-    .map((v) => v.item)
-    .filter(
-      (m) =>
-        m.active &&
-        (!exclude.some((excluded) => sameCode(excluded, m.code)) || sameCode(code, m.code)) &&
-        isAdditive(m) === locked &&
-        (kind !== "paper" || m.unit === "g" || m.unit === "kg"),
-    );
+  const known = (list.data?.items ?? []).map((v) => v.item);
+  const names = useSourceNames(site, locked && writable(user, site) ? pond : undefined, known);
+  const choices = known.filter(
+    (m) =>
+      m.active &&
+      (!exclude.some((excluded) => sameCode(excluded, m.code)) || sameCode(code, m.code)) &&
+      isAdditive(m) === locked &&
+      (kind !== "paper" || m.unit === "g" || m.unit === "kg"),
+  );
   const selected = choices.find(
     (m) =>
       sameCode(m.code, code) &&
@@ -83,6 +86,11 @@ export function MaterialField({
       required={required || stale}
       value={stale ? "" : (selected?.id ?? (code ? "current" : ""))}
       onValueChange={(id) => {
+        const index = names.findIndex((_, i) => id === "from-sheet-" + i);
+        if (index >= 0) {
+          create(suggestedItem(site, names[index], index));
+          return;
+        }
         if (id === "create") {
           create(blankMaterial(site, locked ? "additive" : "feed"));
           return;
@@ -114,12 +122,29 @@ export function MaterialField({
         </optgroup>
       ))}
       {writable(user, site) && <option value="create">新增品項</option>}
+      {names.length > 0 && (
+        <optgroup label="從本池原表建檔">
+          {names.map((name, i) => (
+            <option key={name} value={"from-sheet-" + i}>
+              {name}
+            </option>
+          ))}
+        </optgroup>
+      )}
       {!locked && <option value="manual">手動輸入料號</option>}
     </Selector>
   );
   return (
     <>
-      {manual ? (
+      {locked &&
+      pond &&
+      !choices.length &&
+      !code &&
+      list.data &&
+      !list.error &&
+      writable(user, site) ? (
+        <AdditiveSetup site={site} pond={pond} names={names} create={create} />
+      ) : manual ? (
         <div className={"material-free" + (span ? " span" : "")}>
           <Field label={label} required={required}>
             <input
