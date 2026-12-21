@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import type { CSSProperties } from "react";
 import { slideSelection } from "@ui";
 import type { Site } from "@/api/client";
+import type { Progress } from "@/lib/progress";
 import { stages, stageLabel, supports, type Stage } from "@/lib/workflow";
 
 // Six silhouettes keep the positions legible at phone size. Lines below trace
@@ -77,6 +78,7 @@ export function Cycle({
   pending,
   active,
   total,
+  progress,
 }: {
   site: Site;
   value?: Stage;
@@ -84,9 +86,11 @@ export function Cycle({
   pending: number;
   active: number;
   total: number;
+  progress: (stage: Stage) => Progress | undefined;
 }) {
   const reduced = useReducedMotion();
   const whole = supports(site, "mature");
+  const centre = value && progress(value);
   return (
     <fieldset className="cycle-group" aria-label="標準養殖流程">
       <div className="life-cycle" data-limited={!whole || undefined}>
@@ -112,6 +116,7 @@ export function Cycle({
         </svg>
         {stages.map((stage, i) => {
           const rad = ((i * 60 - 30) * Math.PI) / 180;
+          const day = supports(site, stage) ? progress(stage) : undefined;
           const selected = (value ?? (whole ? undefined : "grow")) === stage;
           return (
             <motion.button
@@ -133,6 +138,21 @@ export function Cycle({
               <span className="station-illustration">
                 {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}
                 <Glyph stage={stage} />
+                {day && (
+                  <svg className="station-day" viewBox="0 0 100 100" aria-hidden>
+                    <circle cx="50" cy="50" r="48" />
+                    <motion.circle
+                      cx="50"
+                      cy="50"
+                      r="48"
+                      transform="rotate(-90 50 50)"
+                      initial={false}
+                      animate={{ pathLength: day.done / day.total }}
+                      style={{ opacity: day.done ? 1 : 0 }}
+                      transition={{ duration: reduced ? 0 : 0.5, ease: "easeOut" }}
+                    />
+                  </svg>
+                )}
               </span>
               <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
             </motion.button>
@@ -152,6 +172,11 @@ export function Cycle({
             {value ? stageLabel[value] : "全場"}
             {pending ? "池待核對" : "池位在養"}
           </span>
+          {centre && (
+            <span className="cycle-day">
+              今日水質與投料 {centre.done} / {centre.total}
+            </span>
+          )}
         </div>
       </div>
     </fieldset>

@@ -131,6 +131,29 @@ main.page:has(.workflow) {
   background: var(--action);
   border-radius: inherit;
 }
+/* The thin ring is today's water and feed entries for the stage. */
+.station-illustration .station-day {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.station-day circle:first-child {
+  stroke: var(--line);
+}
+.station-day circle:last-child {
+  stroke: var(--teal);
+}
+.cycle-center .cycle-day {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .station[aria-pressed="true"] {
   color: var(--ink);
   font-weight: 600;
@@ -202,7 +225,23 @@ main.page:has(.workflow) {
   margin-left: auto;
   color: var(--amber);
 }
-.task-links small + svg {
+.task-links .task-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.task-links .task-progress svg:last-child,
+.task-links .task-progress svg {
+  color: var(--positive);
+  margin: 0;
+  opacity: 1;
+}
+.task-links .task-progress[data-complete="true"] {
+  color: var(--positive);
+}
+.task-links small + svg:last-child {
   margin-left: 0;
 }
 .task-links a:active {
