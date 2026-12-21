@@ -181,10 +181,9 @@
   #header-title {
     flex: 1;
     min-width: 0;
-    padding-inline-start: 6px;
   }
-  #header-back:not(:empty) + #header-title {
-    padding-inline-start: 0;
+  #header-back {
+    margin-inline-start: -12px;
   }
   #header-title h1 {
     display: block;
@@ -305,11 +304,6 @@
     border-radius: var(--round-xl);
   }
 }
-@media (max-width: 374px) {
-  .app-bar {
-    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
-  }
-}
 @media screen and (min-width: 540px) and (max-width: 960px) and (max-height: 540px) {
   :root:has(.masthead) {
     --tabs: calc(46px + env(safe-area-inset-bottom));
@@ -337,5 +331,14 @@
   .home-controls,
   .tab-bar {
     display: none;
+  }
+}
+
+/* The page name starts on the same edge as the content below. The round site
+   key has 6px of touch area around it, so pull that past the right edge. */
+@media screen and (max-width: 960px) {
+  .app-bar {
+    padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+      max(calc(var(--page-gutter) - 6px), env(safe-area-inset-right));
   }
 }
