@@ -10,10 +10,11 @@ import { startDraft, type Draft } from "./draft";
 import { Individual } from "./Individual";
 import { byTagOrPond, indexProfiles, pendingLabel, profileText, type Action } from "./records";
 import { Roster } from "./Roster";
-import { BroodDrafts } from "./BroodDrafts";
+import { BroodDrafts, useBroodDrafts } from "./BroodDrafts";
 import "./brood.css";
 
 interface Props {
+  embedded?: boolean;
   board: Board;
   brood: BroodView;
   canWrite: boolean;
@@ -25,7 +26,7 @@ const filters = { active: "在場", pending: "待辦", retired: "已離場" };
 type Filter = keyof typeof filters;
 type Selection = { filter: Filter; term: string; id?: string; pond?: string; sex?: string };
 
-export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) {
+export function BroodPanel({ board, brood, canWrite, save, initialTag, embedded }: Props) {
   const profiles = useMemo(() => indexProfiles(board, brood), [board, brood]);
   const [focus, setFocus] = useWorkspaceState("focusTag", "");
   const requested = useMemo<Selection>(() => {
@@ -60,7 +61,7 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
       setFocus("");
     }
   }, [jumping, requested, setFocus, setSelection]);
-  const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>("brood:drafts", {});
+  const { drafts, setDrafts, drop } = useBroodDrafts("brood:drafts");
   const [key, setKey] = useWorkspaceState("brood:editor", "");
   const editing = canWrite ? drafts[key] : undefined;
   const lists = useMemo(() => {
@@ -96,14 +97,6 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
       setDrafts((old) => ({ ...old, [id]: startDraft(board, action, profile, spawn) }));
     setKey(id);
   }
-  function drop(key: string, id: string) {
-    setDrafts((old) => {
-      if (old[key]?.id !== id) return old;
-      const copy = { ...old };
-      delete copy[key];
-      return copy;
-    });
-  }
   function close(keep: boolean, saved?: Saved) {
     if (!editing) return;
     if (!keep || !editing.dirty) drop(key, editing.id);
@@ -132,19 +125,25 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag }: Props) 
     setDrafts((old) => ({ ...old, [key]: { ...old[key], ...changes, dirty: true } }));
   }
 
+  const tools = canWrite && (
+    <div className="brood-tools">
+      <BroodDrafts drafts={drafts} drop={drop} resume={setKey} />
+      <Button variant="primary" size="sm" onClick={() => begin("tag")}>
+        <Plus size={15} aria-hidden="true" />
+        上眼標
+      </Button>
+    </div>
+  );
   return (
     <>
-      <RosterHeading title="種蝦與繁殖" className="page-head compact-heading brood-heading">
-        {canWrite && (
-          <div className="brood-tools">
-            {!editing && <BroodDrafts drafts={drafts} drop={drop} resume={setKey} />}
-            <Button variant="primary" size="sm" onClick={() => begin("tag")}>
-              <Plus size={15} aria-hidden="true" />
-              上眼標
-            </Button>
-          </div>
-        )}
-      </RosterHeading>
+      {embedded ? (
+        <div className="brood-task-tools">{tools}</div>
+      ) : (
+        <RosterHeading title="種蝦與繁殖" className="page-head compact-heading brood-heading">
+          {tools}
+        </RosterHeading>
+      )}
+
       <div className="brood-workspace">
         <section className="brood-roster" aria-label="種蝦名冊">
           <div className="brood-searchbar">

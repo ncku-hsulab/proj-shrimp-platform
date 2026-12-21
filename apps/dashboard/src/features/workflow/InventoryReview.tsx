@@ -1,3 +1,6 @@
+import { useRoutePath } from "@/app/routing/RouteFrame";
+import { useWorkspaceState } from "@/app/state";
+import { startDraft, tagSources, type Draft } from "../brood/draft";
 import { useState } from "react";
 import { useInventoryEvidence } from "./useInventoryEvidence";
 import { CheckCircle2, ChevronRight } from "lucide-react";
@@ -33,6 +36,13 @@ export function InventoryReview({ initial, close }: { initial: string; close: ()
   const [error, setError] = useState("");
   const pending = board.ponds.filter((p) => p.site === site && p.pendingInventory);
   const current = board.ponds.find((p) => p.site === site && p.code === selected?.code);
+  const path = useRoutePath();
+  const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>("brood:drafts", {});
+  const [, openBrood] = useWorkspaceState("brood:editor", "");
+  const forTag =
+    done &&
+    (path === "/tasks/mature/brood" || path === "/breeding" || path === "/tasks/spawn/spawn") &&
+    tagSources(board).some((p) => p.code === current?.code);
   const rows = references(query.data ?? [], selected?.code ?? "");
   const code = selected?.code ?? "";
   const archive = useInventoryEvidence(code);
@@ -143,16 +153,34 @@ export function InventoryReview({ initial, close }: { initial: string; close: ()
             <Button
               variant="primary"
               onClick={() =>
-                advance(() =>
+                advance(() => {
+                  if (forTag) {
+                    setDrafts((old) =>
+                      old["tag:new"]
+                        ? old
+                        : {
+                            ...old,
+                            "tag:new": startDraft(board, "tag", undefined, undefined, current.code),
+                          },
+                    );
+                    openBrood("tag:new");
+                    return;
+                  }
                   edit(
                     current.cycleId
                       ? { pond: current }
                       : { pond: current, kind: "stock", assignment: "stock" },
-                  ),
-                )
+                  );
+                })
               }
             >
-              {current.cycleId ? "繼續登記" : "開池放養"}
+              {forTag
+                ? drafts["tag:new"]
+                  ? "繼續上眼標草稿"
+                  : "繼續上眼標"
+                : current.cycleId
+                  ? "繼續登記"
+                  : "開池放養"}
             </Button>
           )}
           {pending.length > 0 && <Button onClick={() => choose()}>盤點下一池</Button>}

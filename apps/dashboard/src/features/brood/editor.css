@@ -72,3 +72,123 @@
     grid-column: 1/-1;
   }
 }
+.brood-task-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 6px 12px;
+}
+.brood-start {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 880px);
+  margin: 8px auto;
+}
+.tag-steps,
+.tag-steps > *,
+.tag-filter,
+.tag-balance {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tag-steps {
+  padding-top: 12px;
+  color: var(--muted);
+}
+.tag-steps strong,
+.tag-balance b {
+  color: var(--ink);
+}
+.tag-filter {
+  margin-top: 8px;
+  justify-content: space-between;
+}
+.tag-filter .search {
+  flex: 1;
+  min-width: min(100%, 202px);
+}
+.tag-origin {
+  display: grid;
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tag-origin strong {
+  font-size: 18px;
+  min-width: 52px;
+}
+.tag-origin small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.tag-balance {
+  padding: 12px;
+  background: var(--field-fill);
+  border-radius: 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tag-balance small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.tag-sex {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tag-sex legend {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.tag-sex button {
+  border-radius: 13px;
+  min-height: 44px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--field-fill);
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+.tag-sex button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.tag-sex button:disabled {
+  opacity: 0.45;
+}
+.brood-fields[data-action="tag"] {
+  gap: 12px;
+}
+@media (max-width: 530px) {
+  .tag-sex,
+  .brood-fields[data-action="tag"] > .field {
+    grid-column: 1/-1;
+  }
+  .tag-filter .segments {
+    flex: 1;
+  }
+  .tag-origin {
+    gap: 8px;
+  }
+  .tag-origin .btn.sm {
+    padding-inline: 8px;
+  }
+  .task-page:has(.brood-start, .brood-task-tools) .route-current {
+    font-size: 16px;
+  }
+}

@@ -49,6 +49,20 @@ test.describe("觸控定位", () => {
   });
 });
 
+test("批次節點以每筆交接的場別定位，停留不切換節點", async ({ page }) => {
+  await page.goto("/batches");
+  await page.locator(".batch-menu button").filter({ hasText: "A017_示範01" }).click();
+  const detail = page.locator(".flow-detail");
+  const preview = page.locator(".pond-location");
+  await detail.locator('[data-pond="LR3"]').hover();
+  await expect(preview).toContainText("安南試驗場");
+  await detail.locator('[data-pond="12C-1"]').hover();
+  await expect(preview).toContainText("花蓮場");
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await expect(detail).toContainText("差額 -100 尾");
+});
+
 test("家系分析的批次池號可直接預覽，保留原來的比較選擇", async ({ page }) => {
   await page.goto("/analysis");
   const list = page.locator(".lineage-list");

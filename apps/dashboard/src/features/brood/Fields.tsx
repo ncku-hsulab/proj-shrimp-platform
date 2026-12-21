@@ -1,4 +1,6 @@
+import { PondCode } from "@/components/PondCode";
 import { DistributionFields } from "./DistributionFields";
+import { Mars, Venus, ArrowRight } from "lucide-react";
 import { Disclosure, Selector, Field, ScrubField } from "@ui";
 import type { Board, BroodSpawn } from "@/api/types";
 import { holdingKey as groupKey, sexNames as groupLabels } from "@/lib/farm";
@@ -21,9 +23,9 @@ function TagFields({ board, d, update }: Props) {
   const fixed = groupSex(selected);
   const names = new Map(board.batches.map((b) => [b.id, b.name]));
   function selectSource(code: string) {
-    const holdings = sources.find((p) => p.code === code)?.holdings;
-    const only = holdings?.length === 1 ? holdings[0] : undefined;
-    update({ pond: code, group: only ? groupKey(only) : "", sex: groupSex(only) });
+    const [source, key] = code.split("/");
+    const group = sources.find((p) => p.code === source)?.holdings.find((g) => groupKey(g) === key);
+    update({ pond: source, group: key ?? "", sex: groupSex(group) });
   }
   if (!sources.length)
     return (
@@ -31,36 +33,49 @@ function TagFields({ board, d, update }: Props) {
     );
   return (
     <>
-      <Field className="brood-source" label="來源缸" required>
-        <Selector required value={d.pond} onValueChange={(nextChoice) => selectSource(nextChoice)}>
-          <option value="">選擇來源缸</option>
-          {sources.map((p) => (
-            <option key={p.code} value={p.code}>
-              {p.code} · {p.zone}
-            </option>
-          ))}
-        </Selector>
-      </Field>
-      <Field className="brood-source" label="來源批次" required>
+      <Field className="span" label="來源缸與批次" required>
         <Selector
           required
-          disabled={!pond}
-          value={d.group}
-          onValueChange={(nextChoice) =>
-            update({
-              group: nextChoice,
-              sex: groupSex(groups.find((g) => groupKey(g) === nextChoice)),
-            })
-          }
+          value={selected ? d.pond + "/" + d.group : ""}
+          onValueChange={selectSource}
         >
-          <option value="">{pond ? "選擇批次" : "請先選缸"}</option>
-          {groups.map((g) => (
-            <option key={groupKey(g)} value={groupKey(g)}>
-              {names.get(g.batchId)} · {groupLabels[g.sex]} · {formatted(g.count)} 尾
-            </option>
+          <option value="">選擇缸號、家系或批次</option>
+          {sources.map((p) => (
+            <optgroup key={p.code} label={p.zone}>
+              {p.holdings
+                .filter((g) => g.count > 0)
+                .map((g) => {
+                  const batch = board.batches.find((b) => b.id === g.batchId);
+                  return (
+                    <option key={groupKey(g)} value={p.code + "/" + groupKey(g)}>
+                      {[
+                        p.code,
+                        batch?.family,
+                        names.get(g.batchId),
+                        groupLabels[g.sex],
+                        formatted(g.count) + " 尾",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </option>
+                  );
+                })}
+            </optgroup>
           ))}
         </Selector>
       </Field>
+      {selected && (
+        <div className="span tag-balance">
+          <strong>
+            <PondCode site="annan" code={d.pond} />
+          </strong>
+          <span>未標記</span>
+          <b>{formatted(selected.count)}</b>
+          <ArrowRight size={15} />
+          <b>{formatted(selected.count - 1)} 尾</b>
+          <small>缸內總尾數不變</small>
+        </div>
+      )}
       <Field label="眼標" required>
         <input
           required
@@ -71,27 +86,30 @@ function TagFields({ board, d, update }: Props) {
           onChange={(e) => update({ tag: e.target.value })}
         />
       </Field>
-      <Field label="性別" required>
-        <Selector
-          required
-          value={d.sex}
-          onValueChange={(nextChoice) => update({ sex: nextChoice })}
-        >
-          <option value="">選擇性別</option>
-          <option value="F" disabled={fixed === "M"}>
-            母蝦
-          </option>
-          <option value="M" disabled={fixed === "F"}>
-            公蝦
-          </option>
-        </Selector>
-      </Field>
-      {selected && (
-        <p className="span brood-notice">
-          登記後，{d.pond} 這批未標記尾數將由 {formatted(selected.count)} 減為{" "}
-          {formatted(selected.count - 1)}，缸內總尾數不變。
-        </p>
-      )}
+      <fieldset className="tag-sex">
+        <legend>性別</legend>
+        {(["F", "M"] as const).map((v) => (
+          <button
+            type="button"
+            key={v}
+            aria-pressed={v === d.sex}
+            disabled={!!fixed && fixed !== v}
+            onClick={() => update({ sex: v })}
+          >
+            {v === "F" ? (
+              <>
+                <Venus size={17} />
+                母蝦
+              </>
+            ) : (
+              <>
+                <Mars size={17} />
+                公蝦
+              </>
+            )}
+          </button>
+        ))}
+      </fieldset>
     </>
   );
 }

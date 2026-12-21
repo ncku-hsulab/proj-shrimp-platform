@@ -8,7 +8,7 @@ import { Input, QuickPick } from "./Inputs";
 import { draftInputs, type DraftProps } from "./draft";
 
 export function SampleFields(props: DraftProps) {
-  const controls = draftInputs(props);
+  const controls = { ...draftInputs(props), requireReading: true };
   const {
     draft: { values: fields },
     request,

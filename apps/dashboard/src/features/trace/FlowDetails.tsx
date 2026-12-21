@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { PondCode } from "@/components/PondCode";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ChevronRight, FileText, ArrowUpRight } from "lucide-react";
 import type { Event, Leg, Shipment } from "@/api/types";
 import { collectEvents } from "@/api/export";
@@ -85,7 +86,10 @@ function ShipmentDetail({
     <>
       <div className="flow-caption">
         <h4>
-          {pondName(s.source, s.pond)} → {sites[s.target]}
+          <PondCode site={s.source} code={s.pond}>
+            {pondName(s.source, s.pond)}
+          </PondCode>{" "}
+          → {sites[s.target]}
           <span>
             <time dateTime={s.at}>{s.at.slice(0, 10)}</time>
           </span>
@@ -131,16 +135,13 @@ function ShipmentDetail({
       </div>
       {!!receive?.destinations?.length && (
         <p className="flow-distribution">
-          {receive.destinations
-            .map(
-              (d) =>
-                d.pond +
-                (d.sex && d.sex !== "mixed" ? " " + sexNames[d.sex] : "") +
-                " " +
-                fmt(d.count) +
-                " 尾",
-            )
-            .join("　·　")}
+          {receive.destinations.map((d, i) => (
+            <Fragment key={i}>
+              {i > 0 && "　·　"}
+              <PondCode site={s.target} code={d.pond} />
+              {d.sex && d.sex !== "mixed" ? " " + sexNames[d.sex] : ""} {fmt(d.count)} 尾
+            </Fragment>
+          ))}
         </p>
       )}
       {reason && <p>差額說明　{reason}</p>}
@@ -156,21 +157,23 @@ function Entry({ group, batch }: { group: Leg[]; batch: string }) {
   const debit = group.filter((l) => l.delta < 0);
   const credit = group.filter((l) => l.delta > 0);
   const list = (items: Leg[]) =>
-    items
-      .map(
-        (l) =>
-          l.pond +
-          (l.sex !== "mixed" ? " " + (sexNames[l.sex as keyof typeof sexNames] ?? l.sex) : "") +
-          " " +
-          signed(l.delta) +
-          " 尾",
-      )
-      .join("、");
+    items.map((l, i) => (
+      <Fragment key={i}>
+        {i > 0 && "、"}
+        <PondCode site={l.site} code={l.pond} />
+        {l.sex !== "mixed" ? " " + (sexNames[l.sex as keyof typeof sexNames] ?? l.sex) : ""}{" "}
+        {signed(l.delta)} 尾
+      </Fragment>
+    ));
   return (
     <div className="flow-entry">
       <time dateTime={leg.at}>{formatTime(leg.at)}</time>
       <span>{movementLabels[leg.reason] ?? leg.reason}</span>
-      <span>{[list(debit), list(credit)].filter(Boolean).join(" → ")}</span>
+      <span>
+        {list(debit)}
+        {debit.length > 0 && credit.length > 0 && " → "}
+        {list(credit)}
+      </span>
       <RecordLink leg={leg} batch={batch} label="查看原單" />
     </div>
   );
@@ -191,7 +194,14 @@ export function FlowDetails({ node, batch }: { node: FlowNode; batch: string }) 
         <>
           <div className="flow-caption">
             <h4>
-              {place ? pondName(place.site, place.pond) : node.title} <span>{node.value}</span>
+              {place ? (
+                <PondCode site={place.site} code={place.pond}>
+                  {pondName(place.site, place.pond)}
+                </PondCode>
+              ) : (
+                node.title
+              )}{" "}
+              <span>{node.value}</span>
             </h4>
             {pond && place && (
               <button

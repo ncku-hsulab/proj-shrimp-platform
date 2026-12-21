@@ -8,8 +8,9 @@ import { useWorkspaceState } from "@/app/state";
 import { Empty, Loading, Problem } from "@/components/States";
 import { SearchBox } from "@/components/FarmControls";
 import { useJump } from "@/hooks/useJump";
+import { BroodDrafts, useBroodDrafts } from "@/features/brood/BroodDrafts";
 import { BroodEditor } from "@/features/brood/BroodEditor";
-import { startDraft, groupSex, tagSources, type Draft } from "@/features/brood/draft";
+import { startDraft, groupSex, tagSources } from "@/features/brood/draft";
 import { indexProfiles, type Profile } from "@/features/brood/records";
 import { balance, fmt, holdingKey, matchesPond, writable } from "@/lib/farm";
 import "@/features/brood/brood.css";
@@ -20,10 +21,7 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
   const { data, error, refetch } = useQuery(queries.brood());
   const profiles = useMemo(() => (data ? indexProfiles(board, data) : undefined), [board, data]);
   const [text, search] = useWorkspaceState("individualSearch/" + site + "/" + task, "");
-  const [drafts, setDrafts] = useWorkspaceState<Record<string, Draft>>(
-    "individualDrafts/" + site,
-    {},
-  );
+  const { drafts, setDrafts, drop } = useBroodDrafts("individualDrafts/" + site + "/" + task);
   const [key, choose] = useWorkspaceState("individualEntry/" + site + "/" + task, "");
   const draft = drafts[key];
   const allowed = writable(user, site);
@@ -61,11 +59,14 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
   }
   return (
     <>
-      <SearchBox
-        value={text}
-        onChange={search}
-        placeholder={task === "weigh" ? "搜尋眼標或池號" : "搜尋池號或批次"}
-      />
+      <div className="assignment-tools">
+        <SearchBox
+          value={text}
+          onChange={search}
+          placeholder={task === "weigh" ? "搜尋眼標或池號" : "搜尋池號或批次"}
+        />
+        {allowed && <BroodDrafts drafts={drafts} drop={drop} resume={choose} />}
+      </div>
       <div className="assignment-list">
         {sources.map((p) => (
           <button type="button" key={p.code} onClick={() => start(p)}>
@@ -117,12 +118,7 @@ export default function Individuals({ ponds, task }: { ponds: Pond[]; task: "wei
             setDrafts((old) => ({ ...old, [key]: { ...old[key], ...changes, dirty: true } }))
           }
           close={(keep) => {
-            if (!keep || !draft?.dirty)
-              setDrafts((old) => {
-                const next = { ...old };
-                delete next[key];
-                return next;
-              });
+            if (draft && (!keep || !draft.dirty)) drop(key, draft.id);
             choose("");
           }}
         />

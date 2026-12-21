@@ -27,6 +27,7 @@ export function Input({
   min = 0,
   step,
   adjust,
+  requireReading,
   placeholder,
 }: {
   type?: "text" | "date" | "decimal" | "int" | "textarea";
@@ -34,6 +35,7 @@ export function Input({
   max?: number;
   step?: number;
   adjust?: { unit: string; increment?: number };
+  requireReading?: boolean;
   placeholder?: string;
 } & Common) {
   const number = type === "int" || type === "decimal";
@@ -58,6 +60,7 @@ export function Input({
         />
       ) : number && adjust ? (
         <ScrubField
+          requireReading={requireReading}
           name={name}
           value={bindings.value}
           required={required}

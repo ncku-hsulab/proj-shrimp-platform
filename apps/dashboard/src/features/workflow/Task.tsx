@@ -23,6 +23,7 @@ import { writable } from "@/lib/farm";
 import type { Pond } from "@/api/types";
 import "./task.css";
 
+const BroodPage = lazy(() => import("../brood/BroodPage").then((m) => ({ default: m.BroodPage })));
 const Individuals = lazy(() => import("./Individuals"));
 
 const FeedingMonth = lazy(() => import("./FeedingMonth"));
@@ -76,7 +77,9 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
   const canWrite = writable(user, site);
   const ponds = board.ponds.filter((p) => inStage(p, site, stage));
   const assignment = Object.hasOwn(editorKinds, task);
-  if (!assignment && task !== "weigh" && task !== "tag") return <Navigate to="/work" replace />;
+  const brood = task === "brood" || task === "spawn";
+  if (!assignment && !brood && task !== "weigh" && task !== "tag")
+    return <Navigate to="/work" replace />;
   return (
     <section className="task-page">
       <Trail
@@ -138,7 +141,11 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
           </Link>
         )}
       </Trail>
-      {task === "feed" ? (
+      {brood ? (
+        <Suspense fallback={<Loading />}>
+          <BroodPage embedded />
+        </Suspense>
+      ) : task === "feed" ? (
         <FeedEntry stage={stage} ponds={ponds} />
       ) : task === "weigh" || task === "tag" ? (
         <Suspense fallback={<Loading />}>

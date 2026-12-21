@@ -331,7 +331,7 @@ test.describe("手機導覽", () => {
     await expect.poll(async () => ((await taken())?.match(/grow-node/g) ?? []).length).toBe(4);
     await page.goBack();
     await expect(page).toHaveURL("/stages/grow");
-    await expect.poll(taken).toContain("restore-source");
+    await expect.poll(taken).toContain("workflow-restore");
     await expect(page.locator("#station-tasks [data-carry]")).toHaveText("水質紀錄");
     await visit(page, "/records");
     await visit(page, "/journal");

@@ -122,7 +122,11 @@ function WorkHistory({ item, search }: { item: WorkItem; search: string }) {
               </div>
               {v.quantity !== undefined && (
                 <div className="fine">
-                  {v.pond && v.pond + " · "}
+                  {v.pond && (
+                    <>
+                      <PondCode site={w.site} code={v.pond} /> ·{" "}
+                    </>
+                  )}
                   {fmt(v.quantity)} {w.unit}
                 </div>
               )}

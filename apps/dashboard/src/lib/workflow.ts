@@ -127,6 +127,8 @@ export function phaseFor(task: Action) {
   return phases.find((p) => growing[p.value].includes(task))?.value ?? "daily";
 }
 export function validAction(site: Site, scope: string, task: string): boolean {
+  if (task === "brood" || task === "spawn")
+    return site === "annan" && scope === (task === "brood" ? "mature" : "spawn");
   if (scope === "field" && task === "weigh") return site === "annan";
   if (scope !== "field" && (!stages.includes(scope as Stage) || !supports(site, scope as Stage)))
     return false;

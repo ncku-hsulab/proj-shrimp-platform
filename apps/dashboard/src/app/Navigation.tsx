@@ -8,7 +8,7 @@ import { SiteSwitcher } from "./SiteSwitcher";
 import { Account } from "./Account";
 import { useApp } from "./context";
 import { useRoutePath } from "./routing/RouteFrame";
-import { dashboard, routeInfo } from "./routing/destinations";
+import { daily, dashboard, routeInfo } from "./routing/destinations";
 import { NavItem } from "./routing/NavItem";
 import { DesktopMenu } from "./DesktopMenu";
 import { HeaderTools } from "./HeaderTools";
@@ -66,7 +66,6 @@ export function Navigation({ logout }: { logout: () => void }) {
                   <SiteSwitcher path={path} />
                 </div>
                 <div id="header-actions" />
-                {!analysis && <MobileMenu active={active} pending={pending} />}
               </>
             ) : (
               <div className="rail" data-menu-edge="right">
@@ -94,11 +93,12 @@ export function Navigation({ logout }: { logout: () => void }) {
           </div>
         </motion.header>
       )}
-      {compact && analysis && (
-        <nav className="tab-bar" aria-label="總覽導覽">
-          {dashboard.map((item) => (
+      {compact && area !== "home" && (
+        <nav className="tab-bar" aria-label={analysis ? "總覽導覽" : "作業捷徑"}>
+          {(analysis ? dashboard : daily).map((item) => (
             <NavItem key={item.to} item={item} active={active} tabs />
           ))}
+          {!analysis && <MobileMenu active={active} pending={pending} />}
         </nav>
       )}
     </>

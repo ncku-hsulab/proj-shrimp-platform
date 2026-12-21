@@ -102,7 +102,8 @@ function Assignments({ stage }: { stage: Stage }) {
       return (
         <Link
           key={task}
-          to="/breeding"
+          to="/tasks/$stage/$task"
+          params={{ stage, task }}
           onClick={() => {
             write("brood:selection", { filter: task === "spawn" ? "pending" : "active", term: "" });
             write("focusTag", "");

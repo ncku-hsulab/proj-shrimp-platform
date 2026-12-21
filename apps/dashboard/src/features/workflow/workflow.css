@@ -242,6 +242,7 @@ main.page:has(.workflow) {
 @media (max-width: 960px) {
   main.page:has(.workflow) {
     padding-inline: clamp(18px, 5.5vw, 42px);
+    padding-bottom: var(--tabs);
   }
   .workflow {
     --space: clamp(16px, 3.2dvh, 32px);

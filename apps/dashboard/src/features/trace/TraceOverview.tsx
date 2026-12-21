@@ -39,7 +39,9 @@ export function TraceOverview({ trace, batch }: { trace: Trace; batch: Batch }) 
                 title="查看池期報表"
                 onClick={() => pond && jump.report(pond, s.cycleId)}
               >
-                <span>{pondName(s.site, s.pond)}</span>
+                <PondCode site={s.site} code={s.pond}>
+                  {pondName(s.site, s.pond)}
+                </PondCode>
                 <i aria-hidden="true">
                   <i style={{ width: (100 * s.count) / total + "%" }} />
                 </i>
@@ -66,7 +68,7 @@ export function TraceOverview({ trace, batch }: { trace: Trace; batch: Batch }) 
               }}
             >
               <span>
-                移交 · <PondCode code={s.pond} /> · {s.at.slice(0, 10)}
+                移交 · <PondCode site={s.source} code={s.pond} /> · {s.at.slice(0, 10)}
               </span>
               <b>{shipmentState(s)}</b>
               <ChevronRight size={14} />

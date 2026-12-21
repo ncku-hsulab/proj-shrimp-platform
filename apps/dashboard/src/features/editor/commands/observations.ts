@@ -3,6 +3,7 @@ import type { FeedLine, MaterialRef } from "@/api/types";
 import type { EditRequest } from "@/app/context";
 import { localInput } from "@/lib/time";
 import { isInspection, feedUnits, type Draft, type Fields } from "../draft";
+import { sampleReadings, stageSummary } from "../specimen";
 import { waterReadings } from "../waterReadings";
 import { numberValue, required, pick, text } from "./values";
 
@@ -104,7 +105,11 @@ export function observationCommand(
           material: reference(fields),
         },
       };
-    case "check":
+    case "check": {
+      const invalid = sampleReadings(fields).find((r) => r.exceeds);
+      if (invalid) throw new Error(invalid.label + "尾數超過樣本尾數");
+      const { problem } = stageSummary(draft.stages);
+      if (problem) throw new Error(problem);
       return {
         kind,
         data: {
@@ -124,6 +129,7 @@ export function observationCommand(
             })),
         },
       };
+    }
     case "journal": {
       const waterChange = numeric("waterChangePercent");
       if (waterChange !== undefined && waterChange > 100)

@@ -14,7 +14,7 @@ test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬�
   await enter(page, "work");
   const route = page.getByRole("group", { name: "標準養殖流程" });
   await expect(route.getByRole("button")).toHaveCount(6);
-  await expect(page.locator(".tab-bar")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "作業捷徑" }).getByRole("link")).toHaveCount(4);
   await expect(page.getByRole("link", { name: /紙單/ })).toHaveCount(0);
   await btn(page, "移出").tap();
   await tasks(page).getByRole("link", { name: "跨場送出" }).tap();
@@ -57,7 +57,7 @@ test("全域切場沿用各場步驟，禁止花蓮進入其他階段和專屬�
   await btn(page, "進貨試算").tap();
   await expect(page.getByText("12E-1", { exact: true }).first()).toBeVisible();
   await enter(page, "work", "花蓮場");
-  await expect(page.locator(".tab-bar")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "作業捷徑" }).getByRole("link")).toHaveCount(4);
   await expect(route.locator("button:enabled")).toHaveCount(1);
 });
 

@@ -370,8 +370,9 @@ test("眼標個體到 N5 分缸，串起子代與親本", async ({ page }) => {
     await expect(dlg).toHaveCount(0);
   };
   await action("上眼標");
-  await choose(field("來源缸"), "MT1-2");
-  await choose(field("性別"), "F");
+  await field("來源缸").click();
+  await page.locator('.picker-surface [role=option][data-value^="MT1-2/"]').first().click();
+  await dlg.getByRole("button", { name: "母蝦", exact: true }).click();
   await dlg.getByPlaceholder("輸入眼標編號").fill("demo-lab-01");
   await field("個體體重").fill("42.1");
   await close(page, "稍後繼續");

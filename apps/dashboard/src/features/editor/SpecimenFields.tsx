@@ -6,20 +6,17 @@ import { ReportPicker } from "../ledger/LabReports";
 import { BatchScope } from "./CountFields";
 import { Input } from "./Inputs";
 import { draftInputs, type DraftProps, type Draft } from "./draft";
+import { sampleReadings, stageSummary } from "./specimen";
 import "./specimen.css";
 
 function StageGuide({ stages }: { stages: Draft["stages"] }) {
-  const total = stages.reduce((sum, row) => sum + (Number(row.percent) || 0), 0);
+  const { total, problem } = stageSummary(stages);
   return (
     <div className="stage-guide">
       <div className="split">
         <span>已記錄比例</span>
-        <output className={total > 100.000001 ? "error" : ""}>
-          {total > 100.000001
-            ? "超過 100%"
-            : stages.some((r) => r.percent)
-              ? fmt(total, 2) + "%"
-              : "—"}
+        <output className={problem ? "error" : ""}>
+          {problem || (total === undefined ? "—" : fmt(total, 2) + "%")}
         </output>
       </div>
       <div className="stage-strip">
@@ -31,7 +28,8 @@ function StageGuide({ stages }: { stages: Draft["stages"] }) {
   );
 }
 export function StageFields(props: DraftProps) {
-  const controls = draftInputs(props);
+  const controls = { ...draftInputs(props), requireReading: true };
+  const readings = sampleReadings(props.draft.values);
   const {
     draft: { values: fields, stages },
     request,
@@ -76,27 +74,36 @@ export function StageFields(props: DraftProps) {
               adjust={{ unit: "尾" }}
             />
           </div>
-          <Disclosure label="死亡尾數怎麼填？" icon={<Info size={16} />}>
+          <AutoHeight>
+            <div className="specimen-count" aria-live="polite">
+              {readings.map(({ key, label, exceeds, percent }) => (
+                <span key={key} className={exceeds ? "error" : ""}>
+                  {exceeds
+                    ? label + "尾數超過樣本尾數"
+                    : "樣本" + label + "比例　" + (percent ?? "—")}
+                </span>
+              ))}
+            </div>
+          </AutoHeight>
+          <Disclosure label="樣本與全缸怎麼分？" icon={<Info size={16} />}>
             <p className="fine">
-              只計本次取樣中的死亡尾數。若抽看 50 尾，其中 2 尾死亡，分別填 50 和 2。確認無死亡填
-              0，未測留空。這筆資料不會扣減池內尾數。
+              例如取樣 50 尾，看到 2 尾死亡，樣本填 50、死亡填
+              2。死亡與畸形各自以樣本尾數計算比例。確認沒有才填 0，未測留空。
             </p>
+            <p className="fine">全缸推估另填，鏡檢紀錄不會扣減在池尾數。</p>
           </Disclosure>
-          {fields.dead && Number(fields.sampleCount) > 0 && (
-            <output className="specimen-count">
-              {Number(fields.dead) > Number(fields.sampleCount)
-                ? "死亡尾數超過樣本尾數"
-                : "樣本死亡比例　" +
-                  fmt((100 * Number(fields.dead)) / Number(fields.sampleCount), 1) +
-                  "%"}
-            </output>
-          )}
         </section>
         <section className="stack">
           <h3>
             <Shrimp size={17} /> 發育階段
           </h3>
           <StageGuide stages={stages} />
+          <Disclosure label="階段與比例怎麼填？" icon={<Info size={16} />}>
+            <p className="fine">
+              選代號後可接著輸入數字，例如選 PL 再輸入
+              12。每個階段各記一列，比例只填已知部分，不必湊滿 100%。
+            </p>
+          </Disclosure>
           <AutoHeight>
             {stages.map((stage, i) => {
               const bind = {
@@ -115,7 +122,14 @@ export function StageFields(props: DraftProps) {
                         type="button"
                         key={code}
                         aria-pressed={stage.stage?.toUpperCase().replace(/[0-9]/g, "") === code}
-                        onClick={() => bind.set("stage", code)}
+                        onClick={(e) => {
+                          const current = stage.stage?.trim().toUpperCase() ?? "";
+                          if (current.replace(/[0-9]/g, "") !== code) bind.set("stage", code);
+                          e.currentTarget
+                            .closest(".stage-entry")
+                            ?.querySelector<HTMLInputElement>('input[name="stage"]')
+                            ?.focus();
+                        }}
                       >
                         {code}
                       </button>
@@ -130,6 +144,7 @@ export function StageFields(props: DraftProps) {
                     />
                     <Input
                       {...bind}
+                      requireReading
                       label="比例 %"
                       name="percent"
                       type="decimal"

@@ -6,7 +6,9 @@ import { Loading, Problem } from "@/components/States";
 import { BroodPanel } from "./BroodPanel";
 import { useWorkspaceState } from "@/app/state";
 
-export function BroodPage() {
+import { tagSources } from "./draft";
+import { BroodStart } from "./BroodStart";
+export function BroodPage({ embedded = false }: { embedded?: boolean }) {
   const { queries, board, user, save, site, area } = useApp();
   const data = useQuery({ ...queries.brood(), enabled: site === "annan" });
   const [tag] = useWorkspaceState("focusTag", "");
@@ -17,11 +19,21 @@ export function BroodPage() {
     ) : (
       <Loading />
     );
+  const canWrite = area === "work" && writable(user, "annan");
+  if (
+    canWrite &&
+    !data.data.animals.length &&
+    !data.data.retired.length &&
+    !tagSources(board).length &&
+    board.ponds.some((p) => p.site === site && p.pendingInventory)
+  )
+    return <BroodStart embedded={embedded} />;
   return (
     <BroodPanel
+      embedded={embedded}
       board={board}
       brood={data.data}
-      canWrite={area === "work" && writable(user, "annan")}
+      canWrite={canWrite}
       initialTag={tag}
       save={(entry, data) => save(entry, { kind: "brood", data })}
     />

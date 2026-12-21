@@ -3,13 +3,7 @@ import { ChevronDown, Grid2x2 } from "lucide-react";
 import { AutoHeight, Dialog } from "@ui";
 import { useApp } from "./context";
 import { NavItem } from "./routing/NavItem";
-import {
-  daily,
-  handoffs,
-  masters,
-  destinationPath,
-  type Destination,
-} from "./routing/destinations";
+import { handoffs, masters, destinationPath, type Destination } from "./routing/destinations";
 
 export function MobileMenu({ active, pending }: { active: string; pending: number }) {
   const { site } = useApp();
@@ -30,7 +24,9 @@ export function MobileMenu({ active, pending }: { active: string; pending: numbe
   return (
     <>
       <button
-        className="work-menu"
+        className={
+          "work-menu nav-link" + (current || handoffs.some((x) => x.to === active) ? " active" : "")
+        }
         aria-label="作業選單"
         type="button"
         aria-haspopup="dialog"
@@ -40,12 +36,13 @@ export function MobileMenu({ active, pending }: { active: string; pending: numbe
           show(true);
         }}
       >
-        <Grid2x2 size={17} aria-hidden />
-        選單{pending > 0 && <span className="pending-dot" />}
+        <span className="nav-symbol">
+          <Grid2x2 size={21} aria-hidden />
+        </span>
+        更多{pending > 0 && <span className="pending-dot" />}
       </button>
       <Dialog title="作業選單" open={open} onOpenChange={show}>
         <nav className="mobile-links" aria-label="作業導覽">
-          <div>{daily.map(row)}</div>
           <div>{handoffs.map(row)}</div>
           <div>
             <button

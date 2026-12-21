@@ -387,6 +387,18 @@
   :root:active-view-transition-type(flow-step)::view-transition-new(root) {
     animation-duration: 470ms;
   }
+  /* Return as complete surfaces. Clipping the whole viewport to a task
+     row caused the outgoing page to split beneath the shared headings. */
+  :root:active-view-transition-type(flow-step):active-view-transition-type(
+      return
+    )::view-transition-old(root) {
+    animation: workflow-leave 245ms ease-out both;
+  }
+  :root:active-view-transition-type(flow-step):active-view-transition-type(
+      return
+    )::view-transition-new(root) {
+    animation: workflow-restore 370ms var(--route-ease) both;
+  }
   :root:active-view-transition-type(site)::view-transition-old(root),
   :root:active-view-transition-type(site)::view-transition-new(root) {
     animation: site-crossfade 190ms ease both;
@@ -430,5 +442,18 @@
     opacity: 0.55;
     width: 14px;
     height: 14px;
+  }
+}
+
+@keyframes workflow-leave {
+  to {
+    opacity: 0;
+    translate: 18px 0;
+  }
+}
+@keyframes workflow-restore {
+  from {
+    opacity: 0;
+    translate: -12px 0;
   }
 }

@@ -1,6 +1,6 @@
 import { TimeField } from "@/components/TimeField";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button, Dialog, Field } from "@ui";
+import { Button, Dialog, Field, Disclosure } from "@ui";
 import type { Board, BroodCommand, Entry, Saved } from "@/api/types";
 import { formatTime } from "@/lib/time";
 import { Fields } from "./Fields";
@@ -177,9 +177,10 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
     >
       {d && (
         <form id={formId} ref={form} onSubmit={submit}>
-          <fieldset disabled={saving} className="form-grid brood-fields">
+          <fieldset disabled={saving} className="form-grid brood-fields" data-action={d.action}>
             {d.action !== "observe" && (
               <TimeField
+                inline={d.action === "tag"}
                 title="作業時間"
                 className="span"
                 value={d.at}
@@ -187,14 +188,25 @@ export function BroodEditor({ board, draft: d, profile, save, update, close }: P
               />
             )}
             <Fields profile={profile} board={board} d={d} spawn={spawn} update={patch} />
-            <Field className="span" label="備註">
-              <textarea
-                rows={2}
-                maxLength={1000}
-                value={d.note}
-                onChange={(e) => patch({ note: e.target.value })}
-              />
-            </Field>
+            {d.action === "tag" ? (
+              <Disclosure className="span" label="備註" initial={!!d.note}>
+                <input
+                  aria-label="備註"
+                  value={d.note}
+                  maxLength={1000}
+                  onChange={(e) => patch({ note: e.target.value })}
+                />
+              </Disclosure>
+            ) : (
+              <Field className="span" label="備註">
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={d.note}
+                  onChange={(e) => patch({ note: e.target.value })}
+                />
+              </Field>
+            )}
             {!!stale.length && (
               <div role="alert" className="span brood-notice">
                 <p>{stale.join("、")} 的缸況已變更。請重新核對此筆資料後再送出。</p>

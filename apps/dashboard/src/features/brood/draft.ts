@@ -57,9 +57,19 @@ export function snapshotVersions(board: Board) {
   );
 }
 
-export function startDraft(board: Board, action: Action, profile?: Profile, spawn?: BroodSpawn) {
+export function startDraft(
+  board: Board,
+  action: Action,
+  profile?: Profile,
+  spawn?: BroodSpawn,
+  sourceCode?: string,
+) {
   const tagPool = action === "tag" ? tagSources(board) : [];
-  const source = tagPool.length === 1 ? tagPool[0] : undefined;
+  const source = sourceCode
+    ? tagPool.find((p) => p.code === sourceCode)
+    : tagPool.length === 1
+      ? tagPool[0]
+      : undefined;
   const group = source?.holdings.length === 1 ? source.holdings[0] : undefined;
   return {
     id: crypto.randomUUID(),

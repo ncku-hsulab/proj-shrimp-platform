@@ -87,7 +87,9 @@ export function Movements({ trace: t, batch }: { trace: Trace; batch: string }) 
                       className="inline-link"
                       onClick={() => jump.pond(l.site, l.pond)}
                     >
-                      {pondName(l.site, l.pond)}
+                      <PondCode site={l.site} code={l.pond}>
+                        {pondName(l.site, l.pond)}
+                      </PondCode>
                     </button>
                     {l.sex !== "mixed" && sexNames[l.sex as keyof typeof sexNames]}{" "}
                     <b>
@@ -126,7 +128,7 @@ export function Movements({ trace: t, batch }: { trace: Trace; batch: string }) 
                       <MapPin size={13} /> {sites[x.site]}
                     </span>
                     <b>
-                      <PondCode code={x.pond} />
+                      <PondCode site={x.site} code={x.pond} />
                       <ArrowUpRight size={14} />
                     </b>
                   </div>

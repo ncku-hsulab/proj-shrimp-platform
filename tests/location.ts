@@ -40,13 +40,14 @@ export async function visit(page: Page, path: string, place?: Place) {
   if ((await main.getAttribute("data-area")) !== area || place) await enter(page, area, place);
   if (new URL(page.url()).pathname === path) return;
   const mobile = compact(page);
-  if (mobile && !browse) await page.getByRole("button", { name: "作業選單" }).click();
+  const shortcut = mobile && !browse && ["/work", "/records", "/ponds", "/journal"].includes(path);
+  if (mobile && !browse && !shortcut) await page.getByRole("button", { name: "作業選單" }).click();
   if (["/materials", "/families", "/breeding"].includes(path))
     await page.getByRole("button", { name: "基本資料" }).click();
   if (!mobile && ["/transfers", "/logbook"].includes(path))
     await page.getByRole("button", { name: "交班與交接" }).click();
   const nav = page.getByRole("navigation", {
-    name: browse ? (mobile ? "總覽導覽" : "分析導覽") : "作業導覽",
+    name: shortcut ? "作業捷徑" : browse ? (mobile ? "總覽導覽" : "分析導覽") : "作業導覽",
   });
   const label = pages[path] ?? (browse ? "場域總覽" : "作業流程");
   await nav.getByRole("link", { name: label }).click();

@@ -30,3 +30,21 @@ test("流程標題對應返回路徑，同頁切換階段不重播整頁", async
   await expect(page.locator("html")).toHaveAttribute("data-starts", "0");
   await expect(page.locator(".picker-surface")).toHaveCount(0);
 });
+
+test("手機作業捷徑固定在下方，眼標返回催熟", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/work");
+  const tabs = page.getByRole("navigation", { name: "作業捷徑" });
+  await expect(tabs.getByRole("link")).toHaveCount(4);
+  await page.getByRole("button", { name: "催熟", exact: true }).click();
+  await page.getByRole("link", { name: "眼標與個體觀測" }).click();
+  await expect(page).toHaveURL("/tasks/mature/brood");
+  await expect(page.getByRole("button", { name: "上眼標", exact: true })).toBeVisible();
+  await expect
+    .poll(() => tabs.evaluate((el) => Math.round(el.getBoundingClientRect().bottom)))
+    .toBe(780);
+  await page.getByRole("link", { name: "催熟", exact: true }).click();
+  await expect(page).toHaveURL("/stages/mature");
+  await tabs.getByRole("button", { name: "作業選單" }).click();
+  await expect(page.getByRole("dialog", { name: "作業選單" })).toBeVisible();
+});
