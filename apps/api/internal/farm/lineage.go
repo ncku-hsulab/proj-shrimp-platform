@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS source_lineages(
 
 type Lineage struct {
 	SourceName string `json:"sourceName,omitempty"`
+	HatchedDay string `json:"hatchedDay,omitempty" format:"date" doc:"已登記的孵化日（台北）"`
 
 	ID         string         `json:"id"`
 	BatchID    string         `json:"batchId,omitempty"`
@@ -61,17 +62,18 @@ func readLineages(tx *sql.Tx, site, asOf string) ([]Lineage, error) {
 	type position struct{ count, index int }
 	var previous string
 	var active map[string]position
-	err = each(tx, `SELECT l.cycle_id,l.at,`+effectiveSeq("e")+`,MIN(l.id),l.pond,l.batch_id,SUM(l.delta),b.name,p.family,p.generation,p.mother,p.genes,''
+	err = each(tx, `SELECT l.cycle_id,l.at,`+effectiveSeq("e")+`,MIN(l.id),l.pond,l.batch_id,SUM(l.delta),b.name,p.family,p.generation,p.mother,p.genes,coalesce(substr(s.hatched_at,1,10),''),''
  FROM legs l JOIN events e ON l.event_id=e.id JOIN batches b ON b.id=l.batch_id JOIN current_batch_profiles p ON p.batch_id=b.id
+ LEFT JOIN brood_spawns s ON s.batch_id=b.id
  WHERE l.site=? AND l.at<=? AND e.replaced_by=''
  GROUP BY l.event_id,l.cycle_id,l.batch_id HAVING SUM(l.delta)<>0
- UNION ALL SELECT e.cycle_id,e.at,`+effectiveSeq("e")+`,0,e.pond,e.batch_id,0,'','','','','',e.payload
+ UNION ALL SELECT e.cycle_id,e.at,`+effectiveSeq("e")+`,0,e.pond,e.batch_id,0,'','','','','','',e.payload
  FROM events e WHERE e.site=? AND e.at<=? AND e.kind='sample' AND e.replaced_by=''
  ORDER BY 1,2,3,4`, func(r *sql.Rows) error {
 		var line Lineage
 		var cycle, at, raw string
 		var seq, leg, delta int
-		if err := r.Scan(&cycle, &at, &seq, &leg, &line.Pond, &line.BatchID, &delta, &line.Name, &line.Family, &line.Generation, &line.Mother, &line.Genes, &raw); err != nil {
+		if err := r.Scan(&cycle, &at, &seq, &leg, &line.Pond, &line.BatchID, &delta, &line.Name, &line.Family, &line.Generation, &line.Mother, &line.Genes, &line.HatchedDay, &raw); err != nil {
 			return err
 		}
 		if cycle != previous {

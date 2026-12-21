@@ -1,4 +1,6 @@
-import { batchLabel, readableBatch } from "./batchLabel";
+import { AgeComparison } from "./AgeComparison";
+
+import { batchLabel, batchIdentity, lineageLabel } from "./batchLabel";
 import { Layers, MapPin } from "lucide-react";
 import { InfoPopover } from "@/components/InfoPopover";
 import { useState } from "react";
@@ -15,6 +17,7 @@ import { batchRows, type GrowthGroup } from "./lineage";
 
 type Props = {
   archive: Lineage[];
+  local: Lineage[];
   onBatch: (key: string) => void;
   focus: string;
   setFocus: (id: string) => void;
@@ -25,6 +28,7 @@ type Props = {
 
 export function FamilyOverview({
   archive,
+  local,
   onBatch,
   focus,
   setFocus,
@@ -35,14 +39,15 @@ export function FamilyOverview({
   const { kind, title, items } = group;
 
   const selected = items.find((row) => row.id === focus);
-  const [tab, choose] = useState<"plot" | "detail">("plot");
+  const [tab, choose] = useState<"plot" | "detail" | "age">("plot");
   const compare = useHualienComparison(archive, group);
   const paired = compare.selected?.source?.group.items;
   const batch = kind === "批次";
-  const { code, birth } = batchLabel(title);
+  const { code, birth } = batchIdentity(items[0]);
   const multiple = (group.batches?.length ?? 0) > 1;
   const detail = tab === "detail";
-  const scope = !detail && paired ? paired : items;
+  const age = tab === "age";
+  const scope = tab === "plot" && paired ? paired : items;
   const ponds = new Set(scope.map((r) => r.pond).filter(Boolean));
   const families = [...new Set(scope.map((r) => r.family).filter(Boolean))];
   const mothers = [...new Set(scope.map((r) => r.mother).filter(Boolean))];
@@ -60,10 +65,11 @@ export function FamilyOverview({
           choose={choose}
           items={[
             { value: "plot", label: paired ? "同批對照" : multiple ? "每日均重" : "成長曲線" },
+            { value: "age", label: "同齡家系" },
             { value: "detail", label: batch ? "池位歷程" : "分批比較" },
           ]}
         />
-        {compare.available && (
+        {compare.available && !age && (
           <button
             className="east-toggle"
             role="switch"
@@ -82,7 +88,9 @@ export function FamilyOverview({
             {kind} {title} · {items.length} 段在池紀錄
           </p>
           {families.length > 0 && <p>家系　{families.join("、")}</p>}
-          {mothers.length > 0 && <p>母蝦眼標　{mothers.map(readableBatch).join("、")}</p>}
+          {mothers.length > 0 && (
+            <p>母蝦眼標　{mothers.map((m) => batchLabel(m).code).join("、")}</p>
+          )}
           {batch &&
             [...new Set(items.map((row) => row.sourceName).filter(Boolean))].map((name) => (
               <p key={name}>原表　{name}</p>
@@ -96,44 +104,49 @@ export function FamilyOverview({
           </p>
         </InfoPopover>
       </div>
-      <div className="lineage-meta">
-        {batch && birth && (
+      {!age && (
+        <div className="lineage-meta">
+          {batch && birth && (
+            <span>
+              出生 <b>{birth.replaceAll("-", "/")}</b>
+            </span>
+          )}
           <span>
-            出生 <b>{birth.replaceAll("-", "/")}</b>
+            <Layers aria-hidden />
+            {filtered && "符合搜尋 · "}
+            {paired && !batch && !detail
+              ? "對照 " + lineageLabel(paired[0])
+              : batchRows(items, "name").length + " 批"}
           </span>
-        )}
-        <span>
-          <Layers aria-hidden />
-          {filtered && "符合搜尋 · "}
-          {paired && !batch && !detail
-            ? "對照 " + readableBatch(paired[0].name)
-            : batchRows(items, "name").length + " 批"}
-        </span>
-        {kind !== "家系" && families.length === 1 && (
-          <span>
-            家系 <b>{families[0]}</b>
-          </span>
-        )}
-        {kind !== "母蝦" && mothers.length > 0 && (
-          <span>
-            母蝦{" "}
-            <b>{mothers.length === 1 ? batchLabel(mothers[0]).code : mothers.length + " 尾"}</b>
-          </span>
-        )}
-        {ponds.size > 0 && (
-          <span>
-            <MapPin aria-hidden />
-            歷來池位 <b>{ponds.size} 池</b>
-          </span>
-        )}
-      </div>
-      {selected && (
+          {kind !== "家系" && families.length === 1 && (
+            <span>
+              家系 <b>{families[0]}</b>
+            </span>
+          )}
+          {kind !== "母蝦" && mothers.length > 0 && (
+            <span>
+              母蝦{" "}
+              <b>{mothers.length === 1 ? batchLabel(mothers[0]).code : mothers.length + " 尾"}</b>
+            </span>
+          )}
+          {ponds.size > 0 && (
+            <span>
+              <MapPin aria-hidden />
+              歷來池位 <b>{ponds.size} 池</b>
+            </span>
+          )}
+        </div>
+      )}
+      {!age && selected && (
         <button className="inline-link" onClick={() => setFocus("")}>
           {selected.pond || "所選池段"} · 回到整批
         </button>
       )}
-      <Reveal open={compare.enabled && !detail}>
+      <Reveal open={compare.enabled && tab === "plot"}>
         <ComparisonPicker state={compare} />
+      </Reveal>
+      <Reveal open={age}>
+        <AgeComparison rows={local} family={families.length === 1 ? families[0] : ""} />
       </Reveal>
       <Reveal open={detail}>
         {batch ? (
@@ -149,7 +162,7 @@ export function FamilyOverview({
           <BatchComparison batches={group.batches ?? []} select={onBatch} />
         )}
       </Reveal>
-      <Reveal open={!detail}>
+      <Reveal open={tab === "plot"}>
         <GrowthPlot
           rows={selected ? [selected] : (paired ?? items)}
           compare={compare.selected?.items}

@@ -5,12 +5,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { compareBatches, type Comparison, type ComparedBatch } from "./comparison";
 import type { GrowthGroup } from "./lineage";
 import { ShrimpMark } from "./ShrimpMark";
-import { readableBatch } from "./batchLabel";
+import { lineageLabel } from "./batchLabel";
 import "./comparison.css";
 
 const modes = [
+  { value: "age", label: "蝦齡對齊" },
   { value: "calendar", label: "日期排列" },
-  { value: "elapsed", label: "首次秤重對齊" },
+  { value: "elapsed", label: "首測對齊" },
   { value: "overlay", label: "疊圖" },
 ] as const;
 
@@ -23,17 +24,21 @@ export function BatchComparison({
 }) {
   const data = useMemo(() => compareBatches(batches), [batches]);
   const [page, setPage] = useState(0);
-  const [mode, setMode] = useState<(typeof modes)[number]["value"]>("calendar");
+  const [mode, setMode] = useState<(typeof modes)[number]["value"]>(
+    data.ageCount ? "age" : "calendar",
+  );
   const reduced = useReducedMotion();
   const start = Math.min(page * 4, Math.max(0, Math.floor((data.rows.length - 1) / 4) * 4));
   const rows = data.rows.slice(start, start + 4);
   const calendar = mode === "calendar";
+  const age = mode === "age";
+  const span = age ? data.maxAge : data.duration;
   return (
     <section className="compare-view" aria-label="分批比較">
       <div className="compare-tools">
         <Segments
           name="批次圖表排列"
-          items={modes}
+          items={data.ageCount ? modes : modes.slice(1)}
           value={mode}
           choose={setMode}
           indicator="capsule"
@@ -73,8 +78,14 @@ export function BatchComparison({
             <div className="compare-axis">
               <small>首測日 · 新至舊</small>
               <small>
-                {calendar ? data.first : "第 0 天"}{" "}
-                <span>{calendar ? data.last : "第 " + data.duration / 86400000 + " 天"}</span>
+                {calendar ? data.first : age ? "0 日齡" : "首測日"}{" "}
+                <span>
+                  {calendar
+                    ? data.last
+                    : age
+                      ? span / 86400000 + " 日齡"
+                      : "第 " + span / 86400000 + " 天"}
+                </span>
               </small>
               <small>最近均重 g／尾</small>
             </div>
@@ -83,7 +94,7 @@ export function BatchComparison({
                 <button
                   key={row.group.key}
                   onClick={() => select(row.group.key)}
-                  aria-label={"查看批次 " + readableBatch(row.group.title)}
+                  aria-label={"查看批次 " + lineageLabel(row.group.items[0])}
                 >
                   <span>
                     <b>{row.code}</b>
@@ -91,7 +102,13 @@ export function BatchComparison({
                       {row.birth ? "出生 " + row.birth : row.first ? row.first + " 起" : "尚無秤重"}
                     </small>
                   </span>
-                  <MiniPlot row={row} data={data} calendar={calendar} />
+                  {age && !row.ageStart ? (
+                    <small>
+                      {!row.lines.length ? "尚無秤重" : row.birth ? "日期待核" : "生日待核"}
+                    </small>
+                  ) : (
+                    <MiniPlot row={row} data={data} calendar={calendar} age={age} />
+                  )}
                   <span>
                     {row.lines.map((line) => (
                       <small key={line.sex} title={line.points.at(-1)?.date}>
@@ -104,7 +121,14 @@ export function BatchComparison({
                 </button>
               ))}
             </div>
-            <div className="weight-note">各圖共用 0–{data.peak} g／尾刻度 · 點選批次查看明細</div>
+            <div className="weight-note">
+              {age
+                ? "出生日為 0 日齡 · " + data.ageCount + "/" + data.rows.length + " 批可對齊 · "
+                : !data.ageCount
+                  ? "無可核對的生日 · "
+                  : ""}
+              各圖共用 0–{data.peak} g／尾刻度 · 點選批次查看明細
+            </div>
           </>
         )}
       </motion.div>
@@ -116,13 +140,15 @@ function MiniPlot({
   row,
   data,
   calendar,
+  age,
 }: {
   row: ComparedBatch;
   data: Comparison;
   calendar: boolean;
+  age: boolean;
 }) {
-  const start = Date.parse((calendar ? data.first : row.first) ?? "");
-  const span = calendar ? Date.parse(data.last ?? "") - start : data.duration;
+  const start = Date.parse((calendar ? data.first : age ? row.ageStart : row.first) ?? "");
+  const span = calendar ? Date.parse(data.last ?? "") - start : age ? data.maxAge : data.duration;
   return (
     <svg aria-hidden viewBox="0 0 260 62" preserveAspectRatio="none">
       <path
@@ -132,7 +158,7 @@ function MiniPlot({
       />
       {row.lines.map((line) => {
         const coords = line.points.map((p) => [
-          span ? 4 + ((Date.parse(p.date) - start) / span) * 252 : 130,
+          span ? 4 + ((Date.parse(p.date) - start) / span) * 252 : age ? 4 : 130,
           57 - (p.value / data.peak) * 52,
         ]);
         return (
@@ -161,7 +187,7 @@ function Overlay({ rows }: { rows: ComparedBatch[] }) {
     if (!line) return [];
     return [
       {
-        name: readableBatch(row.group.title),
+        name: lineageLabel(row.group.items[0]),
         points: line.points,
         color: "var(--series-" + [4, 3, 5, 1][index] + ")",
       },

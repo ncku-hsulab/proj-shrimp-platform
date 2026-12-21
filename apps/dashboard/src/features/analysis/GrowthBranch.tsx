@@ -1,5 +1,5 @@
 import { WeightReadings, readingDescription } from "./WeightReadings";
-import { batchLabel } from "./batchLabel";
+import { batchLabel, batchIdentity } from "./batchLabel";
 import { useId, useMemo, type ReactNode } from "react";
 import { ChevronDown, Dna, Venus, Layers } from "lucide-react";
 import { Reveal } from "@ui";
@@ -34,7 +34,7 @@ export function GrowthBranch({
 }: Props) {
   const id = useId();
   const { kind, title, batches } = group;
-  const { code, birth } = batchLabel(title);
+  const { code, birth } = kind === "批次" ? batchIdentity(group.items[0]) : batchLabel(title);
   const Icon = kind === "家系" ? Dna : kind === "母蝦" ? Venus : Layers;
   const { origin, series } = useMemo(() => describe(group), [group]);
   return (

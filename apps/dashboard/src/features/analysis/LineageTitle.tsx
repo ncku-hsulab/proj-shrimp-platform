@@ -1,4 +1,4 @@
-import { readableBatch } from "./batchLabel";
+import { readableBatch, lineageLabel } from "./batchLabel";
 import { ArrowUpRight, Bug, Dna, MapPin, Venus, Layers } from "lucide-react";
 import type { Lineage } from "@/api/types";
 import { useApp } from "@/app/context";
@@ -17,7 +17,7 @@ export function LineageTitle({ row }: { row: Lineage }) {
       <div className="lineage-title">
         <h2>
           <span>批次</span>
-          {readableBatch(row.name)}
+          {lineageLabel(row)}
         </h2>
         {batchId && (
           <button className="trace-action" onClick={() => jump.batch(batchId)}>

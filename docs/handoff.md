@@ -21,6 +21,12 @@
 | 留種、移池與跨場       | `features/editor/transferPolicy.ts`、`features/exchange`、Go 的 `internal/farm`      | 前端提供場別建議。後端驗證可用尾數、在途、收方與更正。跨場不能替對方簽收                                                                      |
 | 新增或修正控制項       | `packages/ui/src`、[互動規範](design.md)                                             | 共用 Dialog、Selector、Disclosure、Segments、ScrubField。桌面並排，窄螢幕依動作排序，保留鍵盤與減少動態效果，測試取消、焦點返回、重開與草稿   |
 
+## 同齡比較
+
+- `features/analysis/batchLabel.ts` 定義生日來源。現場批次依 `brood_spawns.hatched_at` 的台北日期，出生當天為 0 日齡。現場批次碼可能是產卵日。歷史原表才依有效的生日代碼，花蓮原表從母蝦欄讀取來源批次碼。缺生日不能改用放苗日、入池日或首次秤重日。
+- `ageData.ts` 僅比較本場、同日齡、同樣本性別的實測體重。先用 `familyWeights.ts` 算分池後的同批均重，再將各批等權平均。單一日齡的體重排序不能推論生長速度或遺傳優勢。
+- `tests/age-comparison.spec.ts` 驗證日齡與日曆對齊、同齡比較和批次明細。更動生日來源時也要跑 Go 繁殖測試，確認隔日孵化的分池批次使用同一孵化日。
+
 ## 變更前後都要看
 
 - 導覽只負責換工作，子頁切換和當頁新增留在內容區。保留黑色精簡側欄與使用者的展開選擇。避免額外垂直捲軸、固定表頭再套淡出、側欄動畫造成圖面重建。

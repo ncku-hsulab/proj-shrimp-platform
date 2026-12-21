@@ -1,4 +1,4 @@
-import { readableBatch } from "./batchLabel";
+import { readableBatch, lineageLabel } from "./batchLabel";
 import { isHualienArchive } from "./HualienComparison";
 import { weightSeries } from "./familyWeights";
 import { FamilyOverview } from "./FamilyOverview";
@@ -85,9 +85,13 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           onValueChange={(group) => set({ mode, search, group: group === "*" ? undefined : group })}
         >
           <option value="*">全部{label}</option>
-          {groups.map(([key]) => (
+          {groups.map(([key, group]) => (
             <option key={key} value={key}>
-              {mode === "name" || mode === "mother" ? readableBatch(key) : key}
+              {mode === "name"
+                ? lineageLabel(group[0])
+                : mode === "mother"
+                  ? readableBatch(key)
+                  : key}
             </option>
           ))}
         </Selector>
@@ -127,6 +131,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                 focus={pondFocus.key === current.key ? pondFocus.id : ""}
                 setFocus={(id) => choosePond({ key: current.key, id })}
                 archive={rows}
+                local={local}
                 onBatch={(key) => select([], key)}
                 group={current}
                 filtered={!!search.trim()}
@@ -145,7 +150,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                       series={chosen.flatMap((row) =>
                         weightSeries([row]).map((line) => ({
                           ...line,
-                          name: [readableBatch(row.name), row.pond, line.name].join(" · "),
+                          name: [lineageLabel(row), row.pond, line.name].join(" · "),
                         })),
                       )}
                     />
@@ -168,7 +173,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                       series={chosen.map((r, i) => ({
                         name:
                           chosen.length > 1
-                            ? [i + 1, readableBatch(r.name), r.pond].join(" · ")
+                            ? [i + 1, lineageLabel(r), r.pond].join(" · ")
                             : "平均體重",
                         points: r.points.map((x) => ({ date: x.day, value: x.grams })),
                       }))}

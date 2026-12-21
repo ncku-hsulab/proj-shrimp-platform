@@ -1,4 +1,4 @@
-import { batchLabel } from "./batchLabel";
+import { batchIdentity } from "./batchLabel";
 import { weightSeries } from "./familyWeights";
 import type { GrowthGroup } from "./lineage";
 
@@ -8,8 +8,10 @@ export function compareBatches(groups: GrowthGroup[]) {
       const lines = weightSeries(group.items);
       const points = lines.flatMap((line) => line.points);
       const days = points.map((p) => p.date).sort();
-      const { code, birth } = batchLabel(group.title);
+      const { code, birth } = batchIdentity(group.items[0]);
+      const ageStart = birth && days.length && days[0] >= birth ? birth : undefined;
       return {
+        ageStart,
         group,
         code,
         birth,
@@ -29,7 +31,20 @@ export function compareBatches(groups: GrowthGroup[]) {
     0,
     ...rows.map((r) => (r.first && r.last ? Date.parse(r.last) - Date.parse(r.first) : 0)),
   );
-  return { rows, first, last, duration, peak: Math.max(1, ...rows.map((r) => Math.ceil(r.peak))) };
+  const maxAge = Math.max(
+    0,
+    ...rows.map((r) => (r.ageStart && r.last ? Date.parse(r.last) - Date.parse(r.ageStart) : 0)),
+  );
+  const ageCount = rows.filter((r) => r.ageStart).length;
+  return {
+    rows,
+    first,
+    last,
+    duration,
+    maxAge,
+    ageCount,
+    peak: Math.max(1, ...rows.map((r) => Math.ceil(r.peak))),
+  };
 }
 export type Comparison = ReturnType<typeof compareBatches>;
 export type ComparedBatch = Comparison["rows"][number];

@@ -174,6 +174,23 @@ func TestBroodMotherReturnAndNurseryDistribution(t *testing.T) {
 	if s.Status != "distributed" || s.BatchID != child.BatchID || s.Name != "DEMOA_20010203" || s.Family != "示例新系" || s.Generation != "F1" || s.N2 != 600 || s.N5 != 510 || len(s.Allocations) != 2 {
 		t.Fatalf("offspring: %+v", s)
 	}
+	analysis, err := f.s.Analysis(t.Context(), "annan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stays int
+	for _, row := range analysis.Lineages {
+		if row.BatchID != child.BatchID {
+			continue
+		}
+		stays++
+		if row.HatchedDay != "2001-02-04" {
+			t.Fatalf("expected hatch day after spawning, got %+v", row)
+		}
+	}
+	if stays != 2 {
+		t.Fatalf("missing hatch date on split stays: %d", stays)
+	}
 	if child.BatchID == parent || f.number("SELECT count(*) FROM batches WHERE id=? AND n5=510 AND mother='DEMOA' AND father='示例父系' AND spawn_date='2001-02-03' AND stage='N5'", child.BatchID) != 1 {
 		t.Fatal("a single child batch must keep the mother's spawn date and its own generation")
 	}

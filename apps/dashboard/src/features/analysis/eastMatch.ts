@@ -1,6 +1,6 @@
 import type { Lineage } from "@/api/types";
 import { batchRows } from "./lineage";
-import { batchLabel, readableBatch } from "./batchLabel";
+import { batchLabel, readableBatch, lineageLabel } from "./batchLabel";
 
 const suffix = /[(（]花蓮[)）]$/;
 export function isHualienArchive(row: Lineage) {
@@ -50,7 +50,7 @@ export function eastOptions(local: Lineage[], archive: Lineage[], remote: Lineag
       const label = [
         i === 0 ? "安南原表" : "花蓮場",
         mother.birth && readableBatch(r.mother),
-        readableBatch(r.name),
+        lineageLabel(r),
         r.family,
         !mother.birth && r.mother && "母蝦 " + r.mother,
         r.pond,

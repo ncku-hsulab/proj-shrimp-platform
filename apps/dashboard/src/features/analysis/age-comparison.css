@@ -1,0 +1,136 @@
+.age-comparison {
+  margin-block: 12px;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.age-comparison header,
+.age-controls,
+.age-controls > div,
+.age-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.age-controls {
+  justify-content: space-between;
+  gap: 10px;
+}
+.age-controls > div {
+  flex-wrap: nowrap;
+}
+.age-controls .choice-trigger {
+  width: auto;
+  min-width: 150px;
+  border-radius: 99px;
+  font-weight: 550;
+}
+.age-controls > div button:not(.choice-trigger) {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+}
+.age-controls > div button:enabled:hover,
+.age-family > button:hover {
+  background: var(--hover);
+}
+.age-controls .segments button {
+  min-height: 34px;
+  font-size: 13px;
+  padding-inline: 12px;
+}
+.age-context {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.age-head,
+.age-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(94px, 21%) 74px minmax(0, 1fr) 92px;
+  gap: 8px;
+}
+.age-head {
+  padding: 6px 32px 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.age-head span:last-child {
+  grid-column: 4;
+  text-align: right;
+}
+.age-family > button {
+  padding: 7px 10px;
+  min-height: 40px;
+  border-radius: 12px;
+  gap: 6px;
+}
+.age-family > button > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.age-family > button > span:nth-child(2) {
+  display: none;
+}
+.age-family > button > span:first-child .age-row,
+.age-family > button > span:first-child .age-row > span {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.age-family.is-selected > button {
+  background: var(--control);
+}
+.age-row {
+  font-size: 14px;
+  text-align: start;
+}
+.age-row > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.age-row strong {
+  text-align: right;
+  font-size: 17px;
+}
+.age-bar {
+  height: 8px;
+  background: var(--line);
+  border-radius: 99px;
+}
+.age-bar i {
+  display: block;
+  transform-origin: left;
+  background: var(--series-4);
+  height: 100%;
+  border-radius: inherit;
+}
+.age-family:not(.is-selected) .age-bar i {
+  opacity: 0.58;
+}
+.age-source {
+  padding: 8px 10px 8px 18px;
+  font-size: 13px;
+}
+.age-source strong {
+  margin-left: auto;
+}
+@container (max-width:460px) {
+  .age-head,
+  .age-row {
+    grid-template-columns: minmax(78px, 1fr) 46px minmax(0, 1fr) 70px;
+    gap: 4px;
+  }
+  .age-head span:nth-child(2) {
+    grid-column: 2/4;
+  }
+  .age-controls {
+    justify-content: center;
+  }
+  .age-row strong {
+    font-size: 15px;
+  }
+}

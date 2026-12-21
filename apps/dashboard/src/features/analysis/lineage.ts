@@ -1,4 +1,4 @@
-import { readableBatch } from "./batchLabel";
+import { lineageLabel } from "./batchLabel";
 import type { Lineage } from "@/api/types";
 import { dayCount } from "@/lib/time";
 
@@ -36,8 +36,8 @@ export function groupLineages(rows: Lineage[], mode: Mode, search: string) {
         r.pond,
         r.genes,
         r.name,
-        readableBatch(r.name),
-        readableBatch(r.name).replaceAll("/", "-"),
+        lineageLabel(r),
+        lineageLabel(r).replaceAll("/", "-"),
         r.sourceName,
         r.generation,
       ].some((v) => v?.toLowerCase().includes(q))

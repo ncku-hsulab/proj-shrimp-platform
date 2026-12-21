@@ -1483,6 +1483,11 @@ export interface components {
             family: string;
             generation?: string;
             genes: string;
+            /**
+             * Format: date
+             * @description 已登記的孵化日（台北）
+             */
+            hatchedDay?: string;
             id: string;
             mother: string;
             name: string;

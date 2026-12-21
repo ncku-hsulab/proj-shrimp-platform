@@ -1,4 +1,4 @@
-import { readableBatch } from "./batchLabel";
+import { lineageLabel } from "./batchLabel";
 import { PondCode } from "@/components/PondCode";
 import { Check, MapPin, Plus, Dna } from "lucide-react";
 import { GrowthBranch } from "./GrowthBranch";
@@ -42,7 +42,7 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
           onClick={() => select([row.id], group.key)}
         >
           <b>
-            {readableBatch(row.name) || "未登記批次"}
+            {lineageLabel(row) || "未登記批次"}
             {last && <time title={last.day + " 均重"}>{last.grams.toFixed(2)} g</time>}
           </b>
           {group.kind !== "家系" && (
