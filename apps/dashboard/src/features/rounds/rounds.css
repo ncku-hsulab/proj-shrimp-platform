@@ -184,3 +184,14 @@
     gap: 0;
   }
 }
+
+.rounds-carry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.rounds-carry output {
+  font-size: 13px;
+  color: var(--muted);
+}

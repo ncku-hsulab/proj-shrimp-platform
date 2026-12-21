@@ -131,3 +131,29 @@ export function changeDate(draft: Draft, when: string): Draft {
   }
   return { ...draft, when, rows };
 }
+
+// Fill only untouched ponds from the previous day's single-feed total. The rows
+// stay an editable draft and pass the usual review before anything is saved.
+export function carryPreviousDay(
+  draft: Draft,
+  ponds: Pond[],
+  previous: RoundReferences | undefined,
+  taken: ReadonlySet<string>,
+  usable: (code: string) => boolean,
+) {
+  let next = draft;
+  let filled = 0;
+  for (const pond of ponds) {
+    if (!eligible(pond, "feed") || draft.rows[pond.code] || taken.has(pond.code)) continue;
+    const row = previous?.rows.find((r) => r.pond === pond.code);
+    if (!row || row.cycleId !== pond.cycleId) continue;
+    const feed = row.entries.find((e) => e.kind === "feed")?.data.observation?.feed;
+    const line = feed?.lines?.[0];
+    if (feed?.stopped || feed?.lines?.length !== 1 || line?.offered === undefined) continue;
+    if ((line.unit !== "g" && line.unit !== "kg") || !usable(line.code)) continue;
+    const grams = line.unit === "kg" ? Number((line.offered * 1000).toFixed(3)) : line.offered;
+    next = editCell(editCell(next, pond, "code", line.code), pond, "offered", String(grams));
+    filled++;
+  }
+  return { draft: next, filled };
+}

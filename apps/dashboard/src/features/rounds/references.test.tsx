@@ -9,6 +9,7 @@ import { RoundGrid } from "./RoundGrid";
 import { RoundReview } from "./RoundReview";
 import {
   applySampleCode,
+  carryPreviousDay,
   changeDate,
   matchReferences,
   reviewForDay,
@@ -305,4 +306,39 @@ it("水質、日料共用一個場別與作業日查詢，僅本場狀態或日�
   } finally {
     client.clear();
   }
+});
+
+describe("帶入前一天餵量", () => {
+  const fed = (lines: object[], extra = {}): RoundReferences => ({
+    site,
+    date: "2028-02-28",
+    rows: [
+      {
+        pond: pond.code,
+        cycleId: "c1",
+        version: 6,
+        mixedCodes: false,
+        entries: [
+          { ...original, kind: "feed", data: { observation: { feed: { mode: "daily", lines } } } },
+        ] as Event[],
+        ...extra,
+      },
+    ],
+  });
+  const line = { code: "A", unit: "kg", offered: 1.2 };
+  const run = (prev: RoundReferences, draft = blank, taken = new Set<string>()) =>
+    carryPreviousDay(draft, [pond], prev, taken, (code) => code === "A");
+  it("公斤換成克並保留可編輯的草稿", () => {
+    const { draft, filled } = run(fed([line]));
+    expect(filled).toBe(1);
+    expect(draft.rows.T01.values).toEqual({ code: "A", offered: "1200" });
+  });
+  it("不覆蓋已填、已登記、混料、停用品項、其他池期", () => {
+    const typed = editCell(blank, pond, "offered", "5");
+    expect(run(fed([line]), typed).draft).toBe(typed);
+    expect(run(fed([line]), blank, new Set(["T01"])).filled).toBe(0);
+    expect(run(fed([line, line])).filled).toBe(0);
+    expect(run(fed([{ ...line, code: "停用" }])).filled).toBe(0);
+    expect(run(fed([line], { cycleId: "old" })).filled).toBe(0);
+  });
 });

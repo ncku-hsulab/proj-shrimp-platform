@@ -229,3 +229,36 @@
     align-items: start;
   }
 }
+
+.feed-repeat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--field-fill);
+  text-align: left;
+}
+.feed-repeat > svg {
+  color: var(--muted);
+  flex: none;
+}
+.feed-repeat span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.feed-repeat small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .feed-repeat:hover {
+    background: var(--field-active);
+  }
+}
