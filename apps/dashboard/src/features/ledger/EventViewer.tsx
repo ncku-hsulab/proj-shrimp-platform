@@ -70,13 +70,19 @@ export default function EventViewer({ event: e, close }: { event: Event; close: 
             <>
               <dt>原始池位</dt>
               <dd>
-                <button
-                  type="button"
-                  className="inline-link"
-                  onClick={() => visit(() => jump.report(pond, e.cycleId))}
-                >
-                  <PondCode code={e.pond} /> · 池期報表 <ArrowUpRight size={15} />
-                </button>
+                {e.cycleId ? (
+                  <button
+                    type="button"
+                    className="inline-link"
+                    onClick={() => visit(() => jump.report(pond, e.cycleId))}
+                  >
+                    <PondCode code={e.pond} /> · 池期報表 <ArrowUpRight size={15} />
+                  </button>
+                ) : (
+                  <>
+                    <PondCode code={e.pond} /> · 未綁定池期
+                  </>
+                )}
               </dd>
             </>
           )}

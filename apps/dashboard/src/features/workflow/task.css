@@ -199,6 +199,9 @@
   overflow: clip;
   overflow-clip-margin: 6px;
 }
+.feed-pages:has(.draft-count[aria-expanded="true"]) {
+  overflow: visible;
+}
 .feed-month-fields {
   display: grid;
   grid-template-columns: minmax(98px, 1fr) minmax(165px, 1.6fr);

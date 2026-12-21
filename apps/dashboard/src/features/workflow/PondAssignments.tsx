@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { pendingInventory, statusLabel } from "@/features/overview/inventory";
+import { statusLabel } from "@/features/overview/inventory";
 import { PondCode } from "@/components/PondCode";
 import "./assignment-grid.css";
 import { useState } from "react";
@@ -11,10 +11,17 @@ import { Empty, Problem } from "@/components/States";
 import { SearchBox } from "@/components/FarmControls";
 import { RoundsDialog } from "@/features/rounds/RoundsDialog";
 import { useJump } from "@/hooks/useJump";
-import { editorKinds, eligiblePond, type Assignment, type Scope } from "@/lib/workflow";
+import {
+  actionLabel,
+  editorKinds,
+  eligiblePond,
+  type Assignment,
+  type Scope,
+} from "@/lib/workflow";
 import { fmt, balance, getBatch, matchesPond, writable, statusNames } from "@/lib/farm";
 import { formatTime, shortDate } from "@/lib/time";
 import type { Pond } from "@/api/types";
+import { AssignmentDrafts, assignmentRequest } from "./AssignmentDrafts";
 import { BeforeClosure } from "./BeforeClosure";
 import { useDailyFeed, labelOfFeed } from "./useDailyFeed";
 
@@ -51,53 +58,49 @@ export function PondAssignments({
   const [rounds, show] = useState(false);
   const [text, search] = useWorkspaceState("task-search/" + site + "/" + stage + "/" + task, "");
   const mode = task === "water" || (task === "feed" && site === "hualien") ? task : undefined;
-  const eligible = ponds.filter((p) => eligiblePond(p, task));
-  const browseHistory =
-    !!user.archive &&
-    ponds.length > 0 &&
-    !ponds.some((p) => p.cycleId) &&
-    (!eligible.length || !canWrite);
-  const all = browseHistory ? ponds : eligible;
-  const daily = !browseHistory && mode === "feed";
+  const all = ponds.filter((p) => eligiblePond(p, task));
+  const hasCycle = all.some((p) => p.cycleId);
+  const daily = hasCycle && mode === "feed";
+  const kind = editorKinds[task];
+  const requiresReference = (p: Pond) => daily && !!p.cycleId;
   const feed = useDailyFeed(daily);
   const visible = all.filter(
     (p) =>
-      (!daily || !feed.valid || (p.openedAt && p.openedAt.slice(0, 10) <= feed.day)) &&
+      (!requiresReference(p) ||
+        !feed.valid ||
+        (p.openedAt && p.openedAt.slice(0, 10) <= feed.day)) &&
       matchesPond(p, text, board.batches),
   );
   const [view, choose] = useWorkspaceState<"grid" | "list">("assignment-layout/" + site, "grid");
   const grid = view === "grid";
-  const closing = !browseHistory && task === "close";
+  const closing = task === "close";
   const ready = closing ? visible.filter((p) => balance(p) === 0) : visible;
   const waiting = closing ? visible.filter((p) => balance(p) > 0) : [];
-  const kind = editorKinds[task];
   function begin(p: Pond) {
-    if (browseHistory || (!canWrite && pendingInventory(user.archive, p))) return jump.archive(p);
-    if (daily && !feed.ready(p)) return;
-    select(site, p.code);
-    const original = daily ? feed.existing(p) : undefined;
-    if (original) return inspect(original);
     if (!canWrite) return jump.records({ site, pond: p.code, kind });
+    if (daily && (!feed.valid || (requiresReference(p) && !feed.ready(p)))) return;
+    select(site, p.code);
+    const original = requiresReference(p) ? feed.existing(p) : undefined;
+    if (original) return inspect(original);
     if (closing && balance(p) > 0) return review(p);
-    edit({
-      pond: p,
-      kind,
-      assignment: task,
-      send: task === "send",
-      feedDay: daily ? feed.day : undefined,
-    });
+    edit(assignmentRequest(p, task, daily ? feed.day : undefined));
   }
   function metric(p: Pond) {
-    if (browseHistory) return "查歷史資料";
-    if (pendingInventory(user.archive, p)) {
-      if (!grid) return statusLabel(user.archive, p.status);
-      return task === "stock" ? "開池放養" : "管理池位";
+    if (!canWrite) return "查看紀錄";
+    if (p.pendingInventory) {
+      if (
+        (task === "water" && p.waterAt) ||
+        (task === "sample" && p.sampleAt) ||
+        (task === "feed" && p.todayFeeds)
+      )
+        return reading(p, task);
+      return actionLabel(stage, task);
     }
     if (daily) return feed.ready(p) ? labelOfFeed(feed.existing(p)) : "…";
     return reading(p, task);
   }
   function row(p: Pond) {
-    const status = statusLabel(user.archive, p.status);
+    const status = statusLabel(p.pendingInventory, p.status);
     const families = [
       ...new Set(p.holdings.map((h) => getBatch(board, h.batchId)?.family).filter(Boolean)),
     ];
@@ -108,7 +111,7 @@ export function PondAssignments({
       <button
         type="button"
         key={p.code}
-        disabled={daily && !feed.ready(p)}
+        disabled={canWrite && daily && (!feed.valid || (requiresReference(p) && !feed.ready(p)))}
         onClick={() => begin(p)}
       >
         <span className="assignment-pond">
@@ -119,7 +122,7 @@ export function PondAssignments({
           <small className={batches.length ? "assignment-zone" : ""}>{p.zone}</small>
           {(!grid || batches.length > 0) && (
             <small className={!batches.length ? "assignment-zone" : ""}>
-              {batches.join("、") || (browseHistory && !grid ? status : "—")}
+              {batches.join("、") || (!grid ? status : "—")}
             </small>
           )}
         </span>
@@ -138,13 +141,32 @@ export function PondAssignments({
       </section>
     ));
   }
-  if (!all.length)
+  if (!all.length) {
+    const needsStock = ponds.some((p) => p.pendingInventory);
     return (
-      <Empty
-        title={task === "stock" ? "目前沒有空池" : "這個階段沒有可用的池位"}
-        detail={task === "close" ? "目前沒有開啟中的池期。" : "請檢查池況與在池批次。"}
-      />
+      <>
+        <Empty
+          title={
+            task === "stock"
+              ? "目前沒有空池"
+              : closing
+                ? "沒有可封存的池期"
+                : "目前沒有符合條件的池位"
+          }
+          detail={
+            needsStock
+              ? "請先核對在池批次與尾數，再進行" + actionLabel(stage, task) + "。"
+              : "請檢查池況與在池批次。"
+          }
+        />
+        {needsStock && canWrite && stage === "grow" && (
+          <Link className="inline-link" to="/tasks/$stage/$task" params={{ stage, task: "stock" }}>
+            開池放養
+          </Link>
+        )}
+      </>
     );
+  }
   return (
     <>
       {daily && (
@@ -175,37 +197,31 @@ export function PondAssignments({
             if (visible.length === 1) begin(visible[0]);
           }}
         />
-        {browseHistory &&
-          canWrite &&
-          stage === "grow" &&
-          ponds.some((p) => eligiblePond(p, "stock")) && (
-            <Link
-              className="inline-link"
-              to="/tasks/$stage/$task"
-              params={{ stage, task: "stock" }}
-            >
-              開池放養
-            </Link>
-          )}
-        {!browseHistory && canWrite && mode && (
+        {canWrite && hasCycle && mode && (
           <Button size="sm" disabled={daily && !feed.valid} onClick={() => show(true)}>
             <Rows3 size={16} />
             批次登記
           </Button>
         )}
+        {canWrite && (
+          <AssignmentDrafts
+            key={site + "/" + task + "/" + (daily ? feed.day : "")}
+            ponds={all}
+            task={task}
+            feedDay={daily ? feed.day : undefined}
+            canResume={(p) =>
+              (!requiresReference(p) || (feed.ready(p) && !feed.existing(p))) &&
+              (!closing || balance(p) === 0)
+            }
+            begin={begin}
+          />
+        )}
       </div>
       <div className="assignment-label" data-grid={grid || undefined}>
         <span>
-          {browseHistory
-            ? "無現行池期 · 查歷史"
-            : canWrite
-              ? closing
-                ? "可封存"
-                : "選擇池位"
-              : "查看紀錄"}{" "}
-          · {ready.length}
+          {canWrite ? (closing ? "可封存" : "選擇池位") : "查看紀錄"} · {ready.length}
         </span>
-        {grid && !browseHistory && (
+        {grid && hasCycle && (
           <span className="assignment-metric">
             {task === "water"
               ? "上次量測"
@@ -249,10 +265,10 @@ export function PondAssignments({
         <div className="assignment-label assignment-columns">
           <span>池號</span>
           <span className="assignment-zone">區域</span>
-          <span className="assignment-zone">{browseHistory ? "池況" : "在池批次"}</span>
+          <span className="assignment-zone">{hasCycle ? "在池批次" : "池況"}</span>
           <span>
-            {browseHistory
-              ? "歷史資料"
+            {!hasCycle
+              ? "作業"
               : task === "water"
                 ? "上次量測"
                 : task === "sample"

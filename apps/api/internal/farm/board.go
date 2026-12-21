@@ -16,22 +16,23 @@ type Holding struct {
 }
 type Pond struct {
 	Position
-	Version    int       `json:"version"`
-	Status     string    `json:"status" enum:"active,empty,holding,disabled"`
-	CycleID    string    `json:"cycleId,omitempty"`
-	OpenedAt   string    `json:"openedAt,omitempty"`
-	Holdings   []Holding `json:"holdings" nullable:"false"`
-	Tagged     int       `json:"tagged"`
-	Water      *Water    `json:"water,omitempty"`
-	WaterAt    string    `json:"waterAt,omitempty"`
-	Sample     *Sample   `json:"sample,omitempty"`
-	SampleAt   string    `json:"sampleAt,omitempty"`
-	LatestAt   string    `json:"latestAt,omitempty"`
-	TodayFeeds int       `json:"todayFeeds"`
-	TodayGrams float64   `json:"todayGrams"`
-	HasWeight  bool      `json:"hasWeight"`
-	OtherUnits bool      `json:"otherUnits"`
-	Attention  bool      `json:"attention"`
+	PendingInventory bool      `json:"pendingInventory,omitempty" doc:"有匯入原表、此池尚未建立過池期，可依池位暫記日常作業"`
+	Version          int       `json:"version"`
+	Status           string    `json:"status" enum:"active,empty,holding,disabled"`
+	CycleID          string    `json:"cycleId,omitempty"`
+	OpenedAt         string    `json:"openedAt,omitempty"`
+	Holdings         []Holding `json:"holdings" nullable:"false"`
+	Tagged           int       `json:"tagged"`
+	Water            *Water    `json:"water,omitempty"`
+	WaterAt          string    `json:"waterAt,omitempty"`
+	Sample           *Sample   `json:"sample,omitempty"`
+	SampleAt         string    `json:"sampleAt,omitempty"`
+	LatestAt         string    `json:"latestAt,omitempty"`
+	TodayFeeds       int       `json:"todayFeeds"`
+	TodayGrams       float64   `json:"todayGrams"`
+	HasWeight        bool      `json:"hasWeight"`
+	OtherUnits       bool      `json:"otherUnits"`
+	Attention        bool      `json:"attention"`
 }
 type Shipment struct {
 	ID          string   `json:"id"`
@@ -99,17 +100,21 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 			return b, err
 		}
 		index := map[string]int{}
-		err := each(tx, `SELECT p.site,p.code,p.zone,p.version,p.status,p.cycle_id,COALESCE(c.opened_at,''),
+		scopes := map[[2]string]int{}
+		err := each(tx, `SELECT p.site,p.code,p.zone,p.version,p.status,p.cycle_id,COALESCE(c.opened_at,''),`+pendingInventorySQL+`,
    (SELECT count(*) FROM brood_animals WHERE p.site='annan' AND pond=p.code AND retired_at IS NULL),
    COALESCE((SELECT t.at FROM event_ponds t JOIN events e ON e.id=t.event_id
        WHERE t.site=p.site AND t.pond=p.code AND `+pondActivity("p.cycle_id")+` ORDER BY t.at DESC LIMIT 1),'')
    FROM ponds p LEFT JOIN cycles c ON c.id=p.cycle_id ORDER BY p.rowid`, func(r *sql.Rows) error {
 			p := Pond{Holdings: []Holding{}}
-			if err := r.Scan(&p.Site, &p.Code, &p.Zone, &p.Version, &p.Status, &p.CycleID, &p.OpenedAt, &p.Tagged, &p.LatestAt); err != nil {
+			if err := r.Scan(&p.Site, &p.Code, &p.Zone, &p.Version, &p.Status, &p.CycleID, &p.OpenedAt, &p.PendingInventory, &p.Tagged, &p.LatestAt); err != nil {
 				return err
 			}
 			if p.CycleID != "" {
 				index[p.CycleID] = len(b.Ponds)
+			}
+			if p.CycleID != "" || p.PendingInventory {
+				scopes[[2]string{p.Site, p.Code}] = len(b.Ponds)
 			}
 			b.Ponds = append(b.Ponds, p)
 			return nil
@@ -132,21 +137,25 @@ func (s *Store) Board(ctx context.Context) (Board, error) {
 			return b, err
 		}
 		// A pond summary needs only the most recent water/sample and today's meals.
-		err = each(tx, `SELECT e.cycle_id,e.kind,e.at,e.payload FROM ponds p JOIN events e ON e.cycle_id=p.cycle_id
-   WHERE p.cycle_id<>'' AND e.replaced_by='' AND (
+		err = each(tx, `SELECT e.site,e.pond,e.kind,e.at,e.payload FROM ponds p JOIN events e ON e.cycle_id=p.cycle_id AND e.site=p.site AND e.pond=p.code
+   WHERE e.replaced_by='' AND (
     (e.kind='feed' AND e.slot>=? AND e.slot<?) OR
-    (e.kind IN ('water','sample') AND e.seq=(SELECT seq FROM events x WHERE x.cycle_id=e.cycle_id AND x.kind=e.kind AND x.replaced_by='' ORDER BY x.at DESC,`+effectiveSeq("x")+` DESC LIMIT 1)) OR
+    (e.kind IN ('water','sample') AND e.seq=(SELECT seq FROM events x WHERE x.cycle_id=e.cycle_id AND x.site=e.site AND x.pond=e.pond AND x.kind=e.kind AND x.replaced_by='' ORDER BY x.at DESC,`+effectiveSeq("x")+` DESC LIMIT 1)) OR
     (e.kind='journal' AND json_extract(e.payload,'$.observation.journal.kind')='incident' AND COALESCE(json_extract(e.payload,'$.observation.journal.result'),'')='')
    )`, func(r *sql.Rows) error {
-			var id, kind, at, body string
+			var site, pond, kind, at, body string
 			var data Payload
-			if err := r.Scan(&id, &kind, &at, &body); err != nil {
+			if err := r.Scan(&site, &pond, &kind, &at, &body); err != nil {
 				return err
 			}
 			if err := json.Unmarshal([]byte(body), &data); err != nil {
 				return err
 			}
-			p := &b.Ponds[index[id]]
+			i, ok := scopes[[2]string{site, pond}]
+			if !ok {
+				return nil
+			}
+			p := &b.Ponds[i]
 			switch kind {
 			case "water":
 				p.Water = data.Observation.Water
@@ -405,6 +414,19 @@ func (s *Store) Detail(ctx context.Context, q PondQuery) (Detail, error) {
 					return d, err
 				}
 			}
+		}
+		if d.Current == "" && len(d.Cycles) == 0 && p.status == "empty" {
+			// Show pre-inventory entries only in this pond's activity, never in cycle metrics.
+			f := Filter{Site: q.Site, Pond: q.Pond, Limit: 20}
+			if q.Month != "" {
+				f.From = q.Month + "-01"
+				f.To = q.Month + "-31"
+			}
+			recent, err := events(tx, f)
+			if err != nil {
+				return d, err
+			}
+			d.Recent = recent.Items
 		}
 		d.Metrics, err = Measure(q.Site, q.Month, series)
 		return d, err

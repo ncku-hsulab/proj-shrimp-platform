@@ -1112,6 +1112,8 @@ export interface components {
             note?: string;
             /** @description 實際池缸，零實收時留空字串 */
             pond: string;
+            /** @description 明確指定盤點待核期間的池位紀錄，不開池或推定批次 */
+            pondOnly?: boolean;
             /** @enum {string} */
             sex?: "mixed" | "male" | "female" | "unknown";
             /** @enum {string} */
@@ -2022,6 +2024,8 @@ export interface components {
             latestAt?: string;
             openedAt?: string;
             otherUnits: boolean;
+            /** @description 有匯入原表、此池尚未建立過池期，可依池位暫記日常作業 */
+            pendingInventory?: boolean;
             sample?: components["schemas"]["Sample"];
             sampleAt?: string;
             /** @enum {string} */

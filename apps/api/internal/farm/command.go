@@ -16,6 +16,7 @@ import (
 
 // The HTTP layer binds Data to one concrete request schema per route.
 type Entry struct {
+	PondOnly   bool   `json:"pondOnly,omitempty" doc:"明確指定盤點待核期間的池位紀錄，不開池或推定批次"`
 	ID         string `json:"id" format:"uuid" doc:"此筆操作的固定識別碼，重試時沿用"`
 	Site       string `json:"site" enum:"annan,hualien"`
 	Pond       string `json:"pond" maxLength:"24" doc:"實際池缸，零實收時留空字串"`
@@ -153,6 +154,11 @@ func (s *Store) apply(tx *sql.Tx, a Actor, cmd Command) (Saved, error) {
 	if !noArrival {
 		c.touch(cmd.Pond, p.cycle, false)
 	}
+	if cmd.PondOnly {
+		if err := validatePondOnly(tx, a, cmd); err != nil {
+			return saved, err
+		}
+	}
 	if cmd.Observation != nil {
 		if cmd.Site == "hualien" && cmd.Observation.Check != nil {
 			return saved, errors.New("花蓮育成作業不含育苗鏡檢")
@@ -166,8 +172,15 @@ func (s *Store) apply(tx *sql.Tx, a Actor, cmd Command) (Saved, error) {
 	if err != nil {
 		return saved, err
 	}
+	if cmd.PondOnly {
+		summary = "池位紀錄 · " + summary
+		// With no cycle, meal and month uniqueness must still be local to this pond.
+		if slot != "" {
+			slot += "/" + c.Site + "/" + c.Pond
+		}
+	}
 	if cmd.Supersedes != "" {
-		res, err := tx.Exec("UPDATE events SET replaced_by=? WHERE id=? AND cycle_id=? AND kind=? AND replaced_by='' AND source='manual' AND batch_id=?", c.ID, cmd.Supersedes, c.CycleID, kind, c.BatchID)
+		res, err := tx.Exec("UPDATE events SET replaced_by=? WHERE id=? AND cycle_id=? AND kind=? AND replaced_by='' AND source='manual' AND batch_id=? AND site=? AND pond=?", c.ID, cmd.Supersedes, c.CycleID, kind, c.BatchID, c.Site, c.Pond)
 		if err != nil {
 			return saved, err
 		}
@@ -268,8 +281,10 @@ func observationStatusAt(tx *sql.Tx, cycle, at string, order int64) (string, err
 
 func (c *Change) observe(tx *sql.Tx, cmd Command, p state, when time.Time) (string, string, string, error) {
 	var opened string
-	if err := tx.QueryRow("SELECT opened_at FROM cycles WHERE id=?", p.cycle).Scan(&opened); err != nil || c.At < opened {
-		return "", "", "", errors.New("發生時間不在目前池期，請核對日期與原池期")
+	if !cmd.PondOnly {
+		if err := tx.QueryRow("SELECT opened_at FROM cycles WHERE id=?", p.cycle).Scan(&opened); err != nil || c.At < opened {
+			return "", "", "", errors.New("發生時間不在目前池期，請核對日期與原池期")
+		}
 	}
 	order, err := observationOrder(tx, cmd.Supersedes, c.At)
 	if err != nil {
@@ -319,13 +334,18 @@ func (c *Change) observe(tx *sql.Tx, cmd Command, p state, when time.Time) (stri
 		}
 	}
 	if x := cmd.Lab; x != nil {
-		if status != "active" || strings.TrimSpace(x.Item) == "" || strings.TrimSpace(x.Reference) == "" {
+		if (!cmd.PondOnly && status != "active") || strings.TrimSpace(x.Item) == "" || strings.TrimSpace(x.Reference) == "" {
 			return "", "", "", errors.New("請核對池況、檢測項目和送檢編號")
 		}
 		return "lab", x.Item + " · " + x.Reference, "", nil
 	}
 	o := cmd.Observation
-	kind, err := o.Validate(c.Site, status)
+	var kind string
+	if cmd.PondOnly {
+		kind, err = o.validateFields(c.Site)
+	} else {
+		kind, err = o.Validate(c.Site, status)
+	}
 	if err != nil {
 		return "", "", "", err
 	}
@@ -338,7 +358,7 @@ func (c *Change) observe(tx *sql.Tx, cmd Command, p state, when time.Time) (stri
 		if err != nil {
 			return "", "", "", err
 		}
-		if day < opened[:10] {
+		if !cmd.PondOnly && day < opened[:10] {
 			return "", "", "", errors.New("作業日不可早於開養日")
 		}
 		slot = fmt.Sprintf("%s/%d", day, f.Meal)

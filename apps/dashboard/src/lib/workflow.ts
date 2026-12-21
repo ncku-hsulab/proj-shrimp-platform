@@ -40,12 +40,21 @@ export function inStage(pond: Pond, site: Site, stage: Scope) {
 }
 export function available(p: Pond): EditorKind[] {
   if (p.status === "disabled") return ["lifecycle"];
-  if (p.status === "empty") return ["stock", "lifecycle"];
+  if (p.status === "empty" && !p.pendingInventory) return ["stock", "lifecycle"];
   if (p.status === "holding") return ["water", "lifecycle"];
   const choices: EditorKind[] = ["water", "feed", "additive", "sample", "journal", "lab"];
   if (p.site === "annan" && pondStage(p) === "nursery") choices.push("check");
-  if (p.holdings.length) choices.push("move", "harvest");
+  if (p.status === "active" && p.holdings.length) choices.push("move", "harvest");
   return [...choices, "stock", "lifecycle"];
+}
+
+export function pondOnlyEntry(p: Pond, kind: EditorKind) {
+  return (
+    p.pendingInventory &&
+    !p.cycleId &&
+    p.status === "empty" &&
+    ["water", "feed", "additive", "sample", "check", "journal", "lab"].includes(kind)
+  );
 }
 
 export const phases = [

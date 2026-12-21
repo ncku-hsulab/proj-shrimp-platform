@@ -1,3 +1,4 @@
+import { pondOnlyEntry } from "@/lib/workflow";
 import type { Command } from "@/api/commands.generated";
 import type { Board, Entry } from "@/api/types";
 import type { EditRequest, EditorKind } from "@/app/context";
@@ -25,6 +26,7 @@ export function serialize(
 
   const active = board.ponds.find((pond) => pond.site === entry.site && pond.code === entry.pond);
   if (!active) throw new Error("請重新選擇池位");
+  if (pondOnlyEntry(request.pond, kind)) entry.pondOnly = true;
   if (kind === "sample" || kind === "check" || kind === "lab")
     entry.batchId = text(fields, "batch");
   if (kind === "move" || kind === "harvest") {

@@ -124,6 +124,10 @@ func (o Observation) Validate(site, status string) (string, error) {
 	default:
 		return "", fmt.Errorf("無法辨識池位狀態")
 	}
+	return o.validateFields(site)
+}
+
+func (o Observation) validateFields(site string) (string, error) {
 	n := 0
 	for _, set := range []bool{o.Additive != nil, o.Water != nil, o.Feed != nil, o.Sample != nil, o.Check != nil, o.Journal != nil} {
 		if set {

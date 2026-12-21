@@ -1,3 +1,4 @@
+import { pondOnlyEntry } from "@/lib/workflow";
 import { AlertTriangle } from "lucide-react";
 import { Field } from "@ui";
 import { useApp } from "@/app/context";
@@ -50,6 +51,11 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
       }}
     >
       <fieldset disabled={busy} className="form-grid editor-fields" data-kind={kind}>
+        {pondOnlyEntry(request.pond, kind) && (
+          <div className="span hint">
+            盤點待核 · 這筆只記在 {request.pond.code} 的作業紀錄，不計入池期或庫存。
+          </div>
+        )}
         {restored && (
           <div className="hint split span">
             {kind === "receive" ? "已恢復這張交接單的草稿" : "已恢復此池草稿"}

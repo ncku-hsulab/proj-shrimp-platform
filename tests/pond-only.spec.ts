@@ -1,0 +1,67 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Board } from "../apps/dashboard/src/api/types";
+
+async function pendingSite(page: Page) {
+  await page.route("**/api/v1/session", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), archive: true } });
+  });
+  await page.route("**/api/v1/board", async (route) => {
+    const response = await route.fetch();
+    const board: Board = await response.json();
+    for (const pond of board.ponds) {
+      Object.assign(pond, {
+        pendingInventory: true,
+        status: "empty",
+        cycleId: undefined,
+        openedAt: undefined,
+        holdings: [],
+        tagged: 0,
+      });
+    }
+    await route.fulfill({ response, json: board });
+  });
+}
+
+test("待盤點池逐項開啟登記，保留原流程，不會跳進歷史原表", async ({ page }) => {
+  await pendingSite(page);
+  for (const [task, label] of [
+    ["journal", "池誌與交班"],
+    ["feed", "投餵紀錄"],
+    ["additive", "添加劑用量"],
+    ["check", "蝦苗鏡檢"],
+    ["lab", "送檢紀錄"],
+  ]) {
+    const path = "/tasks/nursery/" + task;
+    await page.goto(path);
+    await page.locator('.assignment-pond [data-pond="LR1"]').click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(label);
+    await expect(dialog).toContainText("只記在 LR1");
+    await expect(page).toHaveURL(path);
+    await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  }
+});
+
+test("水質登記明確送出池位範圍，庫存作業仍要有在池批次", async ({ page }) => {
+  await pendingSite(page);
+  await page.route("**/api/v1/water", (route) =>
+    route.fulfill({ json: { id: "water", summary: "水質", duplicate: false } }),
+  );
+  await page.goto("/tasks/nursery/water");
+  await page.getByRole("button", { name: "清單", exact: true }).click();
+  await page.locator('.assignment-pond [data-pond="LR1"]').click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('[name="temperature"]').fill("27.4");
+  const sent = page.waitForRequest("**/api/v1/water");
+  await dialog.getByRole("button", { name: "儲存紀錄" }).click();
+  const body = (await sent).postDataJSON();
+  expect(body.entry).toMatchObject({ site: "annan", pond: "LR1", pondOnly: true });
+  expect(body.entry.cycleId).toBeUndefined();
+  expect(body.data.temperature).toBe(27.4);
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL("/tasks/nursery/water");
+  await page.goto("/tasks/dispatch/move");
+  await expect(page.getByText(/請先核對在池批次/)).toBeVisible();
+  await expect(page.getByText("查歷史資料")).toHaveCount(0);
+});

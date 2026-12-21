@@ -1,7 +1,7 @@
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Button } from "@ui";
-import { Download } from "lucide-react";
+import { Button, Segments } from "@ui";
+import { Download, ClipboardList, Files } from "lucide-react";
 import { useApp } from "@/app/context";
 import { useWorkspaceState } from "@/app/state";
 import type { EventFilter } from "@/api/client";
@@ -16,21 +16,14 @@ import { NewRecord } from "./NewRecord";
 import { LogResults } from "./LogResults";
 import { RecordFilters } from "./RecordFilters";
 import "./ledger.css";
+import "./archive.css";
+import { sites } from "@/lib/farm";
 
 const Archive = lazy(() => import("./Archive"));
 export function Records() {
-  const { user, site } = useApp();
-  const [history, setHistory] = useWorkspaceState("sourceHistory", !!user.archive);
-  if (user.archive && history)
-    return (
-      <Suspense fallback={<Loading />}>
-        <Archive key={site} close={() => setHistory(false)} />
-      </Suspense>
-    );
-  return <LiveRecords archive={user.archive ? () => setHistory(true) : undefined} />;
-}
-function LiveRecords({ archive }: { archive?: () => void }) {
+  const [history, setHistory] = useWorkspaceState("sourceHistory", false);
   const { board, api, queries, user, site, notice } = useApp();
+  const showingArchive = !!user.archive && history;
   const [filter, setFilter] = useWorkspaceState<EventFilter>("log/" + site, { site });
   const [exporting, setExporting] = useState(false);
   const activeExport = useRef<AbortController | null>(null);
@@ -41,7 +34,7 @@ function LiveRecords({ archive }: { archive?: () => void }) {
     [board.batches],
   );
   const deferred = useDeferredValue(filter);
-  const query = useInfiniteQuery(queries.events(deferred));
+  const query = useInfiniteQuery({ ...queries.events(deferred), enabled: !showingArchive });
   const rows = useMemo(() => query.data?.pages.flatMap((v) => v.items) ?? [], [query.data]);
   const changing = filter !== deferred;
   function update(changes: EventFilter, clear = false) {
@@ -75,51 +68,95 @@ function LiveRecords({ archive }: { archive?: () => void }) {
   return (
     <>
       <div className="page-head compact-heading ledger-heading">
-        <div>
-          <h1>作業紀錄</h1>
-        </div>
-        <RecordPeriod filter={filter} update={update} />
-        <div className="actions">
-          <Button
-            className="condense"
-            aria-label="匯出篩選結果"
-            variant="ghost"
-            title="匯出篩選結果"
-            onClick={() => void exportCsv()}
-            disabled={!rows.length || changing}
-            loading={exporting}
-          >
-            <Download size={16} />
-            <span>匯出</span>
-          </Button>
-          {archive && <Button onClick={archive}>歷史資料</Button>}
-          <NewRecord filter={filter} />
-        </div>
-      </div>
-      <section className="panel log-panel">
-        <RecordFilters filter={filter} update={update} />
-        {query.isPending ? (
-          <Loading />
-        ) : !rows.length && query.error ? (
-          <Problem error={query.error} retry={() => void query.refetch()} />
-        ) : rows.length === 0 ? (
-          <Empty title="沒有相符的作業" detail="請試試其他日期或篩選條件。" />
-        ) : null}
-        {rows.length > 0 && (
-          <LogResults
-            key={JSON.stringify(deferred)}
-            filter={deferred}
-            query={query}
-            rows={rows}
-            batches={batches}
-            previewOpen={previewOpen}
-            setPreviewOpen={setPreviewOpen}
-            changing={changing}
-            exporting={exporting}
-            download={(events) => void exportCsv(events)}
-          />
+        {user.archive ? (
+          <section className="record-source">
+            <h1 className="sr-only">{showingArchive ? "歷史原表" : "作業紀錄"}</h1>
+            <Segments
+              name="紀錄來源"
+              indicator="capsule"
+              value={showingArchive ? "archive" : "live"}
+              choose={(source) => setHistory(source === "archive")}
+              items={[
+                {
+                  value: "live",
+                  label: (
+                    <>
+                      <ClipboardList size={16} aria-hidden />
+                      作業紀錄
+                    </>
+                  ),
+                },
+                {
+                  value: "archive",
+                  label: (
+                    <>
+                      <Files size={16} aria-hidden />
+                      歷史原表
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </section>
+        ) : (
+          <div>
+            <h1>作業紀錄</h1>
+          </div>
         )}
-      </section>
+        {showingArchive ? (
+          <span className="archive-site">{sites[site]} · 唯讀</span>
+        ) : (
+          <>
+            <RecordPeriod filter={filter} update={update} />
+            <div className="actions">
+              <Button
+                className="condense"
+                aria-label="匯出篩選結果"
+                variant="ghost"
+                title="匯出篩選結果"
+                onClick={() => void exportCsv()}
+                disabled={!rows.length || changing}
+                loading={exporting}
+              >
+                <Download size={16} />
+                <span>匯出</span>
+              </Button>
+
+              <NewRecord filter={filter} />
+            </div>
+          </>
+        )}
+      </div>
+      {showingArchive ? (
+        <Suspense fallback={<Loading />}>
+          <Archive key={site} />
+        </Suspense>
+      ) : (
+        <section className="panel log-panel">
+          <RecordFilters filter={filter} update={update} />
+          {query.isPending ? (
+            <Loading />
+          ) : !rows.length && query.error ? (
+            <Problem error={query.error} retry={() => void query.refetch()} />
+          ) : rows.length === 0 ? (
+            <Empty title="沒有相符的作業" detail="請試試其他日期或篩選條件。" />
+          ) : null}
+          {rows.length > 0 && (
+            <LogResults
+              key={JSON.stringify(deferred)}
+              filter={deferred}
+              query={query}
+              rows={rows}
+              batches={batches}
+              previewOpen={previewOpen}
+              setPreviewOpen={setPreviewOpen}
+              changing={changing}
+              exporting={exporting}
+              download={(events) => void exportCsv(events)}
+            />
+          )}
+        </section>
+      )}
     </>
   );
 }
