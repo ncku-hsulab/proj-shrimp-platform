@@ -1,6 +1,6 @@
 import type { Lineage, LineagePoint } from "@/api/types";
 
-type Reading = LineagePoint & { pond: string };
+type Reading = LineagePoint & { pond: string; batch: string };
 
 function dailyWeight(date: string, readings: Reading[]) {
   const ponds = new Map<string, number[]>();
@@ -29,7 +29,16 @@ function dailyWeight(date: string, readings: Reading[]) {
       ? mean(readings.map((r) => r.grams))
       : mean([...ponds.values()].map(mean));
   const method = complete ? "抽樣 " + count + " 尾" : missing ? "紀錄等權" : "各池等權";
-  return { date, value, coverage, method, note: coverage + " · " + method, ponds: known };
+  const batches = [...new Set(readings.map((r) => r.batch).filter(Boolean))];
+  const origin = batches.length > 2 ? batches.length + " 批" : batches.join("、");
+  return {
+    date,
+    value,
+    coverage,
+    method,
+    note: [origin, coverage, method].filter(Boolean).join(" · "),
+    ponds: known,
+  };
 }
 
 // The caller supplies the current site's filtered rows. Never carry a pond's
@@ -40,7 +49,7 @@ export function groupWeights(rows: Lineage[], sex: NonNullable<LineagePoint["sex
     for (const point of row.points) {
       if ((point.sex ?? "mixed") !== sex) continue;
       const group = days.get(point.day) ?? [];
-      group.push({ ...point, pond: row.pond.trim() });
+      group.push({ ...point, pond: row.pond.trim(), batch: row.name });
       days.set(point.day, group);
     }
   }
@@ -53,7 +62,15 @@ export function groupWeights(rows: Lineage[], sex: NonNullable<LineagePoint["sex
 // Never pool these series, even when they share a measurement date.
 export function weightSeries(rows: Lineage[]) {
   const names = { mixed: "未分性別", female: "母蝦", male: "公蝦" };
+  const palette = { mixed: "var(--muted)", female: "var(--series-5)", male: "var(--series-4)" };
+  const symbols = { mixed: 0, female: 1, male: 2 };
   return (["mixed", "female", "male"] as const)
-    .map((sex) => ({ sex, name: names[sex], points: groupWeights(rows, sex) }))
+    .map((sex) => ({
+      sex,
+      name: names[sex],
+      color: palette[sex],
+      symbol: symbols[sex],
+      points: groupWeights(rows, sex),
+    }))
     .filter((s) => s.points.length);
 }

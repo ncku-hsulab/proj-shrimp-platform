@@ -5,6 +5,7 @@ import { extent, recent, within, type WindowDays } from "./trendWindow";
 import "./range-trend.css";
 
 type Props = TrendProps & {
+  visible?: (line: TrendProps["series"][number]) => boolean;
   summary?: (range: WindowDays, series: TrendProps["series"]) => ReactNode;
 };
 
@@ -14,10 +15,10 @@ export function RangeTrend(props: Props) {
   return <WindowPlot key={[props.label, full.start, full.end].join("/")} {...props} full={full} />;
 }
 
-function WindowPlot({ full, summary, series, ...props }: Props & { full: WindowDays }) {
+function WindowPlot({ full, summary, series, visible, ...props }: Props & { full: WindowDays }) {
   const [range, set] = useState(full);
   const { start, end } = range;
-  const selected = within(series, range);
+  const selected = within(visible ? series.filter(visible) : series, range);
   const count = selected.reduce(
     (n, line) => n + line.points.filter((p) => p.value !== null).length,
     0,

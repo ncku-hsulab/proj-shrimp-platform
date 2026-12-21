@@ -226,6 +226,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
             <div className="field-head">
               {openButton}
               <h1 className="sr-only">場域總覽</h1>
+              {reviewing && replay.clock}
               {viewSwitch}
               {reviewing ? replay.live : filterButton}
             </div>
@@ -237,7 +238,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
               </div>
             )
           )}
-          {reviewing && replay.clock}
+          {compact && reviewing && replay.clock}
           {view !== "list" ? (
             <MapFrame
               history={reviewing}

@@ -56,7 +56,7 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 		Site string `path:"site" enum:"annan,hualien"`
 		At   string `query:"at" format:"date-time" required:"true"`
 	}) (*Result[farm.Snapshot], error) {
-		return response(db.History(ctx, q.Site, q.At))
+		return response(db.HistoryFor(ctx, access.Current(ctx), q.Site, q.At))
 	})
 	huma.Get(api, "/api/v1/analysis/{site}", func(ctx context.Context, q *struct {
 		Site string `path:"site" enum:"annan,hualien"`

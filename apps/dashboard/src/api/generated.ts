@@ -718,6 +718,24 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ArchiveCountDay: {
+            /** Format: int64 */
+            count: number;
+            /** Format: date */
+            day: string;
+        };
+        ArchiveCoverage: {
+            /** @description 原表登記日與筆數。含當日，不代表當時已發生。 */
+            days: components["schemas"]["ArchiveCountDay"][];
+            pond: string;
+            /** @description 依時間由舊至新，最多 24 筆，不影響庫存。 */
+            readings: components["schemas"]["ArchiveReading"][];
+        };
+        ArchiveKindCount: {
+            /** Format: int64 */
+            count: number;
+            kind: string;
+        };
         ArchiveMonth: {
             month: string;
             /** Format: int64 */
@@ -732,6 +750,20 @@ export interface components {
             ponds: string[] | null;
             /** Format: int64 */
             total: number;
+        };
+        ArchiveReading: {
+            /** @description 台北時間 RFC3339 或 YYYY-MM-DD。僅有日期時只列回看日之前的紀錄。 */
+            at: string;
+            /** Format: double */
+            feedG?: number;
+            /** Format: double */
+            oxygen?: number;
+            /** Format: double */
+            ph?: number;
+            /** Format: double */
+            temperature?: number;
+            /** Format: double */
+            weightG?: number;
         };
         Batch: {
             family?: string;
@@ -2183,6 +2215,8 @@ export interface components {
             site: "annan" | "hualien";
         };
         Snapshot: {
+            archive?: components["schemas"]["ArchiveCoverage"][] | null;
+            archiveKinds?: components["schemas"]["ArchiveKindCount"][] | null;
             /** Format: date-time */
             at: string;
             pending: components["schemas"]["Shipment"][];

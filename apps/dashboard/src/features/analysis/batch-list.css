@@ -94,7 +94,7 @@
 }
 .lineage-list .weight-heading {
   float: right;
-  margin-inline-end: 44px;
+  margin-inline-end: 12px;
   font-weight: 400;
 }
 
@@ -107,4 +107,45 @@
 }
 .batch-stays .batch-stays .lineage-row button:first-child {
   padding: 10px 6px;
+}
+
+.growth-readings,
+.growth-readings > span,
+.shrimp-mark {
+  display: inline-flex;
+  align-items: center;
+}
+.growth-readings {
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.growth-readings > span {
+  gap: 3px;
+}
+.shrimp-mark {
+  flex: none;
+  position: relative;
+  width: 23px;
+  height: 22px;
+}
+.shrimp-mark svg + svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  filter: drop-shadow(0 0 1px var(--paper));
+}
+.batch-stays b em {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+  margin-inline-start: auto;
+}
+.batch-stays .lineage-row button:first-child {
+  padding: 10px;
+}
+.batch-stays .lineage-row {
+  margin-block: 4px;
 }

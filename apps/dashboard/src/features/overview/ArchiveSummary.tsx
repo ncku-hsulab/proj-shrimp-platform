@@ -1,3 +1,4 @@
+import { ArchiveReadings } from "./ArchiveReadings";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { Pond } from "@/api/types";
@@ -7,7 +8,9 @@ import { fmt } from "@/lib/farm";
 import { recentCategories, summaryFields } from "./inventory";
 
 export function ArchiveSummary({ pond }: { pond: Pond }) {
-  const { api } = useApp();
+  const { api, queries, board } = useApp();
+  const history = useQuery({ ...queries.history(pond.site, board.now), staleTime: 60000 });
+  const coverage = history.data?.archive?.find((item) => item.pond === pond.code);
   const jump = useJump();
   const filter = { pond: pond.code };
   const { data, isError, refetch } = useQuery({
@@ -18,6 +21,7 @@ export function ArchiveSummary({ pond }: { pond: Pond }) {
   const rows = recentCategories(data?.items ?? []);
   return (
     <section className="pond-archive">
+      {coverage && <ArchiveReadings key={pond.code} data={coverage} />}
       <div className="split">
         <h3>近期歷史紀錄</h3>
         <button type="button" className="inline-link" onClick={() => jump.archive(pond)}>

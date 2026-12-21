@@ -96,7 +96,7 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
     <section className="lineage-list">
       <h2>
         {label} <small>{entries.length}</small>
-        <small className="weight-heading">最近均重</small>
+        <small className="weight-heading">最近均重 g／尾</small>
       </h2>
       <GrowthWindow entries={entries}>{branch}</GrowthWindow>
     </section>

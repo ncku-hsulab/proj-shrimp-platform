@@ -1,4 +1,4 @@
-import { useChartPin } from "./useChartPin";
+import { isHualienArchive } from "./HualienComparison";
 import { weightSeries } from "./familyWeights";
 import { FamilyOverview } from "./FamilyOverview";
 import { RangeTrend } from "@/components/RangeTrend";
@@ -23,7 +23,11 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
     search: "",
   });
   const { mode, search } = focus;
-  const groups = useMemo(() => groupLineages(rows, mode, search), [rows, mode, search]);
+  const local = useMemo(
+    () => (site === "annan" ? rows.filter((r) => !isHualienArchive(r)) : rows),
+    [rows, site],
+  );
+  const groups = useMemo(() => groupLineages(local, mode, search), [local, mode, search]);
   const entries = useMemo(
     () =>
       growthGroups(
@@ -39,14 +43,14 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
     entries.flatMap((e) => e.batches ?? []).find((batch) => batch.key === focus.active) ??
     entries.find((e) => e.items.some((r) => r.points.length > 1)) ??
     entries[0];
-  const selected = focus.ids?.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r) ?? [];
+  const selected = focus.ids?.map((id) => local.find((r) => r.id === id)).filter((r) => !!r) ?? [];
   const overview = current?.aggregate && !selected.length;
   const chosen = selected.length ? selected : (current?.items.slice(0, 1) ?? []);
   const split = chosen.some((row) =>
     row.points.some((p) => p.sex === "male" || p.sex === "female"),
   );
   const selection = overview ? current.key : chosen.map((r) => r.id).join("|");
-  const pin = useChartPin(selection);
+
   const label = modes.find((m) => m.value === mode)?.label;
   const height = useChartHeight(chosen.length);
   const reduced = useReducedMotion();
@@ -54,7 +58,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   function select(ids: string[], active = current.key) {
     choosePond({ key: "", id: "" });
     set({ ...focus, ids, active });
-    if (window.matchMedia("(max-width: 950px)").matches) {
+    if (window.matchMedia("(max-width: 960px)").matches) {
       requestAnimationFrame(() =>
         window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" }),
       );
@@ -111,7 +115,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           />
           <motion.section
             key={selection}
-            ref={pin}
+            aria-label="成長分析明細"
             className="lineage-chart"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -121,6 +125,8 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
               <FamilyOverview
                 focus={pondFocus.key === current.key ? pondFocus.id : ""}
                 setFocus={(id) => choosePond({ key: current.key, id })}
+                archive={rows}
+                onBatch={(key) => select([], key)}
                 group={current}
                 filtered={!!search.trim()}
                 height={height}
@@ -187,8 +193,8 @@ function useChartHeight(count: number) {
   const [height, setHeight] = useState(246);
   useEffect(() => {
     function resize() {
-      const available = window.innerHeight - 430 - (count - 1) * 108;
-      setHeight(window.innerWidth <= 950 ? 220 : Math.max(190, Math.min(510, available)));
+      const available = window.innerHeight - 477 - (count - 1) * 108;
+      setHeight(window.innerWidth <= 960 ? 220 : Math.max(190, Math.min(510, available)));
     }
     resize();
     window.addEventListener("resize", resize);

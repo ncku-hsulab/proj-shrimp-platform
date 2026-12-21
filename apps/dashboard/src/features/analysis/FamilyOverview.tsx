@@ -1,13 +1,20 @@
 import { Layers, MapPin } from "lucide-react";
 import { InfoPopover } from "@/components/InfoPopover";
-import { RangeTrend } from "@/components/RangeTrend";
+import { useState } from "react";
+import { Segments, Reveal } from "@ui";
+import { GrowthPlot } from "./GrowthPlot";
+import { BatchComparison } from "./BatchComparison";
+import { useHualienComparison, ComparisonPicker } from "./HualienComparison";
+import type { Lineage } from "@/api/types";
+import "./growth-plot.css";
 
 import { BatchJourney } from "./BatchJourney";
-import { weightSeries } from "./familyWeights";
+
 import { batchRows, type GrowthGroup } from "./lineage";
-import { Empty } from "@/components/States";
 
 type Props = {
+  archive: Lineage[];
+  onBatch: (key: string) => void;
   focus: string;
   setFocus: (id: string) => void;
   group: GrowthGroup;
@@ -15,13 +22,23 @@ type Props = {
   height: number;
 };
 
-export function FamilyOverview({ focus, setFocus, group, filtered, height }: Props) {
+export function FamilyOverview({
+  archive,
+  onBatch,
+  focus,
+  setFocus,
+  group,
+  filtered,
+  height,
+}: Props) {
   const { kind, title, items } = group;
 
   const selected = items.find((row) => row.id === focus);
-  const lines = weightSeries(selected ? [selected] : items);
-  const points = lines[0]?.points ?? [];
+  const [tab, choose] = useState<"plot" | "detail">("plot");
+  const compare = useHualienComparison(archive);
   const batch = kind === "批次";
+  const multiple = (group.batches?.length ?? 0) > 1;
+  const detail = tab === "detail";
   const ponds = new Set(items.map((r) => r.pond).filter(Boolean));
   const families = [...new Set(items.map((r) => r.family).filter(Boolean))];
   const mothers = [...new Set(items.map((r) => r.mother).filter(Boolean))];
@@ -32,6 +49,30 @@ export function FamilyOverview({ focus, setFocus, group, filtered, height }: Pro
           <span>{kind}</span>
           {title}
         </h2>
+        <Segments
+          name="成長資料"
+          indicator="capsule"
+          value={tab}
+          choose={choose}
+          items={[
+            { value: "plot", label: multiple ? "每日均重" : "成長曲線" },
+            { value: "detail", label: batch ? "池位歷程" : "分批比較" },
+          ]}
+        />
+        {compare.available && (
+          <button
+            className="east-toggle"
+            role="switch"
+            aria-checked={compare.enabled}
+            onClick={() => {
+              choose("plot");
+              compare.choose(compare.enabled ? undefined : "");
+            }}
+          >
+            <i />
+            花蓮對照
+          </button>
+        )}
         <InfoPopover label={kind + "均重計算方式"}>
           <p>
             {kind} {title} · {items.length} 段在池紀錄
@@ -74,78 +115,37 @@ export function FamilyOverview({ focus, setFocus, group, filtered, height }: Pro
           </span>
         )}
       </div>
-      {batch && <BatchJourney items={items} selected={selected?.id ?? ""} choose={setFocus} />}
       {selected && (
         <button className="inline-link" onClick={() => setFocus("")}>
           {selected.pond || "所選池段"} · 回到整批
         </button>
       )}
-      {points.length ? (
-        <RangeTrend
-          label={kind + "平均體重"}
-          unit="g／尾"
-          decimals={2}
+      <Reveal open={compare.enabled && !detail}>
+        <ComparisonPicker state={compare} />
+      </Reveal>
+      <Reveal open={detail}>
+        {batch ? (
+          <BatchJourney
+            items={items}
+            selected={selected?.id ?? ""}
+            choose={(id) => {
+              setFocus(id);
+              choose("plot");
+            }}
+          />
+        ) : (
+          <BatchComparison batches={group.batches ?? []} select={onBatch} />
+        )}
+      </Reveal>
+      <Reveal open={!detail}>
+        <GrowthPlot
+          rows={selected ? [selected] : items}
+          compare={compare.selected?.items}
+          kind={kind}
+          scatter={multiple}
           height={height}
-          series={lines}
-          summary={({ start, end }) => {
-            if (lines.length > 1)
-              return (
-                <div className="lineage-summary">
-                  <dl>
-                    {lines.map((line) => {
-                      const p = line.points.filter((r) => r.date >= start && r.date <= end).at(-1);
-                      return (
-                        <div key={line.sex}>
-                          <dt>
-                            {line.name} · {p?.date ?? "本期未測"}
-                          </dt>
-                          <dd>
-                            {p?.value.toFixed(2) ?? "—"} <small>g／尾</small>
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </div>
-              );
-            const last = points.filter((p) => p.date >= start && p.date <= end).at(-1);
-            if (!last) return null;
-            return (
-              <div className="lineage-summary">
-                <dl>
-                  <div>
-                    <dt>
-                      {lines[0].sex !== "mixed"
-                        ? lines[0].name
-                        : selected
-                          ? "所選池段"
-                          : kind + "整體"}
-                      均重
-                    </dt>
-                    <dd>
-                      {last.value.toFixed(2)} <small>g／尾</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>秤重日</dt>
-                    <dd>
-                      {last.date.slice(5).replace("-", "/")} <small>{last.date.slice(0, 4)}</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>當日量測</dt>
-                    <dd>
-                      {last.coverage} <small>{last.method}</small>
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            );
-          }}
         />
-      ) : (
-        <Empty title="尚無可歸屬的秤重紀錄" />
-      )}
+      </Reveal>
     </>
   );
 }

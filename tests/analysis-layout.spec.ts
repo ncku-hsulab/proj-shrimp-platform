@@ -97,8 +97,9 @@ test("家系優先，可用母蝦、池位與批次查找子代", async ({ page 
   const list = page.locator(".lineage-list");
   await list.locator("button[aria-expanded]").first().click();
   await list.locator(".disclosure-inner button").first().click();
+  await expect(page.locator(".lineage-summary").first()).toContainText("g／尾");
+  await page.getByRole("button", { name: "池位歷程" }).click();
   await expect(page.locator(".flow-stage")).toBeVisible();
-  await expect(page.locator(".lineage-summary").first()).toContainText("均重");
 });
 
 test("日期軸可拖曳縮短，再回到完整秤重期間", async ({ page }) => {
@@ -126,6 +127,7 @@ test("家系圖以標籤區分批次與池位，範圍和家系細節可按需�
   const active = page.locator(".batch-stays").filter({ has: page.locator("[aria-pressed=true]") });
   await active.locator("[aria-expanded]").click();
   await active.locator(".batch-stays button").first().click();
+  await page.getByRole("button", { name: "池位歷程" }).click();
   await expect(plot.locator(".flow-stage")).toBeVisible();
   await expect(plot.locator("h2").first()).toContainText("批次");
   await expect(plot.locator(".lineage-meta")).toContainText("池位");
@@ -149,7 +151,7 @@ test("同批分池只顯示一個批次標題，搜尋與分類捲動後仍可�
   await expect(batch).toHaveCount(1);
   await expect(batch.locator("[aria-expanded]")).toHaveCount(0);
   await batch.locator("button").click();
-  await page.getByRole("button", { name: /各池秤重明細/ }).click();
+  await page.getByRole("button", { name: "池位歷程" }).click();
   await expect(page.locator(".growth-tree>div>button")).toHaveCount(2);
   await expect(page.locator(".lineage-list h2")).toContainText("1");
   await choose(page.getByRole("combobox", { name: "選擇家系" }), "*");
@@ -209,7 +211,9 @@ test("同一家系先看當日跨池抽樣均重，能往返批次與總覽", as
   await expect(summary).toContainText("10.00");
   await page.getByRole("button", { name: "家系 F 整體均重" }).click();
   await expect(summary).toContainText("17.50");
-  await singleScroll(page);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+  ).toBeLessThanOrEqual(1);
 });
 
 test("長清單捲至末端可直接選取整批，展開池位不改變圖表", async ({ page }) => {
@@ -235,11 +239,12 @@ test("長清單捲至末端可直接選取整批，展開池位不改變圖表",
   const list = page.locator(".lineage-list");
   await expect(list.locator("h2")).toContainText("100");
   await expect(list.getByText(/顯示更多/)).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await list.locator(".growth-scroll").evaluate((el) => (el.scrollTop = el.scrollHeight));
   const last = list.getByRole("button", { name: "批次 B99 整體均重" });
   await last.click();
   await expect(page.locator(".lineage-summary")).toContainText("100.50");
   await expect(list.getByText("P1", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "池位歷程" }).click();
   await page
     .locator(".growth-tree")
     .getByRole("button", { name: /B99 P1/ })
@@ -272,6 +277,7 @@ test("同家系分批再分池，點批次只合計該批，箭頭只展開", as
   await batch.click();
   await expect(summary).toContainText("15.00");
   await expect(page.locator(".lineage-list")).not.toContainText("P0");
+  await page.getByRole("button", { name: "池位歷程" }).click();
   await page.locator(".growth-tree").getByRole("button", { name: /A P0/ }).click();
   await expect(summary).toContainText("10.00");
   await batch.click();
@@ -309,7 +315,16 @@ test("分性別批次只列一次，三組均重獨立，長圖可隨頁面捲�
     "12.00 g／尾",
     "6.00 g／尾",
   ]);
-  await page.evaluate(() => scrollTo({ top: 700, behavior: "instant" }));
+  const left = page.locator(".growth-scroll"),
+    right = page.locator(".lineage-chart");
+  await left.evaluate((el) => (el.scrollTop = 420));
+  expect(await right.evaluate((el) => el.scrollTop)).toBe(0);
+  const before = await left.evaluate((el) => el.scrollTop);
+  expect(before).toBeGreaterThan(0);
+  await right.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await left.evaluate((el) => el.scrollTop)).toBe(before);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+  ).toBeLessThanOrEqual(1);
   await expect(page.locator(".trend-plot")).toBeInViewport({ ratio: 0.9 });
-  await singleScroll(page);
 });

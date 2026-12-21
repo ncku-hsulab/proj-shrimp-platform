@@ -11,6 +11,9 @@ import (
 // Snapshot is an effective-time view using the corrections valid today.
 // It is read-only: a historical pond never carries the live write version.
 type Snapshot struct {
+	Archive      []ArchiveCoverage  `json:"archive,omitempty"`
+	ArchiveKinds []ArchiveKindCount `json:"archiveKinds,omitempty"`
+
 	Site    string     `json:"site" enum:"annan,hualien"`
 	At      string     `json:"at" format:"date-time"`
 	Ponds   []Pond     `json:"ponds" nullable:"false"`
@@ -25,6 +28,15 @@ const historyCycles = `WITH live AS (
 ) `
 
 func (s *Store) History(ctx context.Context, site, at string) (Snapshot, error) {
+	return s.history(ctx, site, at, false)
+}
+
+// HistoryFor keeps the actor's archive permissions separate from live pond access.
+func (s *Store) HistoryFor(ctx context.Context, actor Actor, site, at string) (Snapshot, error) {
+	return s.history(ctx, site, at, canReadArchive(actor, site))
+}
+
+func (s *Store) history(ctx context.Context, site, at string, withArchive bool) (Snapshot, error) {
 	if site != "annan" && site != "hualien" {
 		return Snapshot{}, errors.New("請選擇安南或花蓮場")
 	}
@@ -98,6 +110,11 @@ func (s *Store) History(ctx context.Context, site, at string) (Snapshot, error) 
 		view.Pending, err = historyPending(tx, site, cutoff)
 		if err != nil {
 			return Snapshot{}, err
+		}
+		if withArchive {
+			if err := readArchiveCoverage(tx, &view); err != nil {
+				return Snapshot{}, err
+			}
 		}
 		return view, nil
 	})

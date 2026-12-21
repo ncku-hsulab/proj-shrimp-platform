@@ -11,7 +11,7 @@ function SymbolMark({ index, x, y }: { index: number; x: number; y: number }) {
 export function Legend({ data, unit }: { data: TrendData; unit: string }) {
   return (
     <div className="trend-legend">
-      {data.lines.map(({ name, color }, i) => (
+      {data.lines.map(({ name, color, symbol, style }, i) => (
         <span key={i}>
           <svg
             aria-hidden="true"
@@ -21,8 +21,14 @@ export function Legend({ data, unit }: { data: TrendData; unit: string }) {
             stroke={color}
             strokeWidth="2"
           >
-            <path d="M1 6H21" strokeLinecap="round" />
-            <SymbolMark index={i} x={11} y={6} />
+            {style !== "scatter" && (
+              <path
+                d="M1 6H21"
+                strokeDasharray={style === "dashed" ? "3 3" : undefined}
+                strokeLinecap="round"
+              />
+            )}
+            <SymbolMark index={symbol} x={11} y={6} />
           </svg>
           {name}
         </span>
@@ -112,7 +118,7 @@ function Curve({
       area += segment;
       if (end) area += "L" + px.toFixed(2) + " " + bottom + "H" + startX.toFixed(2) + "Z";
     }
-    if (dense && !start && !end) continue;
+    if (line.style !== "scatter" && dense && !start && !end) continue;
     if (!shade) {
       marks.push(<SymbolMark key={j} index={index} x={px} y={py} />);
       continue;
@@ -156,7 +162,15 @@ function Curve({
           <path d={area} stroke="none" fill={"url(#" + shade + ")"} />
         </>
       )}
-      <path d={path} fill="none" strokeWidth={axes.compact ? 2 : 2.25} className="trend-curve" />
+      {line.style !== "scatter" && (
+        <path
+          d={path}
+          strokeDasharray={line.style === "dashed" ? "6 5" : undefined}
+          fill="none"
+          strokeWidth={axes.compact ? 2 : 2.25}
+          className="trend-curve"
+        />
+      )}
       {marks}
     </g>
   );
@@ -173,9 +187,13 @@ export const Curves = memo(function Curves({ data, axes }: { data: TrendData; ax
         <Curve
           key={index}
           line={line}
-          index={index}
+          index={line.symbol}
           axes={axes}
-          shade={data.lines.length === 1 ? shade : undefined}
+          shade={
+            data.lines.length === 1 && line.style === undefined && line.symbol === 0
+              ? shade
+              : undefined
+          }
         />
       ))}
     </>

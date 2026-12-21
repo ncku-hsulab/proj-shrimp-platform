@@ -55,7 +55,7 @@ test("家系分析的批次池號可直接預覽，保留原來的比較選擇",
   await list.getByRole("button", { name: "A17 的批次" }).click();
   const selected = list.locator(".batch-stays .batch-stays button").first();
   await selected.click();
-  await page.getByRole("button", { name: /各池秤重明細/ }).click();
+  await page.getByRole("button", { name: "池位歷程" }).click();
   const other = page.locator(".growth-tree .pond-code").first();
   const code = await other.innerText();
   await other.hover();

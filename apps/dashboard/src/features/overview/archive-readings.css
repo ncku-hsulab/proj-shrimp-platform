@@ -1,0 +1,84 @@
+.archive-context,
+.archive-readings {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.archive-readings .segments {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.archive-readings .segments button {
+  padding-inline: 10px;
+  font-size: 13px;
+}
+.archive-context time,
+.archive-readings small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.archive-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.archive-values strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 530;
+  margin-block: 2px;
+}
+.archive-context > a,
+.archive-nearest,
+.archive-nearest a,
+.archive-nearest button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  flex-wrap: wrap;
+}
+.archive-nearest {
+  justify-content: space-between;
+}
+.archive-nearest button {
+  padding-inline: 10px;
+  background: var(--control);
+  border-radius: 20px;
+}
+.archive-context > a span {
+  margin-left: auto;
+}
+.archive-context a:hover,
+.archive-nearest button:hover {
+  color: var(--accent);
+}
+.archive-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.archive-week a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: end;
+  border-radius: 9px;
+  font-size: 11px;
+  padding-block: 5px;
+}
+.archive-week a:not([aria-disabled]):hover,
+.archive-week a:last-child {
+  background: var(--control);
+}
+.archive-week i {
+  width: 58%;
+  background: var(--series-4);
+  border-radius: 4px 4px 0 0;
+}
+.archive-week a:last-child i {
+  background: var(--series-1);
+}

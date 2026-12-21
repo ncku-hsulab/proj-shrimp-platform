@@ -71,7 +71,9 @@ export function useReplay(initial: boolean) {
   const days = Math.max(0, dayCount(time));
   const shown = (snapshot?.at ?? time).slice(0, 19).replace("T", " ");
   const info =
-    snapshot && prior ? <AtTime compact={compact} prior={prior} snapshot={snapshot} /> : null;
+    snapshot && prior ? (
+      <AtTime onJump={focus} compact={compact} prior={prior} snapshot={snapshot} />
+    ) : null;
   const missing = !prior && !query.error && (
     <output className="snapshot-status">{snapshot ? "此時沒有池況資料" : "讀取池況中"}</output>
   );

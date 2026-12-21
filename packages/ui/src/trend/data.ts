@@ -7,6 +7,8 @@ export interface TrendPoint {
 export interface TrendSeries {
   name: string;
   color?: string;
+  symbol?: number;
+  style?: "scatter" | "line" | "dashed";
   points: readonly TrendPoint[];
 }
 
@@ -38,7 +40,7 @@ export function prepare(series: readonly TrendSeries[]) {
   const frames = new Map<number, Frame>();
   let min = Infinity,
     max = -Infinity;
-  const lines = series.map(({ name, color, points }, index) => {
+  const lines = series.map(({ name, color, points, symbol, style }, index) => {
     const readings: Reading[] = [];
     for (const point of points) {
       const time = instant(point.date);
@@ -57,6 +59,8 @@ export function prepare(series: readonly TrendSeries[]) {
     }
     return {
       name,
+      symbol: symbol ?? index,
+      style,
       color: color ?? colors[index % colors.length],
       readings: readings.sort((a, b) => a.time - b.time),
     };

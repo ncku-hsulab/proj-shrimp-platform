@@ -1,15 +1,44 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useCompact } from "@/hooks/useCompact";
+import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useRef, useLayoutEffect, useState, type ReactNode } from "react";
 import type { GrowthGroup } from "./lineage";
 
-// The chart precedes the list on narrow screens. Its height changes with the selection.
-export function GrowthWindow({
-  entries,
-  children,
-}: {
-  entries: GrowthGroup[];
-  children: (item: GrowthGroup) => ReactNode;
-}) {
+type Props = { entries: GrowthGroup[]; children: (item: GrowthGroup) => ReactNode };
+export function GrowthWindow(props: Props) {
+  return useCompact() ? <PageList {...props} /> : <PanelList {...props} />;
+}
+function PanelList({ entries, children }: Props) {
+  const scroll = useRef<HTMLElement>(null);
+  // Keep live layout measurements out of compiler memoization.
+  // oxlint-disable-next-line react/incompatible-library
+  const v = useVirtualizer({
+    count: entries.length,
+    getScrollElement: () => scroll.current,
+    estimateSize: () => 82,
+    getItemKey: (i) => entries[i].key,
+    overscan: 6,
+  });
+  const items = v.getVirtualItems();
+  return (
+    <section className="growth-scroll" ref={scroll} aria-label="分析名冊">
+      <div style={{ height: v.getTotalSize() }}>
+        <div style={{ paddingTop: items[0]?.start ?? 0 }}>
+          {items.map((item) => (
+            <div
+              style={{ display: "flow-root" }}
+              key={item.key}
+              data-index={item.index}
+              ref={v.measureElement}
+            >
+              {children(entries[item.index])}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function PageList({ entries, children }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   useLayoutEffect(() => {

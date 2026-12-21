@@ -230,7 +230,7 @@ func TestWorkUpgradeFromPondAndPhotoDB(t *testing.T) {
 	}
 	check := startOperations(t, path).db
 	var version int
-	if err = check.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 10 {
+	if err = check.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 11 {
 		t.Fatal(err, version)
 	}
 	if photos, err := check.Photos(t.Context(), event); err != nil || len(photos) != 1 || photos[0] != image {
