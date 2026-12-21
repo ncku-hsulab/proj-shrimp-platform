@@ -6,10 +6,10 @@ import { useInventoryEvidence } from "./useInventoryEvidence";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { Button, Dialog } from "@ui";
 import { useApp } from "@/app/context";
-import type { Pond } from "@/api/types";
+import type { HistoricalStep, Pond } from "@/api/types";
 import { useSteps } from "@/components/HistoricalLedger";
 import { SearchBox } from "@/components/FarmControls";
-import { Loading, Problem } from "@/components/States";
+import { FormSkeleton, Problem } from "@/components/States";
 import { useSheetStep } from "@/hooks/useSheetStep";
 import { makeEntry, sites } from "@/lib/farm";
 import { localInput, timestamp } from "@/lib/time";
@@ -30,7 +30,6 @@ export function InventoryReview({ initial, close }: { initial: string; close: ()
   const [selected, pick] = useState(() =>
     board.ponds.find((p) => p.site === site && p.code === initial && p.pendingInventory),
   );
-  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, finish] = useState(false);
   const [error, setError] = useState("");
@@ -79,146 +78,144 @@ export function InventoryReview({ initial, close }: { initial: string; close: ()
       setBusy(false);
     }
   }
-  const back = () => choose();
-  const dialog = {
-    ...sheet,
-    busy,
-    wide: true,
-    textSizeControl: true,
-    title: code + " · 現場盤點",
-    description: sites[site] + " · 依現場確認時間開期",
-    onBack: back,
-    backLabel: "返回待盤點池位",
-  };
-  if (selected && !done) {
-    const problem = query.error ?? archive.error;
-    if (problem)
-      return (
-        <Dialog {...dialog}>
-          <Problem
-            error={problem}
-            retry={() => {
-              void query.refetch();
-              void archive.refetch();
-            }}
-          />
-        </Dialog>
+  function proceed() {
+    if (!current) return;
+    if (forTag) {
+      setDrafts((old) =>
+        old["tag:new"]
+          ? old
+          : {
+              ...old,
+              "tag:new": startDraft(board, "tag", undefined, undefined, current.code),
+            },
       );
-    if (!query.data || !archive.data)
-      return (
-        <Dialog {...dialog}>
-          <Loading />
-        </Dialog>
-      );
-    if (current?.version !== selected.version && !busy)
-      return (
-        <Dialog {...dialog}>
-          <p role="alert">池況已變更，請返回清單重新選池。</p>
-        </Dialog>
-      );
-    return (
-      <InventoryFields
-        key={code}
-        dialog={dialog}
-        choices={choices}
-        rows={rows}
-        pond={selected}
-        archive={archive.data}
-        submit={submit}
-        error={error}
-      />
+      openBrood("tag:new");
+      return;
+    }
+    edit(
+      current.cycleId ? { pond: current } : { pond: current, kind: "stock", assignment: "stock" },
     );
   }
+  const reviewing = !!selected && !done;
+  const problem = query.error ?? (reviewing ? archive.error : null);
+  const loading = !query.data || (reviewing && !archive.data);
+  const phase = [code, done ? "done" : problem ? "problem" : loading ? "loading" : "ready"].join(
+    "/",
+  );
   return (
     <Dialog
       {...sheet}
+      phase={phase}
       busy={busy}
       wide
       textSizeControl
-      title={selected ? selected.code + " · 現場盤點" : "待盤點池位"}
+      title={code ? code + " · 現場盤點" : "待盤點池位"}
       description={
-        sites[site] +
-        " · " +
-        (selected && !done
-          ? "以確認時間起算池期，不回填舊放養日"
-          : "剩餘 " + pending.length + " 池")
+        sites[site] + " · " + (reviewing ? "依現場確認時間開期" : "剩餘 " + pending.length + " 池")
       }
+      onBack={reviewing ? () => choose() : undefined}
+      backLabel="返回待盤點池位"
     >
       {done && current ? (
-        <div className="stack">
-          <h3>
-            <CheckCircle2 size={18} /> {current.code} {current.cycleId ? "已開期" : "已確認空池"}
-          </h3>
-          {!current.pendingInventory && (
-            <Button
-              variant="primary"
-              onClick={() =>
-                advance(() => {
-                  if (forTag) {
-                    setDrafts((old) =>
-                      old["tag:new"]
-                        ? old
-                        : {
-                            ...old,
-                            "tag:new": startDraft(board, "tag", undefined, undefined, current.code),
-                          },
-                    );
-                    openBrood("tag:new");
-                    return;
-                  }
-                  edit(
-                    current.cycleId
-                      ? { pond: current }
-                      : { pond: current, kind: "stock", assignment: "stock" },
-                  );
-                })
-              }
-            >
-              {forTag
-                ? drafts["tag:new"]
-                  ? "繼續上眼標草稿"
-                  : "繼續上眼標"
-                : current.cycleId
-                  ? "繼續登記"
-                  : "開池放養"}
-            </Button>
-          )}
-          {pending.length > 0 && <Button onClick={() => choose()}>盤點下一池</Button>}
-        </div>
-      ) : query.error ? (
-        <Problem error={query.error} retry={() => void query.refetch()} />
-      ) : !query.data ? (
-        <Loading />
+        <Reviewed
+          pond={current}
+          remaining={pending.length}
+          next={() => choose()}
+          label={forTag ? (drafts["tag:new"] ? "繼續上眼標草稿" : "繼續上眼標") : undefined}
+          proceed={() => advance(proceed)}
+        />
+      ) : problem ? (
+        <Problem
+          error={problem}
+          retry={() => {
+            void query.refetch();
+            if (reviewing) void archive.refetch();
+          }}
+        />
+      ) : !query.data || (reviewing && !archive.data) ? (
+        <FormSkeleton rows={reviewing ? 4 : 6} />
+      ) : !reviewing ? (
+        <PendingPonds ponds={pending} steps={query.data} choose={choose} />
+      ) : current?.version !== selected.version && !busy ? (
+        <p role="alert">池況已變更，請返回清單重新選池。</p>
       ) : (
-        <div className="stack">
-          <SearchBox value={search} onChange={setSearch} placeholder="池號、區域或批次" />
-          <div className="inventory-grid">
-            {pending.map((p) => {
-              const refs = references(query.data ?? [], p.code);
-              const r = refs[0];
-              if (
-                ![p.code, p.zone, ...refs.map((x) => x.batch + " " + x.family)]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(search.trim().toLowerCase())
-              )
-                return null;
-              return (
-                <button type="button" key={p.code} onClick={() => choose(p)}>
-                  <strong>
-                    {p.code} <small>{p.zone}</small>
-                  </strong>
-                  <span>{r ? labelBatch(r.batch, r.family, r) : "待現場確認"}</span>
-                  <small>
-                    {r && [r.day, r.origin === p.code ? "移出" : r.kind, r.amount].join(" ")}
-                  </small>
-                  <ChevronRight size={15} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <InventoryFields
+          key={code}
+          busy={busy}
+          choices={choices}
+          rows={rows}
+          pond={selected}
+          archive={archive.data ?? []}
+          submit={(groups, note) => void submit(groups, note)}
+          error={error}
+        />
       )}
     </Dialog>
+  );
+}
+
+function Reviewed({
+  pond,
+  remaining,
+  label,
+  proceed,
+  next,
+}: {
+  pond: Pond;
+  remaining: number;
+  label?: string;
+  proceed: () => void;
+  next: () => void;
+}) {
+  return (
+    <div className="stack">
+      <h3>
+        <CheckCircle2 size={18} /> {pond.code} {pond.cycleId ? "已開期" : "已確認空池"}
+      </h3>
+      {!pond.pendingInventory && (
+        <Button variant="primary" onClick={proceed}>
+          {label ?? (pond.cycleId ? "繼續登記" : "開池放養")}
+        </Button>
+      )}
+      {remaining > 0 && <Button onClick={next}>盤點下一池</Button>}
+    </div>
+  );
+}
+
+function PendingPonds({
+  ponds,
+  steps,
+  choose,
+}: {
+  ponds: Pond[];
+  steps: HistoricalStep[];
+  choose: (pond: Pond) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  return (
+    <div className="stack">
+      <SearchBox value={search} onChange={setSearch} placeholder="池號、區域或批次" />
+      <div className="inventory-grid">
+        {ponds.map((p) => {
+          const refs = references(steps, p.code);
+          const r = refs[0];
+          const text = [p.code, p.zone, ...refs.map((x) => x.batch + " " + x.family)].join(" ");
+          if (!text.toLowerCase().includes(term)) return null;
+          return (
+            <button type="button" key={p.code} onClick={() => choose(p)}>
+              <strong>
+                {p.code} <small>{p.zone}</small>
+              </strong>
+              <span>{r ? labelBatch(r.batch, r.family, r) : "待現場確認"}</span>
+              <small>
+                {r && [r.day, r.origin === p.code ? "移出" : r.kind, r.amount].join(" ")}
+              </small>
+              <ChevronRight size={15} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

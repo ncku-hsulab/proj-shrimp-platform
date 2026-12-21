@@ -262,3 +262,13 @@
     background: var(--field-active);
   }
 }
+
+.feed-waiting {
+  margin-top: 42px;
+}
+.feed-waiting span {
+  height: 118px;
+  border-radius: var(--round-l);
+  background: var(--field-fill);
+  opacity: 0.6;
+}

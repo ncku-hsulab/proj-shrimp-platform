@@ -98,6 +98,9 @@
   justify-content: flex-end;
   padding-block: 14px 22px;
 }
+.dialog-footer:empty {
+  display: none;
+}
 .dialog-footer .btn {
   min-height: 42px;
   padding-inline: 17px;

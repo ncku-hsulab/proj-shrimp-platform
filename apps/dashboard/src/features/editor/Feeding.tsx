@@ -135,7 +135,13 @@ export function Feeding({ draft, request, change }: DraftProps) {
   }
   function shelf(choose: (m: FeedOption) => void) {
     if (catalog.isPending || (!items.length && (archive.isLoading || recent.isLoading)))
-      return <output>讀取餌料…</output>;
+      return (
+        <output className="feed-shelf feed-waiting" aria-label="讀取餌料">
+          <span />
+          <span />
+          <span />
+        </output>
+      );
     const available = items.filter((m) => !lines.some((row) => sameCode(row.code, m.code)));
     return (
       <FeedInventory
