@@ -3,7 +3,7 @@ import { Check, MapPin, Plus, Dna } from "lucide-react";
 import { GrowthBranch } from "./GrowthBranch";
 import { useState } from "react";
 import type { Lineage } from "@/api/types";
-import { type GrowthGroup } from "./lineage";
+import type { GrowthGroup } from "./lineage";
 
 import { GrowthWindow } from "./GrowthWindow";
 import "./batch-list.css";
@@ -28,7 +28,6 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
   }
   const ids = chosen.map((r) => r.id);
   function stay(row: Lineage, group: GrowthGroup) {
-    const nested = group.kind === "批次" && group.aggregate;
     const pressed = ids.includes(row.id);
     const repeat = group.items.some((r) => r !== row && r.pond === row.pond && r.name === row.name);
     const last = row.points.at(-1);
@@ -42,30 +41,18 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
           onClick={() => select([row.id], group.key)}
         >
           <b>
-            {nested ? (
-              row.pond ? (
-                <PondCode code={row.pond} />
-              ) : (
-                "池位未登記"
-              )
-            ) : (
-              row.name || "未登記批次"
-            )}
+            {row.name || "未登記批次"}
             {last && <time title={last.day + " 均重"}>{last.grams.toFixed(2)} g</time>}
           </b>
-          {!nested && group.kind !== "家系" && (
+          {group.kind !== "家系" && (
             <small>
               <Dna size={13} aria-hidden />
               家系 {row.family || "未登記"}
             </small>
           )}
           <small>
-            {!nested && (
-              <>
-                <MapPin size={13} aria-hidden />
-                {row.pond ? <PondCode code={row.pond} /> : "池位未登記"}
-              </>
-            )}
+            <MapPin size={13} aria-hidden />
+            {row.pond ? <PondCode code={row.pond} /> : "池位未登記"}
             {date && <time>{date}</time>}
             <span>{row.points.length ? row.points.length + " 次秤重" : "尚無秤重"}</span>
           </small>
@@ -101,7 +88,7 @@ export function BatchList({ entries, label, chosen, active, select }: Props) {
         toggle={() => toggle(key)}
         select={() => select([], key)}
       >
-        {batches ? batches.map(branch) : items.map((row) => stay(row, group))}
+        {expanded.has(key) && batches?.map(branch)}
       </GrowthBranch>
     );
   }

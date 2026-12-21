@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strconv"
+	"strings"
 )
 
 const lineageSchema = `
@@ -15,6 +16,8 @@ CREATE TABLE IF NOT EXISTS source_lineages(
 );`
 
 type Lineage struct {
+	SourceName string `json:"sourceName,omitempty"`
+
 	ID         string         `json:"id"`
 	BatchID    string         `json:"batchId,omitempty"`
 	Name       string         `json:"name"`
@@ -27,6 +30,8 @@ type Lineage struct {
 	Points     []LineagePoint `json:"points" nullable:"false"`
 }
 type LineagePoint struct {
+	Sex string `json:"sex,omitempty" enum:"mixed,male,female"`
+
 	Day          string   `json:"day" format:"date"`
 	Grams        float64  `json:"grams"`
 	SampleCount  int      `json:"sampleCount,omitempty"`
@@ -46,6 +51,7 @@ func readLineages(tx *sql.Tx, site, asOf string) ([]Lineage, error) {
 		if err := json.Unmarshal([]byte(data), &series); err != nil {
 			return err
 		}
+		normalizeImportedLineage(site, &series)
 		out = append(out, series)
 		return nil
 	}, site)
@@ -107,15 +113,54 @@ func readLineages(tx *sql.Tx, site, asOf string) ([]Lineage, error) {
 			return nil
 		}
 		v := data.Observation.Sample
-		if v == nil || v.TotalWeightG == nil || v.SampleCount == nil || *v.SampleCount < 1 || sexValue(v.Sex) != "mixed" {
+		if v == nil || v.TotalWeightG == nil || v.SampleCount == nil || *v.SampleCount < 1 {
 			return nil
 		}
 		row := &out[pos.index]
 		row.Points = append(row.Points, LineagePoint{
-			Day: at[:10], Grams: *v.TotalWeightG / float64(*v.SampleCount),
+			Sex: sexValue(v.Sex), Day: at[:10], Grams: *v.TotalWeightG / float64(*v.SampleCount),
 			SampleCount: *v.SampleCount, TotalWeightG: v.TotalWeightG,
 		})
 		return nil
 	}, site, asOf, site, asOf)
 	return out, err
+}
+
+// These are the two archive label formats. Never rewrite operator-entered batch names,
+// infer a movement from a pond label, or replace explicit sample metadata.
+func normalizeImportedLineage(site string, row *Lineage) {
+	if row.BatchID != "" || row.SourceName != "" {
+		return
+	}
+	original := row.Name
+	if site == "annan" {
+		sex := ""
+		switch {
+		case strings.HasSuffix(original, "(公)"):
+			sex = "male"
+		case strings.HasSuffix(original, "(母)"):
+			sex = "female"
+		default:
+			return
+		}
+		name := strings.TrimSpace(original[:len(original)-len("(公)")])
+		if name == "" {
+			return
+		}
+		row.Name = name
+		for i := range row.Points {
+			if row.Points[i].Sex == "" {
+				row.Points[i].Sex = sex
+			}
+		}
+	} else if site == "hualien" && row.Pond != "" {
+		name, ok := strings.CutPrefix(original, row.Pond+" · ")
+		if !ok || !(strings.HasSuffix(name, " 放苗") || strings.HasSuffix(name, " 起測")) {
+			return
+		}
+		row.Name = name
+	}
+	if row.Name != original {
+		row.SourceName = original
+	}
 }

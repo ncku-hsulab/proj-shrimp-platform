@@ -100,11 +100,7 @@ export function buildFlow(
   const nodes = new Map<string, FlowNode>();
   const links: FlowLink[] = [];
   const stays = new Map(trace.stays.map((s) => [s.cycleId, s]));
-  const pondUses = new Map<string, number>();
-  for (const stay of trace.stays) {
-    const key = stay.site + "/" + stay.pond;
-    pondUses.set(key, (pondUses.get(key) ?? 0) + 1);
-  }
+
   const groups = groupLegs(trace.legs);
   const operations = new Map(groups.map((g) => [g[0].eventId, g]));
   const orders = new Map(shipments.filter((s) => s.batchId === batchId).map((s) => [s.id, s]));
@@ -271,10 +267,23 @@ export function buildFlow(
   for (const s of orders.values()) shipment(s);
   for (const stay of trace.stays) {
     const node = pond(stay);
-    if ((pondUses.get(stay.site + "/" + stay.pond) ?? 0) > 1) {
-      node.caption =
-        siteLabel[stay.site] + " · " + stay.first.slice(5, 10).replace("-", "/") + " 起";
-    }
+    const incoming = node.entries.flat().filter((l) => l.cycleId === stay.cycleId && l.delta > 0);
+    const sexes = new Set(incoming.map((l) => l.sex));
+    const label =
+      sexes.has("female") && sexes.has("male")
+        ? "公母"
+        : sexes.has("female")
+          ? "母"
+          : sexes.has("male")
+            ? "公"
+            : "";
+    node.caption = [
+      siteLabel[stay.site],
+      stay.first.slice(5, 10).replace("-", "/"),
+      label || (incoming.some((l) => l.reason === "retain") ? "留種" : ""),
+    ]
+      .filter(Boolean)
+      .join(" · ");
     if (
       !node.entries.some((group) => group.some((l) => l.cycleId === stay.cycleId && l.delta > 0))
     ) {

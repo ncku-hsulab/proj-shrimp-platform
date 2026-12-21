@@ -52,17 +52,14 @@ test.describe("觸控定位", () => {
 test("家系分析的批次池號可直接預覽，保留原來的比較選擇", async ({ page }) => {
   await page.goto("/analysis");
   const list = page.locator(".lineage-list");
-  const selected = list.locator('.lineage-row button[aria-pressed="true"]');
-  await list
-    .locator(".batch-stays")
-    .filter({ has: page.locator("[aria-pressed=true]") })
-    .locator("[aria-expanded]")
-    .click();
-  await list.locator(".batch-stays .batch-stays [aria-expanded]").first().click();
-  const other = list.locator('.lineage-row button[aria-pressed="false"] .pond-code').first();
-  const label = await selected.getAttribute("aria-label");
+  await list.getByRole("button", { name: "A17 的批次" }).click();
+  const selected = list.locator(".batch-stays .batch-stays button").first();
+  await selected.click();
+  await page.getByRole("button", { name: /各池秤重明細/ }).click();
+  const other = page.locator(".growth-tree .pond-code").first();
   const code = await other.innerText();
   await other.hover();
   await expect(page.locator(".pond-location strong")).toHaveText(code);
-  await expect(selected).toHaveAttribute("aria-label", label!);
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".growth-tree > button")).toHaveAttribute("aria-pressed", "true");
 });

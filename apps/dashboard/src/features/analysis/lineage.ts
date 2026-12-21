@@ -29,7 +29,7 @@ export function groupLineages(rows: Lineage[], mode: Mode, search: string) {
   for (const r of rows) {
     if (
       q &&
-      ![r.family, r.mother, r.pond, r.genes, r.name, r.generation].some((v) =>
+      ![r.family, r.mother, r.pond, r.genes, r.name, r.sourceName, r.generation].some((v) =>
         v?.toLowerCase().includes(q),
       )
     )
@@ -59,7 +59,13 @@ export function batchRows(rows: Lineage[], mode: Mode) {
         ? row.id
         : row.batchId
           ? "batch:" + row.batchId
-          : JSON.stringify([row.name, row.family, row.mother, row.generation, row.genes]);
+          : JSON.stringify([
+              row.sourceName?.startsWith(row.pond + " · ") ? row.sourceName : row.name,
+              row.family,
+              row.mother,
+              row.generation,
+              row.genes,
+            ]);
     const items = batches.get(key);
     if (items) items.push(row);
     else batches.set(key, [row]);
@@ -112,6 +118,6 @@ function batchGroup(parent: string, batch: ReturnType<typeof batchRows>[number])
     title: batch.items[0].name || "未登記",
     kind: "批次",
     items: batch.items,
-    aggregate: batch.items.length > 1,
+    aggregate: true,
   };
 }

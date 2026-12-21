@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { groupWeights } from "./familyWeights";
+import { groupWeights, weightSeries } from "./familyWeights";
 import { groupLineages, growthGroups } from "./lineage";
 import type { Lineage } from "@/api/types";
 function familyWeights(rows: Lineage[], family: string) {
@@ -69,4 +69,18 @@ it("缺池號時不把所有未知池位合併為同一池", () => {
       "F",
     )[0],
   ).toMatchObject({ value: 7, method: "紀錄等權" });
+});
+
+it("同批公母與未分性別秤重各自成線，不能重複計入合計", () => {
+  const lines = weightSeries([
+    {
+      ...a,
+      points: [...a.points, { day, grams: 12, sex: "female" }, { day, grams: 7, sex: "male" }],
+    },
+  ]);
+  expect(lines.map((line) => [line.sex, line.points[0].value])).toEqual([
+    ["mixed", 10],
+    ["female", 12],
+    ["male", 7],
+  ]);
 });

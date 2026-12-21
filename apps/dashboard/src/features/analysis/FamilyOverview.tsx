@@ -1,19 +1,27 @@
 import { Layers, MapPin } from "lucide-react";
 import { InfoPopover } from "@/components/InfoPopover";
 import { RangeTrend } from "@/components/RangeTrend";
-import { groupWeights } from "./familyWeights";
+
+import { BatchJourney } from "./BatchJourney";
+import { weightSeries } from "./familyWeights";
 import { batchRows, type GrowthGroup } from "./lineage";
 import { Empty } from "@/components/States";
 
 type Props = {
+  focus: string;
+  setFocus: (id: string) => void;
   group: GrowthGroup;
   filtered: boolean;
   height: number;
 };
 
-export function FamilyOverview({ group, filtered, height }: Props) {
+export function FamilyOverview({ focus, setFocus, group, filtered, height }: Props) {
   const { kind, title, items } = group;
-  const points = groupWeights(items);
+
+  const selected = items.find((row) => row.id === focus);
+  const lines = weightSeries(selected ? [selected] : items);
+  const points = lines[0]?.points ?? [];
+  const batch = kind === "批次";
   const ponds = new Set(items.map((r) => r.pond).filter(Boolean));
   const families = [...new Set(items.map((r) => r.family).filter(Boolean))];
   const mothers = [...new Set(items.map((r) => r.mother).filter(Boolean))];
@@ -30,6 +38,11 @@ export function FamilyOverview({ group, filtered, height }: Props) {
           </p>
           {families.length > 0 && <p>家系　{families.join("、")}</p>}
           {mothers.length > 0 && <p>母蝦眼標　{mothers.join("、")}</p>}
+          {batch &&
+            [...new Set(items.map((row) => row.sourceName).filter(Boolean))].map((name) => (
+              <p key={name}>原表　{name}</p>
+            ))}
+          <p>公、母與未分性別樣本分開計算。</p>
           <p>
             同日樣本總重除以抽樣總尾數。缺少樣本資料時，先算各池當日均重，再讓每池等權。若連池號也不完整，則每筆均重等權。
           </p>
@@ -61,21 +74,54 @@ export function FamilyOverview({ group, filtered, height }: Props) {
           </span>
         )}
       </div>
+      {batch && <BatchJourney items={items} selected={selected?.id ?? ""} choose={setFocus} />}
+      {selected && (
+        <button className="inline-link" onClick={() => setFocus("")}>
+          {selected.pond || "所選池段"} · 回到整批
+        </button>
+      )}
       {points.length ? (
         <RangeTrend
           label={kind + "平均體重"}
           unit="g／尾"
           decimals={2}
           height={height}
-          series={[{ name: kind + "均重", points }]}
+          series={lines}
           summary={({ start, end }) => {
+            if (lines.length > 1)
+              return (
+                <div className="lineage-summary">
+                  <dl>
+                    {lines.map((line) => {
+                      const p = line.points.filter((r) => r.date >= start && r.date <= end).at(-1);
+                      return (
+                        <div key={line.sex}>
+                          <dt>
+                            {line.name} · {p?.date ?? "本期未測"}
+                          </dt>
+                          <dd>
+                            {p?.value.toFixed(2) ?? "—"} <small>g／尾</small>
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </div>
+              );
             const last = points.filter((p) => p.date >= start && p.date <= end).at(-1);
             if (!last) return null;
             return (
               <div className="lineage-summary">
                 <dl>
                   <div>
-                    <dt>{kind}整體均重</dt>
+                    <dt>
+                      {lines[0].sex !== "mixed"
+                        ? lines[0].name
+                        : selected
+                          ? "所選池段"
+                          : kind + "整體"}
+                      均重
+                    </dt>
                     <dd>
                       {last.value.toFixed(2)} <small>g／尾</small>
                     </dd>

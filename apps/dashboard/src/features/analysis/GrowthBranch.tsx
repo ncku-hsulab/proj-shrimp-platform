@@ -1,7 +1,7 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { ChevronDown, Dna, Venus, Layers } from "lucide-react";
 import { Reveal } from "@ui";
-import { groupWeights } from "./familyWeights";
+import { weightSeries } from "./familyWeights";
 import type { GrowthGroup } from "./lineage";
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
 };
 
 function describe({ kind, items }: GrowthGroup) {
-  const ponds = new Set(items.map((row) => row.pond).filter(Boolean));
+  const series = weightSeries(items);
   const related = [
     ...new Set(items.map((row) => (kind === "家系" ? row.mother : row.family)).filter(Boolean)),
   ];
@@ -26,7 +26,11 @@ function describe({ kind, items }: GrowthGroup) {
       : related.length > 1
         ? related.length + " " + source
         : null;
-  return { origin, ponds: ponds.size, last: groupWeights(items).at(-1) };
+  return {
+    origin,
+    scopes: series.map((s) => s.name).join(" · "),
+    last: series.length === 1 ? series[0].points.at(-1) : undefined,
+  };
 }
 
 export function GrowthBranch({
@@ -41,7 +45,7 @@ export function GrowthBranch({
   const id = useId();
   const { kind, title, batches } = group;
   const Icon = kind === "家系" ? Dna : kind === "母蝦" ? Venus : Layers;
-  const { origin, ponds, last } = useMemo(() => describe(group), [group]);
+  const { origin, scopes, last } = useMemo(() => describe(group), [group]);
   return (
     <div className="batch-stays" data-contains-selection={containsSelection || undefined}>
       <div className="lineage-row" data-active={active || undefined}>
@@ -58,17 +62,19 @@ export function GrowthBranch({
           <small>
             {origin && <em>{origin}</em>}
             {batches && batches.length + " 批"}
-            <span>{ponds ? ponds + " 池" : "池位未登記"}</span>
+            <span>{scopes || "尚無秤重"}</span>
           </small>
         </button>
-        <button
-          aria-label={title + (batches ? " 的批次" : " 的池位")}
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          onClick={toggle}
-        >
-          <ChevronDown size={16} aria-hidden />
-        </button>
+        {batches && (
+          <button
+            aria-label={title + " 的批次"}
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            onClick={toggle}
+          >
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        )}
       </div>
       <Reveal open={open} id={id}>
         <div className="disclosure-inner">{children}</div>

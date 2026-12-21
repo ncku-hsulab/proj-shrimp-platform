@@ -25,3 +25,33 @@ func TestOffspringScopesAndMixedPond(t *testing.T) {
 		t.Fatalf("missing sampling basis: %+v", point)
 	}
 }
+
+func TestSexSpecificLineages(t *testing.T) {
+	o := startOperations(t, ":memory:")
+	stock := o.save(o.command("hualien", "6-1", "", "01-01T08:00", stockBody("A", 100)))
+	sample := weighed(24, 3, 100)
+	sample.Observation.Sample.Sex = "female"
+	sample.Observation.Sample.EstimatedCount = nil
+	o.save(o.command("hualien", "6-1", stock.BatchID, "01-02T08:00", sample))
+	data, err := o.db.Analysis(t.Context(), "hualien")
+	if err != nil || len(data.Lineages) != 1 || len(data.Lineages[0].Points) != 1 || data.Lineages[0].Points[0].Sex != "female" {
+		t.Fatalf("%v %+v", err, data.Lineages)
+	}
+}
+func TestArchiveLabelScope(t *testing.T) {
+	row := Lineage{Name: "B(公)", Points: []LineagePoint{{}, {Sex: "female"}}}
+	normalizeImportedLineage("annan", &row)
+	if row.Name != "B" || row.SourceName != "B(公)" || row.Points[0].Sex != "male" || row.Points[1].Sex != "female" {
+		t.Fatal(row)
+	}
+	live := Lineage{Name: "B(公)", BatchID: "live"}
+	normalizeImportedLineage("annan", &live)
+	if live.Name != "B(公)" {
+		t.Fatal(live)
+	}
+	archived := Lineage{Name: "P1 · 2025-01-01 起測", Pond: "P1"}
+	normalizeImportedLineage("hualien", &archived)
+	if archived.Name != "2025-01-01 起測" || archived.SourceName == "" {
+		t.Fatal(archived)
+	}
+}

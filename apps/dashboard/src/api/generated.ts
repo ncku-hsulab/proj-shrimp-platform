@@ -1457,6 +1457,7 @@ export interface components {
             points: components["schemas"]["LineagePoint"][];
             pond: string;
             source: string;
+            sourceName?: string;
         };
         LineagePoint: {
             /** Format: date */
@@ -1465,6 +1466,8 @@ export interface components {
             grams: number;
             /** Format: int64 */
             sampleCount?: number;
+            /** @enum {string} */
+            sex?: "mixed" | "male" | "female";
             /** Format: double */
             totalWeightG?: number;
         };

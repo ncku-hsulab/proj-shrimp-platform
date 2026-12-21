@@ -1,3 +1,5 @@
+import { useChartPin } from "./useChartPin";
+import { weightSeries } from "./familyWeights";
 import { FamilyOverview } from "./FamilyOverview";
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo, useState, useEffect } from "react";
@@ -40,10 +42,17 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
   const selected = focus.ids?.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r) ?? [];
   const overview = current?.aggregate && !selected.length;
   const chosen = selected.length ? selected : (current?.items.slice(0, 1) ?? []);
+  const split = chosen.some((row) =>
+    row.points.some((p) => p.sex === "male" || p.sex === "female"),
+  );
+  const selection = overview ? current.key : chosen.map((r) => r.id).join("|");
+  const pin = useChartPin(selection);
   const label = modes.find((m) => m.value === mode)?.label;
   const height = useChartHeight(chosen.length);
   const reduced = useReducedMotion();
+  const [pondFocus, choosePond] = useState({ key: "", id: "" });
   function select(ids: string[], active = current.key) {
+    choosePond({ key: "", id: "" });
     set({ ...focus, ids, active });
     if (window.matchMedia("(max-width: 950px)").matches) {
       requestAnimationFrame(() =>
@@ -101,38 +110,60 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
             select={select}
           />
           <motion.section
-            key={overview ? current.key : chosen.map((r) => r.id).join("|")}
+            key={selection}
+            ref={pin}
             className="lineage-chart"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.16 }}
           >
             {overview ? (
-              <FamilyOverview group={current} filtered={!!search.trim()} height={height} />
+              <FamilyOverview
+                focus={pondFocus.key === current.key ? pondFocus.id : ""}
+                setFocus={(id) => choosePond({ key: current.key, id })}
+                group={current}
+                filtered={!!search.trim()}
+                height={height}
+              />
             ) : (
               <>
                 {chosen.length > 1 ? <h2>子代比較</h2> : <LineageTitle row={chosen[0]} />}
                 {chosen.some((r) => r.points.length > 0) ? (
-                  <RangeTrend
-                    summary={({ start, end }) =>
-                      chosen.map((row) => (
-                        <Summary
-                          key={row.id}
-                          row={row}
-                          range={{ start, end }}
-                          compare={chosen.length > 1}
-                        />
-                      ))
-                    }
-                    label="子代平均體重"
-                    height={height}
-                    unit="g／尾"
-                    decimals={2}
-                    series={chosen.map((r, i) => ({
-                      name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
-                      points: r.points.map((x) => ({ date: x.day, value: x.grams })),
-                    }))}
-                  />
+                  split ? (
+                    <RangeTrend
+                      label="分性別平均體重"
+                      height={height}
+                      unit="g／尾"
+                      decimals={2}
+                      series={chosen.flatMap((row) =>
+                        weightSeries([row]).map((line) => ({
+                          ...line,
+                          name: [row.name, row.pond, line.name].join(" · "),
+                        })),
+                      )}
+                    />
+                  ) : (
+                    <RangeTrend
+                      summary={({ start, end }) =>
+                        chosen.map((row) => (
+                          <Summary
+                            key={row.id}
+                            row={row}
+                            range={{ start, end }}
+                            compare={chosen.length > 1}
+                          />
+                        ))
+                      }
+                      label="子代平均體重"
+                      height={height}
+                      unit="g／尾"
+                      decimals={2}
+                      series={chosen.map((r, i) => ({
+                        name: chosen.length > 1 ? [i + 1, r.name, r.pond].join(" · ") : "平均體重",
+                        points: r.points.map((x) => ({ date: x.day, value: x.grams })),
+                      }))}
+                    />
+                  )
                 ) : (
                   <>
                     {chosen.map((row) => (

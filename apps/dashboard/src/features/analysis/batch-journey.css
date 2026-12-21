@@ -1,0 +1,77 @@
+.batch-journey {
+  margin-block: 10px;
+  container-type: inline-size;
+}
+.batch-journey .disclosure > button {
+  min-height: 40px;
+}
+.growth-tree {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 24px;
+  margin-block: 8px;
+}
+.growth-tree button {
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  position: relative;
+  min-height: 42px;
+}
+.growth-tree button:hover {
+  background: var(--hover);
+}
+.growth-tree button[aria-pressed="true"] {
+  background: var(--control);
+  font-weight: 600;
+}
+.growth-tree > div > button {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  width: 100%;
+  text-align: start;
+}
+.growth-tree > div > button small {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.growth-tree > div > button:before,
+.growth-tree > button:after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  border-top: 1px solid var(--muted);
+  top: 50%;
+  left: -12px;
+}
+.growth-tree > button:after {
+  left: 100%;
+}
+.growth-tree > div > button:not(:only-child):after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 0;
+  height: 100%;
+  border-left: 1px solid var(--muted);
+}
+.growth-tree > div > button:first-child:after {
+  top: 50%;
+  height: 50%;
+}
+.growth-tree > div > button:last-child:after {
+  height: 50%;
+}
+@container (max-width:500px) {
+  .growth-tree > div > button small {
+    width: 100%;
+    margin: 0;
+  }
+  .growth-tree button {
+    padding: 8px;
+  }
+}

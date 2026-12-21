@@ -34,10 +34,11 @@ function dailyWeight(date: string, readings: Reading[]) {
 
 // The caller supplies the current site's filtered rows. Never carry a pond's
 // last measurement forward to a day on which it was not sampled.
-export function groupWeights(rows: Lineage[]) {
+export function groupWeights(rows: Lineage[], sex: NonNullable<LineagePoint["sex"]> = "mixed") {
   const days = new Map<string, Reading[]>();
   for (const row of rows) {
     for (const point of row.points) {
+      if ((point.sex ?? "mixed") !== sex) continue;
       const group = days.get(point.day) ?? [];
       group.push({ ...point, pond: row.pond.trim() });
       days.set(point.day, group);
@@ -46,4 +47,13 @@ export function groupWeights(rows: Lineage[]) {
   return [...days]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, group]) => dailyWeight(day, group));
+}
+
+// A sex-specific subsample can also be part of the overall sample.
+// Never pool these series, even when they share a measurement date.
+export function weightSeries(rows: Lineage[]) {
+  const names = { mixed: "未分性別", female: "母蝦", male: "公蝦" };
+  return (["mixed", "female", "male"] as const)
+    .map((sex) => ({ sex, name: names[sex], points: groupWeights(rows, sex) }))
+    .filter((s) => s.points.length);
 }

@@ -34,7 +34,7 @@
 }
 .lineage-chart {
   position: sticky;
-  top: calc(var(--analysis-pin) + 76px);
+  top: calc(var(--analysis-pin) + 76px - var(--plot-offset, 0px));
   align-self: start;
 }
 .analysis .lineage-chart h2 {
