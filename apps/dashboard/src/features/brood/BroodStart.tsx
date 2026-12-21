@@ -1,3 +1,4 @@
+import { PageTitle } from "@/app/HeaderActions";
 import { useState } from "react";
 import { ClipboardCheck, Tag, ArrowRight } from "lucide-react";
 import { useApp } from "@/app/context";
@@ -58,7 +59,7 @@ export function BroodStart({ embedded }: { embedded: boolean }) {
     );
   return (
     <section className="brood-start">
-      {!embedded && <h1>種蝦與繁殖</h1>}
+      {!embedded && <PageTitle>種蝦與繁殖</PageTitle>}
       <div className="tag-steps">
         <strong>
           <ClipboardCheck size={17} /> 核對來源缸

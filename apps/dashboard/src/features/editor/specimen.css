@@ -145,3 +145,27 @@ fieldset.stage-codes {
   gap: 6px 18px;
   font-variant-numeric: tabular-nums;
 }
+
+fieldset.lab-tests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.lab-tests button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 14px;
+  border-radius: 999px;
+  color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 10%, transparent);
+}
+.lab-tests button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--teal);
+}

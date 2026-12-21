@@ -15,12 +15,13 @@ import {
   Venus,
   type LucideIcon,
 } from "lucide-react";
-import { Disclosure, LiquidGauge, Selector } from "@ui";
+import { Disclosure, LiquidGauge } from "@ui";
 import { journals } from "@/lib/farm";
 import { Input, QuickPick, type InputProps } from "./Inputs";
 import { sexBalance } from "./inspection";
 import { Tally } from "./Tally";
 import "./journal-fields.css";
+import "./weigh-scene.css";
 import { usePhrases } from "./phrases";
 
 const measureIcons: Partial<Record<string, LucideIcon>> = {
@@ -35,7 +36,7 @@ const symbols = {
 };
 function typeIcon(kind: string) {
   const Icon = symbols[kind as keyof typeof symbols];
-  return Icon && <Icon size={17} aria-hidden />;
+  return Icon && <Icon size={20} aria-hidden />;
 }
 
 export function JournalFields({ fields, set }: InputProps) {
@@ -50,24 +51,24 @@ export function JournalFields({ fields, set }: InputProps) {
   const phrases = usePhrases(showFollowup);
   return (
     <>
-      <Selector
-        aria-label="記事類別"
-        required
-        name="kind"
-        className="journal-type"
-        icon={typeIcon}
-        value={fields.kind}
-        onValueChange={(next) => {
-          set("kind", next);
-          if (next !== fields.kind) setShowFollowup(next !== "operation" || !!followup.length);
-        }}
-      >
-        {Object.entries(journals).map(([v, title]) => (
-          <option key={v} value={v}>
+      <fieldset className="span journal-kinds" aria-label="記事類別">
+        {Object.entries(journals).map(([kind, title]) => (
+          <button
+            type="button"
+            key={kind}
+            data-kind={kind}
+            aria-pressed={fields.kind === kind}
+            onClick={() => {
+              if (kind === fields.kind) return;
+              set("kind", kind);
+              setShowFollowup(kind !== "operation" || !!followup.length);
+            }}
+          >
+            {typeIcon(kind)}
             {title}
-          </option>
+          </button>
         ))}
-      </Selector>
+      </fieldset>
       {fields.kind === "operation" && <Measures {...controls} water={() => setShowWater(true)} />}
       <Input
         name="text"
@@ -144,13 +145,13 @@ export function InspectionFields(controls: InputProps) {
             {...controls}
             name="femaleCount"
             label="母蝦"
-            icon={<Venus size={18} aria-hidden />}
+            icon={<Venus size={18} aria-hidden className="sex-female" />}
           />
           <Tally
             {...controls}
             name="maleCount"
             label="公蝦"
-            icon={<Mars size={18} aria-hidden />}
+            icon={<Mars size={18} aria-hidden className="sex-male" />}
           />
         </div>
         {balance && (

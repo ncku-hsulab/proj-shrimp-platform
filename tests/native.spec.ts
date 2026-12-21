@@ -1,5 +1,5 @@
 import { choose, pickDate, setClock } from "./controls";
-import { enter, visit } from "./location";
+import { enter, visit, openSettings } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 
 test.afterEach(async ({ page }) => {
@@ -201,13 +201,13 @@ test("鍵盤搜尋還原焦點，外觀跨次開啟保留，尊重減少動態",
   for (const selector of ["html", ".field-workspace", ".field-detail", ".field-canvas"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(0, 0, 0)");
   }
-  await page.locator(".account").click();
+  await openSettings(page);
   await page.getByRole("button", { name: "亮色" }).click();
   await expect(root).toHaveAttribute("data-theme", "light");
   await expect(bar).toHaveAttribute("content", "#f6f5f2");
   await page.reload();
   await expect(root).toHaveAttribute("data-theme", "light");
-  await page.locator(".account").click();
+  await openSettings(page);
   await expect(bar).toHaveAttribute("content", "#f6f5f2");
   await page.getByRole("button", { name: "純黑" }).click();
   await expect(root).toHaveAttribute("data-theme", "dark");

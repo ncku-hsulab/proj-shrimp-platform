@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Plus, X, Check } from "lucide-react";
@@ -40,25 +41,27 @@ function PhraseEditor({ current, reload }: { current: Phrases; reload: () => Pro
     <section>
       <div className="page-head compact-heading">
         <div>
-          <h1>處置快捷語</h1>
+          <PageTitle>處置快捷語</PageTitle>
           <p>{sites[current.site]}</p>
         </div>
         {allow && (
-          <Button
-            variant="primary"
-            loading={save.isPending}
-            disabled={!draft || conflict}
-            onClick={() => draft && save.mutate(draft)}
-          >
-            {save.isSuccess ? (
-              <>
-                <Check size={16} />
-                已儲存
-              </>
-            ) : (
-              "儲存"
-            )}
-          </Button>
+          <BarSlot id="header-actions">
+            <Button
+              variant="primary"
+              loading={save.isPending}
+              disabled={!draft || conflict}
+              onClick={() => draft && save.mutate(draft)}
+            >
+              {save.isSuccess ? (
+                <>
+                  <Check size={16} />
+                  已儲存
+                </>
+              ) : (
+                "儲存"
+              )}
+            </Button>
+          </BarSlot>
         )}
       </div>
       {save.error && (

@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { PondCode } from "@/components/PondCode";
 import { DockTitle } from "@/app/routing/DockTitle";
 import { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
@@ -151,8 +152,10 @@ export function Transfers() {
   return (
     <div className="exchange">
       <div className="page-head compact-heading">
-        <h1>跨場交接</h1>
-        <StartOrder />
+        <PageTitle>跨場交接</PageTitle>
+        <BarSlot id="header-actions">
+          <StartOrder />
+        </BarSlot>
       </div>
       <div className="exchange-tools title-dock sticky-edge">
         <DockTitle />

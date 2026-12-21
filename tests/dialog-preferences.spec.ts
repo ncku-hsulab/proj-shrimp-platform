@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openSettings } from "./location";
 
 test("表單字級跨次開啟保留，搜尋與新增皆由共用視窗進場", async ({ page }) => {
   await page.goto("/records");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.locator(".account").click();
+  await openSettings(page);
   await button("較大").click();
   await button("略過").click();
   await page.reload();
@@ -34,7 +35,7 @@ test("表單字級跨次開啟保留，搜尋與新增皆由共用視窗進場",
   await editor.getByRole("button", { name: /表單字級/ }).click();
   await expect(editor.locator(".dialog-body")).toHaveCSS("zoom", "1.2");
   await page.keyboard.press("Escape");
-  await page.locator(".account").click();
+  await openSettings(page);
   await expect(button("特大")).toHaveAttribute("aria-pressed", "true");
   await expect(button("略過")).toHaveAttribute("aria-pressed", "true");
 });

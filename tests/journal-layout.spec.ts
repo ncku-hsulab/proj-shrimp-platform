@@ -21,7 +21,8 @@ async function openJournal(page: Page, path: "/journal" | "/notes") {
 async function frame(page: Page) {
   return page.locator(".diary-controls").evaluate((bar) => {
     const main = bar.closest("main")!;
-    const title = bar.querySelector("h1")!.getBoundingClientRect();
+    // Phones keep the title in the top bar, above the filters.
+    const title = document.querySelector("h1")!.getBoundingClientRect();
     const bounds = bar.getBoundingClientRect();
     const left = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
     const scrollers = Array.from(main.querySelectorAll("*")).filter(

@@ -207,3 +207,21 @@
     font-size: 13px;
   }
 }
+
+@media (max-width: 960px) {
+  .analysis {
+    --analysis-height: 54px;
+  }
+  .analysis-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 6px;
+    padding-block: 4px;
+  }
+  .analysis-toolbar .segments {
+    grid-area: 1 / 1;
+    width: 100%;
+  }
+  .analysis-toolbar time {
+    display: none;
+  }
+}

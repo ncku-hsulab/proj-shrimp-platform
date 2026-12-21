@@ -413,3 +413,23 @@
     opacity: 0.55;
   }
 }
+
+/* On phones the heading moved into the bar. What is left is only its tools. */
+@media (max-width: 960px) {
+  .page {
+    padding-block-start: 6px;
+  }
+  .page-head:not(:has(> :not(:empty))) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .page-head.compact-heading {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 640px) {
+  .page-head.compact-heading:not(:has(.segments, p)) {
+    margin: 0;
+  }
+}

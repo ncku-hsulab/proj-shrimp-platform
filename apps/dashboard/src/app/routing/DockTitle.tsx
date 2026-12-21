@@ -6,7 +6,7 @@ import { useCollapsedHeading } from "./useCollapsedHeading";
 // viewport. The original h1 remains the single accessible heading.
 export function DockTitle() {
   const { site } = useApp();
-  const { title, collapsed } = useCollapsedHeading(useRoutePath(), site, "toolbar");
+  const { title, collapsed } = useCollapsedHeading(useRoutePath(), site);
   return (
     <span
       className="dock-title"

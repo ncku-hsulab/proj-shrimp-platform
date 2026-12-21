@@ -8,6 +8,7 @@ import { BatchScope } from "./CountFields";
 import { Input, QuickPick } from "./Inputs";
 import { compareSample } from "./inspection";
 import { draftInputs, type DraftProps } from "./draft";
+import { WeighScene } from "./WeighScene";
 
 export function SampleFields(props: DraftProps) {
   const controls = { ...draftInputs(props), requireReading: true };
@@ -36,6 +37,12 @@ export function SampleFields(props: DraftProps) {
     <>
       <BatchScope request={request} {...controls} />
       <div className="span sample-mass">
+        <WeighScene count={count} loaded={!!fields.totalWeightG}>
+          <output>
+            <span>本次均重</span>
+            <strong>{mean === undefined ? "—" : fmt(mean, 3)}</strong> g／尾
+          </output>
+        </WeighScene>
         <div className="form-grid">
           <Input
             {...controls}
@@ -54,10 +61,6 @@ export function SampleFields(props: DraftProps) {
             type="int"
           />
         </div>
-        <output>
-          <span>本次均重</span>
-          <strong>{mean === undefined ? "—" : fmt(mean, 3)}</strong> g／尾
-        </output>
         {last && (
           <div className="sample-last">
             <span>
@@ -85,8 +88,8 @@ export function SampleFields(props: DraftProps) {
         label="樣本性別"
         options={{ mixed: "混養或未分", male: "公", female: "母" }}
         icons={{
-          male: <Mars size={15} aria-hidden />,
-          female: <Venus size={15} aria-hidden />,
+          male: <Mars size={15} aria-hidden className="sex-male" />,
+          female: <Venus size={15} aria-hidden className="sex-female" />,
         }}
       />
       <Input
@@ -99,14 +102,16 @@ export function SampleFields(props: DraftProps) {
         placeholder="選填，帳面尾數不變"
       />
       <div className="span sample-feed">
-        <h3>採樣時料號</h3>
+        <h3>
+          目前餵的飼料 <small>選填，方便對照成長</small>
+        </h3>
         <MaterialField
           historical={!!event}
           site={pond.site}
           values={fields}
           update={(v) => change("values", { ...fields, ...v })}
           kind="sample"
-          label="料號"
+          label="目前餵的飼料"
         />
       </div>
     </>

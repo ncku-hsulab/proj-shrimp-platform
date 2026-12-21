@@ -87,13 +87,12 @@ test("家系名冊只加總本場在池群體，保留批次編輯入口", async
 
 test.describe("手機名冊", () => {
   test.use({ viewport: { width: 320, height: 608 }, isMobile: true, hasTouch: true });
-  test("頁名交給場域列，篩選和眼標選擇留在下方", async ({ page }) => {
+  test("頁名固定在頂列，篩選和眼標選擇留在下方", async ({ page }) => {
     for (const path of ["/families", "/breeding", "/tags"]) {
       await page.goto(path);
       await scrollRoster(page);
-      const title = page.locator(".roster-heading h1");
-      await expect(title).not.toBeInViewport();
-      await expect(page.locator(".masthead .scroll-title")).toHaveText(await title.innerText());
+      await expect(page.locator(".app-bar h1")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("h1")).toHaveCount(1);
       const toolbar = page.locator(path === "/families" ? ".family-tools" : ".brood-picker");
       await expect(toolbar).toBeInViewport({ ratio: 1 });
       const bottom = await page

@@ -1,6 +1,6 @@
 import { useRef, useState, lazy, Suspense, useEffect, useCallback, type ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Notice, useNotice } from "@ui";
+import { guardNumberFields, Notice, useNotice } from "@ui";
 import { CloudOff } from "lucide-react";
 import type { Board, Session, Event, Entry } from "@/api/types";
 import type { Site } from "@/api/client";
@@ -49,6 +49,7 @@ export function Workspace({
   const { client, api } = services;
 
   useEffect(() => watchChanges(api, client), [api, client]);
+  useEffect(() => guardNumberFields(document), []);
   const [site, setSite] = useWorkspaceState<Site>("site", () => initialSite(user));
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
   const [cycleStart, setCycleStart] = useWorkspaceState<{

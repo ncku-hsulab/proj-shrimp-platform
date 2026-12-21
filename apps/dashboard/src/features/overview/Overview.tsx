@@ -10,7 +10,7 @@ import {
 } from "react";
 import { LayoutGrid, List, Box, SlidersHorizontal } from "lucide-react";
 import { changeView } from "@/app/routing/changeView";
-import { HeaderActions } from "@/app/HeaderActions";
+import { HeaderActions, PageTitle } from "@/app/HeaderActions";
 import { FindTrigger, Lookup } from "./Lookup";
 import { useCompact } from "@/hooks/useCompact";
 import { Button, Dialog } from "@ui";
@@ -233,6 +233,7 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
           aria-busy={reviewing && replay.busy}
           aria-label="場域工作區"
         >
+          {compact && <PageTitle>場域總覽</PageTitle>}
           {!compact ? (
             <div className="field-head">
               {openButton}

@@ -4,9 +4,10 @@ import { Button } from "@ui";
 import { useApp } from "@/app/context";
 import type { Material, SourceRecord } from "@/api/types";
 import type { Site } from "@/api/client";
-import { sites } from "@/lib/farm";
 import { blankMaterial, sameCode } from "./catalog";
+import { FirstMaterials } from "./FirstMaterials";
 import { MaterialMark } from "./MaterialMark";
+import "./material-shelf.css";
 
 // Nursery sheets put feed and additives in the same columns. A ppm entry
 // is a lead for catalog review, never a stock unit or a dose to reuse.
@@ -68,13 +69,7 @@ export function AdditiveSetup({
 }) {
   return (
     <section className="additive-setup">
-      <div className="split">
-        <strong>{sites[site]}尚無可用的添加劑</strong>
-        <Button size="sm" onClick={() => create(blankMaterial(site, "additive"))}>
-          <Plus size={16} />
-          新增品項
-        </Button>
-      </div>
+      <h3>加了什麼？</h3>
       {names.length > 0 ? (
         <>
           <p className="fine">從 {pond} 餵食原表選取名稱，核對品項與單位後建檔。</p>
@@ -94,9 +89,16 @@ export function AdditiveSetup({
               );
             })}
           </div>
+          <Button size="sm" variant="ghost" onClick={() => create(blankMaterial(site, "additive"))}>
+            <Plus size={16} />
+            新增其他品項
+          </Button>
         </>
       ) : (
-        <p className="fine">建立品項後即可在這裡登記用量。</p>
+        <FirstMaterials
+          kind="additive"
+          start={(category) => create(blankMaterial(site, category))}
+        />
       )}
     </section>
   );

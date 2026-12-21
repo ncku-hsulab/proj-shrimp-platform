@@ -1,5 +1,5 @@
 import { choose } from "./controls";
-import { visit } from "./location";
+import { visit, openSettings } from "./location";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -74,7 +74,7 @@ test.describe("手機工作區", () => {
   test("亮色及純黑的池圖控制和讀值保持足夠對比", async ({ page }) => {
     await page.goto("/dashboard");
     for (const mode of ["亮色", "純黑"]) {
-      await page.locator(".account").click();
+      await openSettings(page);
       await button(page, mode).click();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);

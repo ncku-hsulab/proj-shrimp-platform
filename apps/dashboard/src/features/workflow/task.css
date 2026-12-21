@@ -223,3 +223,45 @@
     gap: 8px;
   }
 }
+
+/* Search, layout and batch entry share one line on a phone. */
+@media (max-width: 960px) {
+  .task-page {
+    --task-rail: 0px;
+  }
+  .task-page .assignment-tools,
+  .task-page > .search {
+    padding-block: 2px 8px;
+  }
+  .task-page .assignment-tools {
+    gap: 6px;
+  }
+  .task-page .assignment-label {
+    display: none;
+  }
+  .assignment-tools .segments {
+    flex: none;
+  }
+  .assignment-tools .segments button {
+    width: 42px;
+    padding: 0;
+  }
+  .assignment-tools .segments button span,
+  .assignment-tools > .btn.sm > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .assignment-tools > .btn.sm:has(> svg + span) {
+    width: 46px;
+    padding: 0;
+  }
+  .task-page .assignment-group {
+    margin-block: 6px 20px;
+  }
+  .workflow[data-detail] {
+    --space: 4px;
+  }
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openSettings } from "./location";
 import AxeBuilder from "@axe-core/playwright";
 
 const button = (root: Page | Locator, name: string) =>
@@ -200,7 +201,7 @@ test("降低透明度時取消模糊，切換純黑與亮色後欄位和次要�
   });
   await page.goto("/dashboard");
   for (const mode of ["純黑", "亮色"]) {
-    await page.locator(".account").click();
+    await openSettings(page);
     await button(page, mode).click();
     await button(page, "完成").click();
     await expect(dial(page)).toHaveCount(0);

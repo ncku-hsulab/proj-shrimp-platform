@@ -43,9 +43,17 @@ function IntroPreference() {
     </>
   );
 }
-export function Account({ logout }: { logout: () => void }) {
+type Props = {
+  logout: () => void;
+  // The phone bar opens settings from the site menu, without a second button.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+export function Account({ logout, open, onOpenChange }: Props) {
   const { board, user, site } = useApp();
-  const [profile, setProfile] = useState(false);
+  const [local, setLocal] = useState(false);
+  const profile = open ?? local;
+  const setProfile = onOpenChange ?? setLocal;
   const accountName = user.demo ? "示範資料" : user.name;
   const profileButton = (
     <button
@@ -62,7 +70,7 @@ export function Account({ logout }: { logout: () => void }) {
   );
   return (
     <>
-      {profileButton}
+      {open === undefined && profileButton}
       <Dialog
         title="設定"
         open={profile}

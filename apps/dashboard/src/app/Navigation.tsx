@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useWorkspaceState } from "./state";
 import { layoutFor } from "./routing/layout";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, House, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { ChevronLeft, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 import { useCompact } from "@/hooks/useCompact";
 import { SiteSwitcher } from "./SiteSwitcher";
 import { Account } from "./Account";
@@ -23,6 +24,7 @@ export function Navigation({ logout }: { logout: () => void }) {
   const [fieldList] = useWorkspaceState("fieldListVisible", false);
   const layout = layoutFor(path, fieldList);
   const [expanded, expand] = useWorkspaceState("rail/expanded", false);
+  const [settings, openSettings] = useState(false);
   const action = expanded ? "收合側欄" : "展開側欄";
   function toggleRail() {
     expand((previous) => !previous);
@@ -59,19 +61,18 @@ export function Navigation({ logout }: { logout: () => void }) {
           <div className="app-bar">
             {compact ? (
               <>
-                <div className="app-location" data-menu-edge="bottom">
-                  <Link to="/" className="home-link" aria-label="回首頁" title="回首頁">
-                    <House size={19} />
-                  </Link>
-                  <SiteSwitcher path={path} />
-                </div>
+                <div id="header-back" />
+                <div id="header-title" />
                 <div id="header-actions" />
+                <div className="app-location" data-menu-edge="bottom">
+                  <SiteSwitcher settings={() => openSettings(true)} />
+                </div>
               </>
             ) : (
               <div className="rail" data-menu-edge="right">
                 <div className="rail-top">
                   <div className="app-location">
-                    <SiteSwitcher path={path} />
+                    <SiteSwitcher />
                   </div>
                   <button
                     className="rail-toggle header-tool"
@@ -89,7 +90,7 @@ export function Navigation({ logout }: { logout: () => void }) {
                 <HeaderTools path={path} logout={logout} />
               </div>
             )}
-            {compact && <Account logout={logout} />}
+            {compact && <Account logout={logout} open={settings} onOpenChange={openSettings} />}
           </div>
         </motion.header>
       )}

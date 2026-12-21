@@ -20,8 +20,12 @@ const reports = ["/reports", "/month", "/analysis", "/batches", "/dashboard"];
 const compact = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 960;
 
 export async function enter(page: Page, area: Area, place: Place = "安南試驗場") {
-  if (new URL(page.url()).pathname !== "/")
-    await page.getByRole("link", { name: "回首頁", exact: true }).click();
+  if (new URL(page.url()).pathname !== "/") {
+    if (compact(page)) {
+      await page.locator(".site-switch").click();
+      await page.getByRole("button", { name: "回首頁", exact: true }).click();
+    } else await page.getByRole("link", { name: "回首頁", exact: true }).click();
+  }
   const sites = page.getByRole("navigation", { name: "選擇場域" });
   await sites.getByRole("link", { name: place }).click();
   await page
@@ -30,6 +34,12 @@ export async function enter(page: Page, area: Area, place: Place = "安南試驗
     .click();
   await expect(page.locator("main.page")).toHaveAttribute("data-area", area);
   await expect(page.locator(".site-caption")).toHaveText(place);
+}
+
+// On phones settings sit in the site menu.
+export async function openSettings(page: Page) {
+  if (compact(page)) await page.locator(".site-switch").click();
+  await page.locator(".account").click();
 }
 
 export async function visit(page: Page, path: string, place?: Place) {

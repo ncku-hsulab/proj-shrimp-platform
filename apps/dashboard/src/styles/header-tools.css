@@ -12,9 +12,6 @@
   margin-left: auto;
   gap: 8px;
 }
-#header-actions:not(:empty) {
-  margin-right: 6px;
-}
 .header-tools .header-tool,
 .app-bar .account,
 .home-controls .account {

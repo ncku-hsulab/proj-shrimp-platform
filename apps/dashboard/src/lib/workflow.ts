@@ -85,7 +85,6 @@ export const actions = {
   tag: "上眼標",
   weigh: "個體秤重",
   checklist: "肥育巡檢",
-  notes: "月記",
 };
 export type Action = keyof typeof actions;
 export const editorKinds = {
@@ -107,17 +106,20 @@ export const editorKinds = {
   lifecycle: "lifecycle",
 } as const satisfies Partial<Record<Action, EditorKind>>;
 export type Assignment = keyof typeof editorKinds;
+// Daily records most stages have in common. They lead every list in the same
+// order, so changing stage leaves them where they were.
+export const shared: readonly Action[] = ["water", "feed", "additive", "journal", "lab"];
 const growing: Record<Phase, Action[]> = {
   start: ["receive", "stock", "restock"],
-  daily: ["sample", "water", "feed", "additive", "journal", "notes", "lab"],
+  daily: [...shared, "sample"],
   end: ["harvest", "move", "send", "close"],
 };
 const program: Record<Exclude<Scope, "grow">, Action[]> = {
-  mature: ["brood", "weigh", "feed", "additive", "water", "journal", "lab"],
-  spawn: ["spawn", "water", "journal", "lab"],
-  nursery: ["check", "feed", "water", "additive", "journal", "lab"],
+  mature: [...shared, "brood", "weigh"],
+  spawn: ["water", "journal", "lab", "spawn"],
+  nursery: [...shared, "check"],
   dispatch: ["retain", "send", "move", "close"],
-  finish: ["checklist", "sample", "feed", "additive", "water", "move", "tag", "journal", "lab"],
+  finish: [...shared, "sample", "checklist", "tag", "move"],
   field: ["water", "lifecycle"],
 };
 export function actionsFor(scope: Scope, phase: Phase = "daily") {
@@ -152,4 +154,10 @@ export function actionLabel(stage: Scope, task: Action) {
     : task === "sample" && stage === "finish"
       ? "抽樣秤重"
       : actions[task];
+}
+
+// The journal can cover one pond, a whole stage or the site.
+export const stageScope = (stage: Stage) => "stage:" + stage;
+export function scopeStage(scope: string) {
+  return stages.find((stage) => stageScope(stage) === scope);
 }

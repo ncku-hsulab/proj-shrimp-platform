@@ -6,6 +6,7 @@ import { SearchBox } from "@/components/FarmControls";
 import type { Material, Pond } from "@/api/types";
 import { blankMaterial, isAdditive, sameCode } from "../materials/catalog";
 import { MaterialEditor } from "../materials/MaterialEditor";
+import { FirstMaterials } from "../materials/FirstMaterials";
 import { MaterialMark } from "../materials/MaterialMark";
 import type { FeedOption } from "./feedOptions";
 
@@ -71,6 +72,7 @@ export function FeedInventory({
     if (code.trim() && !blocked)
       select(match ?? { name: code.trim(), code: code.trim(), unit: "g", category: "feed" });
   };
+  const bare = !items.length && !manual;
   return (
     <div className="feed-inventory">
       <div className="split">
@@ -80,11 +82,13 @@ export function FeedInventory({
             返回
           </Button>
         )}
-        <h3>{manual ? "手動輸入料號" : "選擇餌料"}</h3>
-        <Button size="sm" variant="ghost" onClick={() => create(blankMaterial(pond.site))}>
-          <Plus size={15} />
-          新增品項
-        </Button>
+        <h3>{manual ? "手動輸入料號" : bare ? "這餐餵什麼？" : "選擇餌料"}</h3>
+        {!bare && (
+          <Button size="sm" variant="ghost" onClick={() => create(blankMaterial(pond.site))}>
+            <Plus size={15} />
+            新增品項
+          </Button>
+        )}
       </div>
       {manual ? (
         <div className="stack">
@@ -112,16 +116,18 @@ export function FeedInventory({
             </Button>
           </div>
         </div>
+      ) : bare ? (
+        <FirstMaterials
+          kind="feed"
+          start={(category) => create(blankMaterial(pond.site, category))}
+          manual={() => type(true)}
+        />
       ) : (
         <>
           {items.length > 8 && (
             <SearchBox value={term} onChange={search} placeholder="搜尋品名或料號" />
           )}
-          {filtered.length === 0 && (
-            <p className="fine">
-              {term ? "查無符合的餌料" : "沒有其他可選餌料。可新增品項，或直接輸入本次料號。"}
-            </p>
-          )}
+          {filtered.length === 0 && <p className="fine">查無符合的餌料</p>}
           <div className="feed-shelf">
             {filtered.map((item) => (
               <motion.button

@@ -1,18 +1,3 @@
-.editor-fields:has(> .journal-type) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.editor-fields:has(> .journal-type) > div:has(> .time-inline) {
-  grid-column: 1;
-}
-.editor-fields button.journal-type {
-  grid-column: 2;
-  align-self: center;
-  min-height: 43px;
-  min-width: 108px;
-  font-size: 15px;
-  border-radius: var(--round-m);
-  gap: 6px;
-}
 .editor-fields .journal-body textarea {
   resize: vertical;
   min-height: 84px;
@@ -40,15 +25,6 @@
 }
 .journal-sections .disclosure + .disclosure {
   border-top: 1px solid var(--line);
-}
-@media (max-width: 374px) {
-  .editor-fields button.journal-type > svg:first-child {
-    display: none;
-  }
-  .editor-fields button.journal-type {
-    min-width: 0;
-    padding-inline: 9px;
-  }
 }
 .phrase-groups {
   display: grid;
@@ -143,5 +119,42 @@ fieldset.measures {
 @media (max-width: 640px) {
   fieldset.measures {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+fieldset.journal-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.journal-kinds button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 15px;
+  color: var(--muted);
+  background: var(--material-shine), var(--control);
+  box-shadow: var(--lift);
+  border-radius: var(--round-l);
+  transition: color var(--fast);
+}
+.journal-kinds button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.journal-kinds button[data-kind="incident"]:not([aria-pressed="true"]) svg {
+  color: var(--amber);
+}
+@media (max-width: 540px) {
+  .journal-kinds button {
+    flex-direction: column;
+    gap: 5px;
+    min-height: 62px;
+    font-size: 13px;
   }
 }

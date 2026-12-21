@@ -224,3 +224,9 @@
 .hatch-flow output[data-over] {
   color: var(--amber);
 }
+
+@media (max-width: 960px) {
+  #header-actions .brood-task-tools {
+    margin: 0;
+  }
+}

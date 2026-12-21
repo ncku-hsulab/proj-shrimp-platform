@@ -1,3 +1,4 @@
+import { BarSlot, PageTitle } from "@/app/HeaderActions";
 import { PastBatches } from "@/components/HistoricalLedger";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ export function Batches() {
     return (
       <>
         <div className="page-head compact-heading">
-          <h1>批次追溯</h1>
+          <PageTitle>批次追溯</PageTitle>
         </div>
         <div className="panel">
           <Empty title="尚無批次" detail="放養或育苗分配後，即可查詢批次去向。" />
@@ -96,31 +97,33 @@ export function Batches() {
   return (
     <>
       <div className="page-head compact-heading trace-page-head">
-        <h1>批次追溯</h1>
+        <PageTitle>批次追溯</PageTitle>
         {chosen && (
-          <div className="actions">
-            {user.archive && <Button onClick={() => setPast(true)}>歷史批次</Button>}
-            <Button onClick={() => jump.records({ batch: chosen.id })}>
-              <History size={16} />
-              相關紀錄
-            </Button>
-            <Button
-              className="condense"
-              title="匯出履歷"
-              disabled={!trace.data}
-              onClick={() =>
-                saveJson((user.demo ? "示範_" : "") + "批次_" + chosen.name, {
-                  demo: user.demo,
-                  batch: chosen,
-                  trace: trace.data,
-                  shipments: board.shipments.filter((x) => x.batchId === chosen.id),
-                })
-              }
-            >
-              <Download size={16} />
-              <span>匯出履歷</span>
-            </Button>
-          </div>
+          <BarSlot id="header-actions">
+            <div className="actions">
+              {user.archive && <Button onClick={() => setPast(true)}>歷史批次</Button>}
+              <Button onClick={() => jump.records({ batch: chosen.id })}>
+                <History size={16} />
+                相關紀錄
+              </Button>
+              <Button
+                className="condense"
+                title="匯出履歷"
+                disabled={!trace.data}
+                onClick={() =>
+                  saveJson((user.demo ? "示範_" : "") + "批次_" + chosen.name, {
+                    demo: user.demo,
+                    batch: chosen,
+                    trace: trace.data,
+                    shipments: board.shipments.filter((x) => x.batchId === chosen.id),
+                  })
+                }
+              >
+                <Download size={16} />
+                <span>匯出履歷</span>
+              </Button>
+            </div>
+          </BarSlot>
         )}
       </div>
       <div className="trace-grid">
