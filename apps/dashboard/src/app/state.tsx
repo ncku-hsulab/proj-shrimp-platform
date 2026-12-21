@@ -8,12 +8,19 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { DraftStore, isPersistent } from "./draftStore";
 
-// Stored only for this signed-in workspace. Drafts never land in URL or storage.
+// Kept for this signed-in workspace and never in the URL. Only unsent work is
+// also written to the device, see draftStore.
 class Memory {
+  constructor(private readonly drafts?: DraftStore) {}
   private values = new Map<string, unknown>();
   private listeners = new Map<string, Set<() => void>>();
   get<T>(key: string, initial: T | (() => T)): T {
+    if (!this.values.has(key) && this.drafts && isPersistent(key)) {
+      const saved = this.drafts.load(key);
+      if (saved) this.values.set(key, saved);
+    }
     if (!this.values.has(key))
       this.values.set(key, typeof initial === "function" ? (initial as () => T)() : initial);
     return this.values.get(key) as T;
@@ -22,6 +29,12 @@ class Memory {
     const value =
       typeof next === "function" ? (next as (prior: T) => T)(this.values.get(key) as T) : next;
     if (Object.is(value, this.values.get(key))) return;
+    if (this.drafts && isPersistent(key))
+      this.drafts.save(
+        key,
+        this.values.get(key) as Record<string, unknown> | undefined,
+        value as Record<string, unknown>,
+      );
     this.values.set(key, value);
     for (const cb of this.listeners.get(key) ?? []) cb();
   }
@@ -39,8 +52,8 @@ class Memory {
   }
 }
 const Context = createContext<Memory | null>(null);
-export function WorkspaceState({ children }: { children: ReactNode }) {
-  const [memory] = useState(() => new Memory());
+export function WorkspaceState({ owner, children }: { owner?: string; children: ReactNode }) {
+  const [memory] = useState(() => new Memory(owner ? new DraftStore(owner) : undefined));
   return <Context.Provider value={memory}>{children}</Context.Provider>;
 }
 export function useWorkspaceState<T>(

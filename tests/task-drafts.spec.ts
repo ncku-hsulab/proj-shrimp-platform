@@ -125,3 +125,27 @@ test("同一來源的跨場送出與留種草稿各自保留，放棄一筆不�
   await page.getByRole("button", { name: /LR2.*繼續填寫/ }).click();
   await expect(dialog.locator("input[name=count]")).toHaveValue("23");
 });
+
+test("重新整理後草稿仍在，可從流程頁續填，登出後清除", async ({ page, context }) => {
+  await page.goto("/tasks/nursery/water");
+  const dialog = page.getByRole("dialog");
+  const temperature = dialog.locator('input[name="temperature"]');
+  await page.locator('.assignment-pond [data-pond="LR2"]').click();
+  await temperature.fill("26.3");
+  await page.reload();
+  await expect(page.locator(".draft-count")).toHaveText("草稿 1");
+  await page.goto("/work");
+  await page.locator(".draft-count").click();
+  await page.getByRole("button", { name: /LR2.*繼續填寫/ }).click();
+  await expect(temperature).toHaveValue("26.3");
+  await context.setOffline(true);
+  await dialog.getByRole("button", { name: "儲存紀錄" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("無法連線");
+  await context.setOffline(false);
+  await expect(page.getByText("連線恢復，有 1 筆草稿尚未送出")).toBeVisible();
+  await dialog.getByRole("button", { name: "儲存紀錄" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator(".draft-count")).toHaveCount(0);
+});

@@ -44,6 +44,7 @@ import {
 } from "@/lib/workflow";
 import { writable } from "@/lib/farm";
 import { stageProgress, taskProgress } from "@/lib/progress";
+import { SiteDrafts } from "./SiteDrafts";
 import { Cycle } from "./Cycle";
 import "./workflow.css";
 
@@ -202,6 +203,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
           </h1>
           {writable(user, site) ? (
             <div className="cycle-actions">
+              <SiteDrafts />
               {pending > 0 && <CycleStartButton inventory={"待盤點 " + pending + " 池"} />}
               <CycleStartButton />
               <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
