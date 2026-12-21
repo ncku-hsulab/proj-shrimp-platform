@@ -25,8 +25,14 @@ export function position(layer: HTMLElement, anchor: HTMLElement, kind: LayerKin
   layer.style.width = width + "px";
   const limit = Math.max(0, Math.floor(Math.min(bottom - top, calendar ? 510 : 442)));
   layer.style.maxHeight = limit + "px";
+  const edge = anchor.closest<HTMLElement>("[data-menu-edge]");
+  const side = edge?.dataset.menuEdge;
   const x = clamp(
-    calendar && right - left < 480 ? (left + right - width) / 2 : frame.left - 6,
+    side === "right" && edge
+      ? edge.getBoundingClientRect().right + 10
+      : calendar && right - left < 480
+        ? (left + right - width) / 2
+        : frame.left - 6,
     left,
     right - width,
   );
@@ -38,7 +44,9 @@ export function position(layer: HTMLElement, anchor: HTMLElement, kind: LayerKin
     list?.querySelector<HTMLElement>("[data-current]") ??
     list?.querySelector<HTMLElement>("[aria-selected=true]") ??
     list?.querySelector<HTMLElement>("[role=option]");
-  if (calendar) {
+  if (side === "right") y = frame.top - 8;
+  else if (side === "bottom") y = frame.bottom + 8;
+  else if (calendar) {
     if (frame.bottom + 8 + h <= bottom) y = frame.bottom + 8;
     else if (frame.top - 8 - h >= top) y = frame.top - 8 - h;
     else y = clamp((bottom + top - h) / 2, top, bottom - h);

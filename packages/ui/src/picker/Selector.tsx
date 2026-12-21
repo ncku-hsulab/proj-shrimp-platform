@@ -28,6 +28,7 @@ type Props = Pick<AriaAttributes, "aria-label" | "aria-invalid"> & {
   icon?: (value: string) => ReactNode;
   renderOption?: (value: string) => ReactNode;
   triggerContent?: ReactNode;
+  onClosed?: () => void;
   menuHeader?: (close: () => void) => ReactNode;
 };
 
@@ -64,6 +65,7 @@ export function Selector({
   renderOption,
   triggerContent,
   menuHeader,
+  onClosed,
   className = "",
   ...aria
 }: Props) {
@@ -83,6 +85,7 @@ export function Selector({
   return (
     <>
       <PickerLayer
+        onClosed={onClosed}
         open={open}
         change={show}
         label={label}

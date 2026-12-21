@@ -59,7 +59,7 @@
   :root .picker-surface:has(.site-choice) {
     --picker-radius: 24px;
     --picker-width: 184px;
-    translate: var(--site-slide, none);
+
     --hover: #ffffff17;
     --ink: var(--rail-text);
     --accent: var(--rail-text);
@@ -71,11 +71,6 @@
     box-shadow:
       0 8px 24px #05050740,
       inset 0 0 0 1px #ffffff10;
-  }
-  /* Keep the first route visible when it sits immediately below the trigger. */
-  :root:has(.masthead[data-layout="canvas"]:not([data-expanded]))
-    .picker-surface:has(.site-choice) {
-    --site-slide: var(--docked-rail);
   }
   .picker-surface:has(.site-choice) .picker-options {
     display: grid;
@@ -110,81 +105,46 @@
   }
 }
 
-@media screen and (min-width: 961px) and (max-height: 640px) {
-  :root .picker-surface:has(.site-choice) {
-    --site-slide: var(--docked-rail);
-  }
-  :root:has(.masthead[data-expanded]) .picker-surface:has(.site-choice) {
-    --site-slide: var(--expanded-rail);
-  }
-}
-
-@media screen and (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+/* The emblem remains in the rail. Reveal the whole menu beside it, without
+   masking the workspace tabs or drawing a second badge over the trigger. */
+@media screen and (prefers-reduced-motion: no-preference) {
   :root .picker-surface[data-placed]:has(.site-choice) {
-    --site-revealed: inset(-38px -50px -50px -16px round 24px);
-    --site-return: translate(calc(-1 * var(--site-slide, 0px)), var(--picker-offset));
+    --site-shift: -9px 0;
+    transform-origin: left 24px;
   }
   :root .picker-surface[data-placed][data-state="open"]:has(.site-choice) {
-    clip-path: var(--site-revealed);
-    animation: unfold-sites 260ms cubic-bezier(0.22, 0.84, 0.2, 1) backwards;
+    animation: unfold-sites 226ms cubic-bezier(0.2, 0.84, 0.2, 1) backwards;
   }
-  /* Radix Presence compares animation names to decide whether to wait. */
   :root .picker-surface[data-placed][data-state="closed"]:has(.site-choice) {
-    clip-path: var(--picker-start);
-    transform: var(--site-return);
-    transition:
-      clip-path 178ms cubic-bezier(0.34, 0, 0.54, 0.92),
-      transform 178ms ease;
-    animation: fold-sites 178ms ease-in both;
+    animation: fold-sites 140ms ease-in both;
   }
-  .picker-surface[data-state="open"] .site-choice {
-    animation: reveal-site-labels 230ms cubic-bezier(0.22, 0.8, 0.2, 1) backwards;
-  }
-  .picker-surface[data-state="closed"] .site-choice {
-    animation: reveal-site-labels 166ms ease-in reverse both;
-  }
-  /* A location change also animates the page. Keep the closing menu out
-     of that snapshot so it never moves or blurs with the document. */
-  :root:active-view-transition-type(site) .picker-surface:has(.site-choice) {
-    view-transition-name: site-options;
-  }
-  ::view-transition-group(site-options) {
-    z-index: 6;
-    animation: none;
-  }
-  ::view-transition-old(site-options) {
-    animation: leave-site-options 145ms ease-out both;
-  }
-  ::view-transition-new(site-options) {
-    animation: none;
-    opacity: 0;
+}
+@media screen and (max-width: 960px) {
+  :root .picker-surface[data-placed]:has(.site-choice) {
+    --site-shift: 0 -7px;
+    transform-origin: 28px top;
   }
 }
 @keyframes unfold-sites {
   from {
-    clip-path: var(--picker-start);
-    transform: var(--site-return);
-    box-shadow: none;
+    opacity: 0;
+    translate: var(--site-shift);
+    scale: 0.95;
+    filter: blur(3px);
   }
   to {
-    clip-path: var(--site-revealed);
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    filter: blur(0);
   }
 }
 @keyframes fold-sites {
   to {
-    box-shadow: none;
     opacity: 0;
-  }
-}
-@keyframes reveal-site-labels {
-  from {
-    opacity: 0.55;
-    translate: -10px 0;
-  }
-}
-@keyframes leave-site-options {
-  to {
-    opacity: 0;
+    translate: var(--site-shift);
+    scale: 0.97;
+    filter: blur(2px);
   }
 }
 .site-areas {

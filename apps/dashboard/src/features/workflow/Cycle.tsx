@@ -128,7 +128,7 @@ export function Cycle({
               }
               disabled={!supports(site, stage)}
               onClick={() => choose(stage)}
-              whileTap={supports(site, stage) ? { scale: 0.94 } : undefined}
+              whileTap={supports(site, stage) && value !== stage ? { scale: 0.94 } : undefined}
             >
               <span className="station-illustration">
                 {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}

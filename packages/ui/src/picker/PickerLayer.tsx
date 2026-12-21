@@ -18,11 +18,21 @@ type Props = {
   change: (next: boolean) => void;
   label: string;
   kind: LayerKind;
+  onClosed?: () => void;
   trigger: ReactElement;
   children: ReactNode;
 };
 
-export function PickerLayer({ open, popupId, change, label, kind, trigger, children }: Props) {
+export function PickerLayer({
+  open,
+  popupId,
+  change,
+  label,
+  kind,
+  trigger,
+  children,
+  onClosed,
+}: Props) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   // Reopening before the previous exit finishes must discard the canceled
@@ -117,6 +127,7 @@ export function PickerLayer({ open, popupId, change, label, kind, trigger, child
             e.preventDefault();
             if (document.activeElement === document.body)
               anchor.current?.focus({ preventScroll: true });
+            if (anchor.current?.isConnected) onClosed?.();
           }}
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>

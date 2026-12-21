@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { ChevronDown, ChartNoAxesCombined, ListChecks } from "lucide-react";
 import { Selector, Segments } from "@ui";
 import { useApp } from "./context";
@@ -11,6 +11,13 @@ import { useCollapsedHeading } from "./routing/useCollapsedHeading";
 export function SiteSwitcher({ path }: { path: string }) {
   const { board, site, select, area } = useApp();
   const navigate = useNavigate();
+  // Let the picker exit against its original anchor before changing rail geometry.
+  const pending = useRef<(() => void) | null>(null);
+  function afterClose() {
+    const action = pending.current;
+    pending.current = null;
+    action?.();
+  }
   const { title, collapsed } = useCollapsedHeading(path, site);
   const [cursor, setCursor] = useState<"pointer" | "keyboard" | null>(null);
   const available = (Object.keys(sites) as Site[])
@@ -40,6 +47,7 @@ export function SiteSwitcher({ path }: { path: string }) {
     >
       <Selector
         className="site-switch"
+        onClosed={afterClose}
         aria-label="切換場域"
         menuHeader={(close) => (
           <div className="site-areas">
@@ -68,8 +76,9 @@ export function SiteSwitcher({ path }: { path: string }) {
                 },
               ]}
               choose={(next) => {
+                pending.current = () =>
+                  void navigate({ to: next === "browse" ? "/dashboard" : "/work" });
                 close();
-                void navigate({ to: next === "browse" ? "/dashboard" : "/work" });
               }}
             />
           </div>
@@ -78,10 +87,11 @@ export function SiteSwitcher({ path }: { path: string }) {
         onValueChange={(value) => {
           const next = available.find((code) => code === value);
           if (!next || next === site) return;
-          changeView("site", () => {
-            select(next);
-            window.scrollTo({ top: 0, behavior: "instant" });
-          });
+          pending.current = () =>
+            changeView("site", () => {
+              select(next);
+              window.scrollTo({ top: 0, behavior: "instant" });
+            });
         }}
         renderOption={(value) => {
           const name = sites[value as Site];

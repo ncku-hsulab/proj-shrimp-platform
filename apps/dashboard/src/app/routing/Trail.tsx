@@ -19,7 +19,7 @@ export function Trail({
         {links.map((link, index) => (
           <span key={index} className="route-parent">
             {index > 0 && <ChevronRight size={13} aria-hidden className="route-divider" />}
-            {index === links.length - 1 && (
+            {(index === 0 || index === links.length - 1) && (
               <ChevronLeft size={19} aria-hidden className="route-back-arrow" />
             )}
             {link}

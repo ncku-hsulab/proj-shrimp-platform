@@ -138,10 +138,14 @@ function StageTasks({ stage, header }: { stage: Stage; header: boolean }) {
     <div inert={!active} aria-hidden={!active}>
       {header ? (
         <h1>
-          <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
+          <span data-flow-label="stage" data-journey={"/stages/" + stage}>
+            {stageLabel[stage]}
+          </span>
         </h1>
       ) : (
-        <h2>{stageLabel[stage]}</h2>
+        <h2>
+          <span data-flow-label="stage">{stageLabel[stage]}</span>
+        </h2>
       )}
       <Assignments stage={stage} />
     </div>
@@ -159,21 +163,31 @@ export function Workflow({ selected }: { selected?: Stage }) {
   const ponds = board.ponds.filter((p) => inStage(p, site, overview ? "field" : stage));
   const active = ponds.filter((p) => p.status === "active").length;
   const choose = (next: Stage) => {
+    if (!overview && stage === next) return;
     set(next);
     if (compact || selected)
-      void navigate({ to: "/stages/$stage", params: { stage: next }, replace: !!selected });
+      void navigate({
+        to: "/stages/$stage",
+        params: { stage: next },
+        replace: !!selected,
+        ...(selected ? { viewTransition: false, resetScroll: false } : {}),
+      });
   };
   const header = compact && selected;
   return (
     <div className="workflow" data-detail={header || undefined}>
       {header ? (
         <Trail>
-          <Link to="/work">作業流程</Link>
+          <Link to="/work">
+            <span data-flow-label="work">作業流程</span>
+          </Link>
         </Trail>
       ) : (
         <header className="workflow-header">
           <h1>
-            <span data-journey="/work">作業流程</span>
+            <span data-flow-label="work" data-journey="/work">
+              作業流程
+            </span>
           </h1>
           {writable(user, site) ? (
             <div className="cycle-actions">
@@ -181,7 +195,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
               <CycleStartButton />
               <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
                 <Droplets size={17} />
-                全場巡水
+                <span data-journey="/tasks/field/water">全場巡水</span>
               </Link>
             </div>
           ) : (

@@ -115,7 +115,7 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
             if (stage !== "field") write("stage/" + site, stage);
           }}
         >
-          作業流程
+          <span data-flow-label="work">作業流程</span>
         </Link>
         {stage !== "field" && (
           <Link
@@ -126,7 +126,7 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
               if (stage === "grow") write("phase/" + site, phaseFor(task));
             }}
           >
-            {stageLabel[stage]}
+            <span data-flow-label="stage">{stageLabel[stage]}</span>
           </Link>
         )}
       </Trail>

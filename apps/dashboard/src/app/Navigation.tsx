@@ -59,7 +59,7 @@ export function Navigation({ logout }: { logout: () => void }) {
           <div className="app-bar">
             {compact ? (
               <>
-                <div className="app-location">
+                <div className="app-location" data-menu-edge="bottom">
                   <Link to="/" className="home-link" aria-label="回首頁" title="回首頁">
                     <House size={19} />
                   </Link>
@@ -69,7 +69,7 @@ export function Navigation({ logout }: { logout: () => void }) {
                 {!analysis && <MobileMenu active={active} pending={pending} />}
               </>
             ) : (
-              <div className="rail">
+              <div className="rail" data-menu-edge="right">
                 <div className="rail-top">
                   <div className="app-location">
                     <SiteSwitcher path={path} />

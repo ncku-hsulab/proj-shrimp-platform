@@ -3,6 +3,7 @@ import { routeInfo } from "./destinations";
 type Page = { pathname: string; search: Record<string, unknown> };
 
 export function direction(from: Page, to: Page) {
+  if (from.pathname.startsWith("/stages/") && to.pathname.startsWith("/stages/")) return false;
   const depth = (p: Page) => routeInfo(p.pathname).depth + (p.search.paper ? 1 : 0);
   const shift = depth(to) - depth(from);
   if (shift > 0) return "advance";
@@ -51,8 +52,14 @@ export const routeMotion = {
     const move = direction(from, to);
     if (!move) return false;
     document.documentElement.style.removeProperty("--route-rect");
-    const result = [move];
-    if (move !== "peer" && mark(from, to)) return [move, "open-node"];
+    const result: string[] = [move];
+    const workflow = (p: Page) =>
+      p.pathname === "/work" ||
+      p.pathname.startsWith("/stages/") ||
+      p.pathname.startsWith("/tasks/");
+    if (move !== "peer" && workflow(from) && workflow(to) && from.pathname !== to.pathname)
+      result.push("flow-step");
+    if (move !== "peer" && mark(from, to)) result.push("open-node");
     return result;
   },
 };
