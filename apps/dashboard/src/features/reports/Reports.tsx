@@ -1,3 +1,4 @@
+import { PastPond } from "@/components/HistoricalLedger";
 import { CycleStartButton } from "@/components/CycleStartButton";
 import { useJump } from "@/hooks/useJump";
 import { PondCode } from "@/components/PondCode";
@@ -109,7 +110,9 @@ export function Reports() {
       <ReportHeader
         title="池期報表"
         tabs={
-          <Segments name="池期檢視" indicator="capsule" items={tabs} value={view} choose={show} />
+          current && (
+            <Segments name="池期檢視" indicator="capsule" items={tabs} value={view} choose={show} />
+          )
         }
         actions={
           <ExportTools
@@ -204,10 +207,9 @@ export function Reports() {
         <Loading />
       ) : !current && p.pendingInventory ? (
         <section className="stack">
-          <h2>{p.code} 尚未建立池期</h2>
-          <p>
-            歷史原表保留了過去的作業，仍需核對目前在養的批次與尾數。首次放養、移入或簽收後，這裡會顯示本期報表。
-          </p>
+          <PastPond code={p.code} month={month} />
+          <h3>{p.code} 現況待盤點</h3>
+          <p>請先核對在養批次與尾數，再登記入池。</p>
           <div className="toolbar">
             <CycleStartButton code={p.code} />
             <Button variant="ghost" onClick={() => jump.archive(p)}>
@@ -263,6 +265,7 @@ export function Reports() {
           </div>
         </div>
       )}
+      {user.archive && !p.pendingInventory && <PastPond code={p.code} month={month} />}
     </>
   );
 }

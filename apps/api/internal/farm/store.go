@@ -93,7 +93,7 @@ func (s *Store) migrate() error {
 	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 11 {
+	if version > 12 {
 		return errors.New("資料庫版本較新，請先更新程式")
 	}
 	if version == 0 {
@@ -176,6 +176,11 @@ func (s *Store) migrate() error {
 		if _, err = tx.Exec(`CREATE INDEX IF NOT EXISTS source_pond_day ON source_records(site,pond,day DESC,id);
         PRAGMA user_version=11;`); err != nil {
 			return fmt.Errorf("source pond history: %w", err)
+		}
+	}
+	if version < 12 {
+		if _, err = tx.Exec(reconstructedSchema + "PRAGMA user_version=12"); err != nil {
+			return err
 		}
 	}
 	return tx.Commit()

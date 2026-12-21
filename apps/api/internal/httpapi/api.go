@@ -49,6 +49,11 @@ func Register(mux *http.ServeMux, db *farm.Store, demo bool) huma.API {
 	}) (*Result[farm.Timeline], error) {
 		return response(db.Timeline(ctx, access.Current(ctx), q.Site))
 	})
+	huma.Get(api, "/api/v1/reconstructed/{site}", func(ctx context.Context, q *struct {
+		Site string `path:"site" enum:"annan,hualien"`
+	}) (*Result[[]farm.HistoricalStep], error) {
+		return response(db.HistoricalSteps(ctx, access.Current(ctx), q.Site))
+	})
 	huma.Get(api, "/api/v1/archive/{site}", func(ctx context.Context, q *farm.ArchiveQuery) (*Result[farm.ArchivePage], error) {
 		return response(db.Archive(ctx, access.Current(ctx), *q))
 	})

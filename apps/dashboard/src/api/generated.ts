@@ -529,6 +529,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reconstructed/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List API v1 reconstructed by site */
+        get: operations["list-api-v1-reconstructed-by-site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rounds": {
         parameters: {
             query?: never;
@@ -1346,6 +1363,16 @@ export interface components {
             purpose: "food" | "breeding" | "export" | "other";
             /** Format: double */
             weightKg?: number;
+        };
+        HistoricalStep: {
+            amount: string;
+            batch: string;
+            day: string;
+            family: string;
+            kind: string;
+            origin: string;
+            pond: string;
+            source: string;
         };
         Holding: {
             batchId: string;
@@ -4350,6 +4377,37 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-api-v1-reconstructed-by-site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site: "annan" | "hualien";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalStep"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { PastBatches } from "@/components/HistoricalLedger";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, History } from "lucide-react";
 import { Button } from "@ui";
@@ -78,6 +79,9 @@ export function Batches() {
   }
   const trace = useQuery(queries.trace(chosen?.id ?? ""));
   const jump = useJump();
+  const [past, setPast] = useState(false);
+  if (user.archive && (past || !ranked.length))
+    return <PastBatches key={site} back={ranked.length ? () => setPast(false) : undefined} />;
   if (!ranked.length)
     return (
       <>
@@ -95,6 +99,7 @@ export function Batches() {
         <h1>批次追溯</h1>
         {chosen && (
           <div className="actions">
+            {user.archive && <Button onClick={() => setPast(true)}>歷史批次</Button>}
             <Button onClick={() => jump.records({ batch: chosen.id })}>
               <History size={16} />
               相關紀錄

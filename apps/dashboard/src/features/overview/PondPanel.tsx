@@ -284,16 +284,14 @@ export function PondPanel({
               {p.status === "empty" ? "登記放養" : "啟用池位"}
             </Button>
           )}
-          {(!pending || !!data?.cycles.length) && (
-            <button
-              className="inline-link"
-              type="button"
-              onClick={() => jump.report(p, data?.cycles[0]?.id)}
-            >
-              {data?.cycles.length ? "查看最近封存池期" : "池期報表"}
-              <ArrowUpRight size={14} />
-            </button>
-          )}
+          <button
+            className="inline-link"
+            type="button"
+            onClick={() => jump.report(p, data?.cycles[0]?.id)}
+          >
+            {data?.cycles.length ? "查看最近封存池期" : pending ? "查看歷史池段" : "池期報表"}
+            <ArrowUpRight size={14} />
+          </button>
         </div>
       )}
       {pending ? (
