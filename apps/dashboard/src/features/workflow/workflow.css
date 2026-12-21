@@ -226,6 +226,8 @@ main.page:has(.workflow) {
   color: var(--amber);
 }
 .task-links .task-progress {
+  /* Contain the hidden label, or it widens the page from an off-screen step. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;

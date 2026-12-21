@@ -34,3 +34,12 @@ test("移池與收成逐池決定，不提供接下一池", async ({ page }) => 
   await expect(page.getByRole("button", { name: "儲存紀錄" })).toBeVisible();
   await expect(page.getByRole("button", { name: /儲存，接/ })).toHaveCount(0);
 });
+
+test("今日進度不會讓流程頁出現橫向捲動", async ({ page }) => {
+  await page.goto("/work");
+  await expect(page.locator(".task-progress").first()).toBeAttached();
+  const spare = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(spare).toBe(0);
+});
