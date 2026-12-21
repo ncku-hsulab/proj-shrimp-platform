@@ -39,7 +39,8 @@ export function MobileMenu({ active, pending }: { active: string; pending: numbe
         <span className="nav-symbol">
           <Grid2x2 size={21} aria-hidden />
         </span>
-        更多{pending > 0 && <span className="pending-dot" />}
+        <span className="tab-caption">更多</span>
+        {pending > 0 && <span className="pending-dot" />}
       </button>
       <Dialog title="作業選單" open={open} onOpenChange={show}>
         <nav className="mobile-links" aria-label="作業導覽">

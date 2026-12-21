@@ -190,3 +190,16 @@ test("工作頁在窄螢幕沒有水平捲動，文字及控制元件可辨識",
       .toEqual([]);
   }
 });
+
+test("待產頁先列各步驟，點選即開啟該母蝦的下一個作業", async ({ page }) => {
+  await page.goto("/tasks/spawn/spawn");
+  const board = page.getByRole("region", { name: "產卵進度" });
+  await expect(board.getByRole("heading")).toHaveCount(4);
+  const task = board.locator(".spawn-task").filter({ hasText: "T-031" });
+  await task.getByRole("button", { name: "確認孵化" }).click();
+  const dialog = page.getByRole("dialog", { name: "確認孵化" });
+  await expect(dialog).toContainText("T-031");
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await board.locator(".spawn-task").filter({ hasText: "T-042" }).locator("button").first().click();
+  await expect(page.locator(".brood-main")).toContainText("T-042");
+});

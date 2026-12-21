@@ -332,6 +332,20 @@ main.page:has(.workflow) {
     margin: 0 0 2px;
   }
 }
+/* The longest list still clears the tab bar on a 568 px tall phone. */
+@media (max-width: 540px) and (max-height: 580px) {
+  .workflow {
+    --space: 6px;
+    --row: 38px;
+  }
+  .workflow .route-bar {
+    min-height: 40px;
+    height: 40px;
+  }
+  .task-set h1 {
+    margin-bottom: 2px;
+  }
+}
 @media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
   .workflow {
     max-width: 720px;
@@ -396,5 +410,24 @@ main.page:has(.workflow) {
   }
   .cycle-actions {
     gap: 0;
+  }
+}
+
+/* Three across keeps every task above the tab bar on a phone lying down. */
+@media (max-width: 960px) and (max-height: 345px) and (orientation: landscape) {
+  .workflow {
+    --row: 41px;
+  }
+  .workflow .life-cycle {
+    width: min(100%, 67dvh);
+  }
+  .workflow .task-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workflow .task-links a {
+    padding-inline: 8px;
+  }
+  .workflow .task-links a > svg:last-child {
+    display: none;
   }
 }

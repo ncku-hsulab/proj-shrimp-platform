@@ -302,7 +302,7 @@ test("流程圖、最長任務清單及兩層入口在矮螢幕仍能完整顯�
         page.locator("#station-tasks").getByRole("heading", { name: stage }),
       ).toBeVisible();
       await noOverflow(page);
-      if (width <= 960) await link(page, "作業流程").click();
+      if (width <= 960) await link(page, "作業流程").last().click();
     }
   }
 });

@@ -88,8 +88,12 @@ function Assignments({ stage }: { stage: Stage }) {
         <span data-journey={"/tasks/" + stage + "/" + task}>{label}</span>
         {task === "receive" && !!waiting && <small>{waiting} 筆待簽收</small>}
         {progress && (
-          <small className="task-progress" data-complete={progress.done === progress.total}>
-            <span className="sr-only">今日已登記</span>
+          <small
+            id={"progress-" + stage + "-" + task}
+            className="task-progress"
+            data-complete={progress.done === progress.total}
+          >
+            <span className="sr-only">今日已登記 </span>
             {progress.done === progress.total && <Check size={14} aria-hidden />}
             {progress.done} / {progress.total}
           </small>
@@ -124,7 +128,13 @@ function Assignments({ stage }: { stage: Stage }) {
         </Link>
       );
     return (
-      <Link key={task} to="/tasks/$stage/$task" params={{ stage, task }}>
+      <Link
+        key={task}
+        to="/tasks/$stage/$task"
+        params={{ stage, task }}
+        aria-label={progress && label}
+        aria-describedby={progress && "progress-" + stage + "-" + task}
+      >
         {row}
       </Link>
     );
