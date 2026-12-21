@@ -10,11 +10,13 @@ import { startDraft, type Draft } from "./draft";
 import { Individual } from "./Individual";
 import { byTagOrPond, indexProfiles, pendingLabel, profileText, type Action } from "./records";
 import { Roster } from "./Roster";
+import { SpawnBoard } from "./SpawnBoard";
 import { BroodDrafts, useBroodDrafts } from "./BroodDrafts";
 import "./brood.css";
 
 interface Props {
   embedded?: boolean;
+  spawning?: boolean;
   board: Board;
   brood: BroodView;
   canWrite: boolean;
@@ -26,7 +28,15 @@ const filters = { active: "在場", pending: "待辦", retired: "已離場" };
 type Filter = keyof typeof filters;
 type Selection = { filter: Filter; term: string; id?: string; pond?: string; sex?: string };
 
-export function BroodPanel({ board, brood, canWrite, save, initialTag, embedded }: Props) {
+export function BroodPanel({
+  board,
+  brood,
+  canWrite,
+  save,
+  initialTag,
+  embedded,
+  spawning,
+}: Props) {
   const profiles = useMemo(() => indexProfiles(board, brood), [board, brood]);
   const [focus, setFocus] = useWorkspaceState("focusTag", "");
   const requested = useMemo<Selection>(() => {
@@ -89,9 +99,9 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag, embedded 
   );
   const selected = rows.find((p) => p.animal.id === selection.id) ?? rows[0];
 
-  function begin(action: Action, spawn?: BroodSpawn) {
+  function begin(action: Action, spawn?: BroodSpawn, owner = selected) {
     if (!canWrite) return;
-    const profile = action === "tag" ? undefined : selected;
+    const profile = action === "tag" ? undefined : owner;
     const id = action + ":" + (spawn?.id ?? profile?.animal.id ?? "new");
     if (!drafts[id])
       setDrafts((old) => ({ ...old, [id]: startDraft(board, action, profile, spawn) }));
@@ -128,7 +138,7 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag, embedded 
   const tools = canWrite && (
     <div className="brood-tools">
       <BroodDrafts drafts={drafts} drop={drop} resume={setKey} />
-      <Button variant="primary" size="sm" onClick={() => begin("tag")}>
+      <Button variant={spawning ? "secondary" : "primary"} size="sm" onClick={() => begin("tag")}>
         <Plus size={15} aria-hidden="true" />
         上眼標
       </Button>
@@ -144,6 +154,23 @@ export function BroodPanel({ board, brood, canWrite, save, initialTag, embedded 
         </RosterHeading>
       )}
 
+      {spawning && (
+        <SpawnBoard
+          profiles={profiles}
+          selected={selected?.animal.id}
+          pick={({ profile }) =>
+            setSelection({ filter: "pending", term: "", id: profile.animal.id })
+          }
+          begin={
+            canWrite
+              ? ({ profile, action, spawn }) => {
+                  setSelection({ filter: "pending", term: "", id: profile.animal.id });
+                  begin(action, spawn, profile);
+                }
+              : undefined
+          }
+        />
+      )}
       <div className="brood-workspace">
         <section className="brood-roster" aria-label="種蝦名冊">
           <div className="brood-searchbar">
