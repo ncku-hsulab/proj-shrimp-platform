@@ -141,6 +141,11 @@ export function details(event: Event) {
     append("移入 " + v.pond, fmt(v.count) + " 尾" + (v.sex ? " · " + sexNames[v.sex] : ""));
   if (lifecycle) {
     append("操作", statusAction[lifecycle.action]);
+    for (const g of lifecycle.groups ?? [])
+      append(
+        g.batch.name + " · " + sexNames[g.batch.sex ?? "mixed"],
+        fmt(g.count) + " 尾 · " + bases[g.basis],
+      );
     append("原因", lifecycle.reason);
   }
   if (brood) {

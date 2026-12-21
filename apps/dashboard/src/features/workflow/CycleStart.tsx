@@ -1,3 +1,4 @@
+import { InventoryReview } from "./InventoryReview";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -38,7 +39,22 @@ function Review({ pond, open }: { pond: Pond; open: () => void }) {
   );
 }
 
-export default function CycleStart({ initial, close }: { initial: string; close: () => void }) {
+export default function CycleStart({
+  initial,
+  inventory,
+  close,
+}: {
+  initial: string;
+  inventory: boolean;
+  close: () => void;
+}) {
+  return inventory ? (
+    <InventoryReview initial={initial} close={close} />
+  ) : (
+    <StartOptions initial={initial} close={close} />
+  );
+}
+function StartOptions({ initial, close }: { initial: string; close: () => void }) {
   const { board, site, edit, select } = useApp();
   const jump = useJump();
   const navigate = useNavigate();

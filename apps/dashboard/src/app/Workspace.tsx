@@ -51,7 +51,10 @@ export function Workspace({
   useEffect(() => watchChanges(api, client), [api, client]);
   const [site, setSite] = useWorkspaceState<Site>("site", () => initialSite(user));
   const [locations, setLocations] = useWorkspaceState("pondSelections", defaults);
-  const [cycleStart, setCycleStart] = useWorkspaceState<string | null>("cycleStart/" + site, null);
+  const [cycleStart, setCycleStart] = useWorkspaceState<{
+    code: string;
+    inventory: boolean;
+  } | null>("cycleStart/" + site, null);
   const [editor, setEditor] = useState<EditRequest>();
   const [event, setEvent] = useState<Event>();
   const { current, dismiss, notice } = useNotice();
@@ -150,7 +153,12 @@ export function Workspace({
       <Notice current={current} dismiss={dismiss} />
       <Suspense fallback={null}>
         {area === "work" && cycleStart !== null && (
-          <CycleStart key={site} initial={cycleStart} close={() => setCycleStart(null)} />
+          <CycleStart
+            key={site}
+            initial={cycleStart.code}
+            inventory={cycleStart.inventory}
+            close={() => setCycleStart(null)}
+          />
         )}
         {area === "work" && editor && (
           <Editor

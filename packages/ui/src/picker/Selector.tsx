@@ -28,6 +28,7 @@ type Props = Pick<AriaAttributes, "aria-label" | "aria-invalid"> & {
   icon?: (value: string) => ReactNode;
   renderOption?: (value: string) => ReactNode;
   triggerContent?: ReactNode;
+  menuHeader?: (close: () => void) => ReactNode;
 };
 
 // Option declarations supply data only. Labels, values and grouping stay
@@ -62,6 +63,7 @@ export function Selector({
   icon,
   renderOption,
   triggerContent,
+  menuHeader,
   className = "",
   ...aria
 }: Props) {
@@ -121,6 +123,7 @@ export function Selector({
           </button>
         }
       >
+        {menuHeader?.(() => show(false))}
         <OptionList
           items={items.filter((o) => !o.hidden && (!required || !!o.value))}
           label={label}

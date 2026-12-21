@@ -342,11 +342,12 @@ main.page:has(.workflow) {
   }
 }
 .cycle-actions {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
 }
-@media (max-width: 390px) {
+@media (max-width: 560px) {
   .workflow-header {
     gap: 4px;
     flex-wrap: wrap;

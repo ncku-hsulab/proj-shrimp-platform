@@ -155,7 +155,7 @@ export function LifecycleFields(props: DraftProps) {
             resume: "恢復後可繼續記錄同池期的作業。",
             disable: "停用後不能登記或移入。",
             enable: "啟用後此處為空池。",
-          }[fields.action as keyof typeof statusAction]
+          }[fields.action as (typeof choices)[number]]
         }
       </div>
       {["close", "disable"].includes(fields.action) && (

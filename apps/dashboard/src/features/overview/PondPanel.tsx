@@ -1,4 +1,4 @@
-import { CycleStartButton } from "@/components/CycleStartButton";
+import { InventoryNotice } from "./InventoryNotice";
 
 import { ArchiveSummary } from "./ArchiveSummary";
 import { Occupants, StaySummary } from "./Occupants";
@@ -262,20 +262,21 @@ export function PondPanel({
             )}
           </section>
         </>
+      ) : pending ? (
+        <InventoryNotice pond={p} preview={preview} />
       ) : (
         <div className="idle-pond stack">
-          <div>{pending ? <span className="chip">盤點待核</span> : <Status pond={p} />}</div>
+          <div>
+            <Status pond={p} />
+          </div>
           <p>
-            {pending
-              ? "歷史原表無法確認目前存量。核對批次與尾數後，登記首次入池即可開期。"
-              : !allowed
-                ? "目前沒有在養批次。"
-                : p.status === "empty"
-                  ? "可登記新批次，或從其他池缸移入。"
-                  : "啟用後即可重新登記放養。"}
+            {!allowed
+              ? "目前沒有在養批次。"
+              : p.status === "empty"
+                ? "可登記新批次，或從其他池缸移入。"
+                : "啟用後即可重新登記放養。"}
           </p>
-          {pending && !preview && <CycleStartButton code={p.code} />}
-          {allowed && !pending && (
+          {allowed && (
             <Button
               variant="primary"
               onClick={() => edit({ pond: p, kind: p.status === "empty" ? "stock" : "lifecycle" })}
@@ -289,7 +290,7 @@ export function PondPanel({
             type="button"
             onClick={() => jump.report(p, data?.cycles[0]?.id)}
           >
-            {data?.cycles.length ? "查看最近封存池期" : pending ? "查看歷史池段" : "池期報表"}
+            {data?.cycles.length ? "查看最近封存池期" : "池期報表"}
             <ArrowUpRight size={14} />
           </button>
         </div>

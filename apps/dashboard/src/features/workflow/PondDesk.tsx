@@ -1,4 +1,5 @@
-import { statusLabel } from "@/features/overview/inventory";
+import { useSteps } from "@/components/HistoricalLedger";
+import { statusNames } from "@/lib/farm";
 import { PondCode } from "@/components/PondCode";
 import { Selector, ScrollEdge, ScrollStart } from "@ui";
 import { useRef, useState, useLayoutEffect } from "react";
@@ -14,21 +15,10 @@ import { fmt, balance, writable } from "@/lib/farm";
 import "@/features/overview/overview.css";
 import "./desk.css";
 
-// Measure once per trip from the top. Opening a batch can increase the
-// scroll range, but it must not enlarge the title midway through a scroll.
+// A tiny scroll should complete the same transition as a long swipe.
 function trackHeading(pane: HTMLDivElement | null) {
   if (!pane) return;
-  let distance = 0;
-  let progress = 0;
-  const update = () => {
-    const top = Math.max(0, pane.scrollTop);
-    if (top === 0) distance = 0;
-    else if (!distance) distance = Math.min(36, pane.scrollHeight - pane.clientHeight);
-    const next = distance > 0 ? Math.min(1, top / distance) : 0;
-    if (progress === next) return;
-    progress = next;
-    pane.style.setProperty("--desk-scroll", String(next));
-  };
+  const update = () => pane.toggleAttribute("data-scrolled", pane.scrollTop > 0);
   update();
   pane.addEventListener("scroll", update, { passive: true });
   return () => pane.removeEventListener("scroll", update);
@@ -36,6 +26,7 @@ function trackHeading(pane: HTMLDivElement | null) {
 
 export function PondDesk() {
   const { site, board, selected, select, user, area: workspace } = useApp();
+  const history = useSteps();
   const compact = useCompact();
   const [rounds, setRounds] = useState(false);
   const [find, setFind] = useWorkspaceState("pondLookup", false);
@@ -56,6 +47,15 @@ export function PondDesk() {
   }, [fromLabel, consume]);
   const ponds = board.ponds.filter((p) => p.site === site);
   const zones = [...new Set(ponds.map((p) => p.zone))];
+  function latestLabel(code: string) {
+    const latest = history.data?.find((r) => r.pond === code || r.origin === code);
+    if (!latest) return history.isLoading ? "讀取中" : "尚無批次";
+    return (
+      latest.day.slice(5).replace("-", "/") +
+      " · " +
+      (latest.origin === code ? "移出" : latest.origin ? "移入" : latest.kind)
+    );
+  }
   function pick(code: string) {
     select(site, code);
     if (compact) openDetail();
@@ -99,7 +99,9 @@ export function PondDesk() {
                 <span>
                   {p.status === "active"
                     ? fmt(balance(p)) + " 尾"
-                    : statusLabel(p.pendingInventory, p.status)}
+                    : p.pendingInventory
+                      ? latestLabel(p.code)
+                      : statusNames[p.status]}
                 </span>
                 <ChevronRight size={16} />
               </button>

@@ -71,3 +71,49 @@ func TestPondOnlyRegistration(t *testing.T) {
 	}
 	o.reject(entry(pond, waterReading(7)), nil)
 }
+
+func TestConfirmInventory(t *testing.T) {
+	o := startOperations(t, ":memory:")
+	makeCmd := func(pond, action string, groups ...Stocking) Command {
+		return o.command("annan", pond, "", "03-15T09:00", Payload{Lifecycle: &Lifecycle{Action: action, Groups: groups}})
+	}
+	g := Stocking{Batch: Batch{Name: "甲", Sex: "female"}, Count: 23, Basis: "counted"}
+	o.reject(makeCmd("LR1", "inventory", g), ErrConflict)
+	if _, err := o.db.db.Exec("INSERT INTO source_records(site,pond,day,kind,source,fields) VALUES('annan','LR1','2025-03-01','水質','test','{}')"); err != nil {
+		t.Fatal(err)
+	}
+	o.reject(makeCmd("LR1", "inventory"), nil)
+	o.reject(makeCmd("LR1", "vacant", g), nil)
+	o.reject(makeCmd("LR1", "inventory", g, g), nil)
+	if !o.pond("annan", "LR1").PendingInventory || len(o.board().Batches) != 0 {
+		t.Fatal("partial inventory committed")
+	}
+	c := makeCmd("LR1", "inventory", g)
+	o.rejectAs(Actor{Name: "viewer", Role: "viewer"}, c, ErrForbidden)
+	result := o.save(c)
+	if !o.save(c).Duplicate || result.BatchID == "" {
+		t.Fatal("lost receipt")
+	}
+	p := o.pond("annan", "LR1")
+	if p.PendingInventory || p.CycleID == "" || len(p.Holdings) != 1 || p.Holdings[0].Count != 23 {
+		t.Fatal(p)
+	}
+	o.save(o.command("annan", "LR1", "", "03-15T09:30", waterReading(7)))
+	o.reject(makeCmd("LR1", "vacant"), ErrConflict)
+	g.Batch.ID = result.BatchID
+	other := g
+	other.Batch = Batch{Name: "乙"}
+	o.save(makeCmd("LR2", "inventory", g, other))
+	p = o.pond("annan", "LR2")
+	if len(p.Holdings) != 2 || len(o.board().Batches) != 2 {
+		t.Fatal(p)
+	}
+	stale := makeCmd("LR3", "inventory", g)
+	o.save(makeCmd("LR3", "vacant"))
+	o.reject(stale, ErrConflict)
+	o.reject(makeCmd("LR3", "inventory", g), ErrConflict)
+	if p = o.pond("annan", "LR3"); p.PendingInventory || p.CycleID != "" || p.Status != "empty" {
+		t.Fatal(p)
+	}
+	o.save(o.command("annan", "LR3", "", "03-15T10:00", stockBody("丙", 5)))
+}

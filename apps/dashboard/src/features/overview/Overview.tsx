@@ -1,5 +1,13 @@
 import { statusLabel } from "@/features/overview/inventory";
-import { useRef, useCallback, useDeferredValue, useMemo, useEffect, useState } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useEffect,
+  useState,
+} from "react";
 import { LayoutGrid, List, Box, SlidersHorizontal } from "lucide-react";
 import { changeView } from "@/app/routing/changeView";
 import { HeaderActions } from "@/app/HeaderActions";
@@ -64,6 +72,10 @@ export function Overview({ initialReplay = false }: { initialReplay?: boolean })
   const { pinned, pin, closeButton, openButton } = useFieldInspector();
   const [liveView, setView] = useWorkspaceState<"map" | "flat" | "list">("overviewView", "map");
   const view = reviewing && liveView === "list" ? "map" : liveView;
+  const [, setFieldList] = useWorkspaceState("fieldListVisible", false);
+  useLayoutEffect(() => {
+    setFieldList(view === "list");
+  }, [view, setFieldList]);
   const [filter, setFilter] = useWorkspaceState("overviewQuery-" + site, "");
   const [status, setStatus] = useWorkspaceState<PondFilter | "">("overviewStatus-" + site, "");
   const [request, locate] = useState(0);

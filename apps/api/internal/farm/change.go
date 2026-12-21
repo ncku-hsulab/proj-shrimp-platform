@@ -160,6 +160,9 @@ func (c *Change) leg(tx *sql.Tx, pond, batch, sex string, delta int, reason stri
 // Stock accepts an internal batch ID to split a single hatch among nursery tanks.
 // External stocking never trusts a client-supplied batch ID.
 func (c *Change) Stock(tx *sql.Tx, pond string, b Batch, count int) (string, error) {
+	return c.stockLeg(tx, pond, b, count, "stock")
+}
+func (c *Change) stockLeg(tx *sql.Tx, pond string, b Batch, count int, reason string) (string, error) {
 	b.Name = strings.TrimSpace(b.Name)
 	b.Genes = strings.TrimSpace(b.Genes)
 	if textTooLong(160, b.Genes) {
@@ -191,7 +194,7 @@ func (c *Change) Stock(tx *sql.Tx, pond string, b Batch, count int) (string, err
 	if err != nil {
 		return "", err
 	}
-	if err = c.leg(tx, pond, b.ID, b.Sex, count, "stock"); err != nil {
+	if err = c.leg(tx, pond, b.ID, b.Sex, count, reason); err != nil {
 		return "", err
 	}
 	c.BatchID = b.ID

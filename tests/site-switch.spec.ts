@@ -68,7 +68,7 @@ test("快速重開場域選單重設游標，關閉後 Tab 可前進", async ({ 
   await expect(list).toBeFocused();
   await expect(list.locator("[data-current]")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Tab");
-  await expect(list).toBeFocused();
+  await expect(menu.getByRole("group", { name: "切換工作區" }).locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Tab");
   await expect(toggle).toBeFocused();
@@ -114,4 +114,25 @@ test("浮動側欄不擋住場域按鈕，減少動態時可立即收回", async
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
+});
+
+test("場域選單切換作業與分析，清單固定側欄並沿用場別", async ({ page }) => {
+  await page.goto("/work");
+  const { trigger, menu } = controls(page);
+  await trigger.click();
+  await menu.getByRole("option", { name: "花蓮場" }).click();
+  await expect(trigger).toHaveAttribute("data-value", "hualien");
+  await trigger.click();
+  await menu.getByRole("button", { name: "分析" }).click();
+  await expect(page).toHaveURL("/dashboard");
+  const rail = page.locator(".masthead");
+  await page.getByRole("button", { name: "清單", exact: true }).click();
+  await expect(rail).toHaveAttribute("data-layout", "list");
+  await expect(page.locator(".rail")).toHaveCSS("border-radius", "0px");
+  await page.getByRole("button", { name: "平面", exact: true }).click();
+  await expect(rail).toHaveAttribute("data-layout", "canvas");
+  await trigger.click();
+  await menu.getByRole("button", { name: "作業" }).click();
+  await expect(page).toHaveURL("/work");
+  await expect(trigger).toHaveAttribute("data-value", "hualien");
 });

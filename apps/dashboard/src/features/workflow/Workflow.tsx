@@ -154,6 +154,7 @@ export function Workflow({ selected }: { selected?: Stage }) {
   const navigate = useNavigate();
   const [saved, set] = useWorkspaceState<Stage>("stage/" + site, "grow");
   const stage = selected ?? saved;
+  const pending = board.ponds.filter((p) => p.site === site && p.pendingInventory).length;
   const overview = compact && !selected;
   const ponds = board.ponds.filter((p) => inStage(p, site, overview ? "field" : stage));
   const active = ponds.filter((p) => p.status === "active").length;
@@ -176,7 +177,8 @@ export function Workflow({ selected }: { selected?: Stage }) {
           </h1>
           {writable(user, site) ? (
             <div className="cycle-actions">
-              <CycleStartButton />{" "}
+              {pending > 0 && <CycleStartButton inventory={"待盤點 " + pending + " 池"} />}
+              <CycleStartButton />
               <Link to="/tasks/$stage/$task" params={{ stage: "field", task: "water" }}>
                 <Droplets size={17} />
                 全場巡水

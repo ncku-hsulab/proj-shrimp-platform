@@ -20,7 +20,8 @@ export function Navigation({ logout }: { logout: () => void }) {
   const path = useRoutePath();
   const { active } = routeInfo(path);
   const compact = useCompact();
-  const layout = layoutFor(path);
+  const [fieldList] = useWorkspaceState("fieldListVisible", false);
+  const layout = layoutFor(path, fieldList);
   const [expanded, expand] = useWorkspaceState("rail/expanded", false);
   const action = expanded ? "收合側欄" : "展開側欄";
   function toggleRail() {

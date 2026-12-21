@@ -1,0 +1,148 @@
+.inventory-grid {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.inventory-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+}
+.inventory-grid button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  background: var(--surface);
+  padding: 15px 24px 15px 15px;
+  border-radius: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  transition: background var(--fast);
+}
+.inventory-grid button:hover {
+  background: var(--control);
+}
+.inventory-grid button svg {
+  position: absolute;
+  right: 10px;
+  top: 45%;
+}
+.inventory-grid small {
+  color: var(--muted);
+}
+.dialog.wide:has(.inventory-check) {
+  width: min(910px, 100%);
+}
+.dialog-head:has(.icon-btn:first-child) {
+  justify-content: flex-start;
+}
+.inventory-grid:empty:after {
+  content: "沒有符合的待盤點池位";
+  color: var(--muted);
+}
+.inventory-check,
+.inventory-rows {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.inventory-question {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inventory-summary {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 12px 16px 0;
+  min-width: 0;
+  font-size: 14px;
+}
+.inventory-summary > strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.inventory-summary p {
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+  line-height: 1.65;
+}
+.inventory-source {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: 95px 132px 1fr auto;
+  padding: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-source time,
+.inventory-source span:first-of-type {
+  color: var(--muted);
+}
+.inventory-source span:first-of-type {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.inventory-row {
+  display: grid;
+  align-items: end;
+  gap: 10px;
+  grid-template-columns: minmax(245px, 1fr) 105px 125px 96px 32px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.inventory-row input,
+.inventory-row .field {
+  width: 100%;
+  min-width: 0;
+}
+.inventory-rows > .btn {
+  justify-self: start;
+}
+.inventory-row > .btn {
+  padding: 0;
+  min-width: 0;
+  align-self: end;
+  height: 40px;
+}
+.inventory-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.inventory-footer .btn {
+  margin-left: auto;
+}
+@media (max-width: 770px) {
+  .inventory-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: relative;
+  }
+  .inventory-row .field:first-child {
+    grid-column: 1/-1;
+    margin-right: 36px;
+    width: auto;
+  }
+  .inventory-row > .btn {
+    position: absolute;
+    right: 0;
+    top: 23px;
+    width: 32px;
+  }
+  .inventory-source {
+    grid-template-columns: 1fr auto;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .inventory-summary {
+    padding-inline: 12px;
+  }
+  .inventory-source span {
+    overflow-wrap: anywhere;
+  }
+  .inventory-footer {
+    font-size: 13px;
+  }
+}

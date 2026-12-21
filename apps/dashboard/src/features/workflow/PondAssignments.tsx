@@ -160,7 +160,7 @@ export function PondAssignments({
               : "請檢查池況與在池批次。"
           }
         />
-        {needsStock && canWrite && <CycleStartButton />}
+        {needsStock && canWrite && <CycleStartButton inventory="盤點開期" />}
       </>
     );
   }
@@ -194,7 +194,9 @@ export function PondAssignments({
             if (visible.length === 1) begin(visible[0]);
           }}
         />
-        {task !== "stock" && all.some((p) => p.pendingInventory) && <CycleStartButton />}
+        {task !== "stock" && all.some((p) => p.pendingInventory) && (
+          <CycleStartButton inventory="盤點開期" />
+        )}
         {canWrite && hasCycle && mode && (
           <Button size="sm" disabled={daily && !feed.valid} onClick={() => show(true)}>
             <Rows3 size={16} />

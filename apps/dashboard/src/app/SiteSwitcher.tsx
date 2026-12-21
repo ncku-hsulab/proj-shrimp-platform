@@ -1,6 +1,7 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { Selector } from "@ui";
+import { ChevronDown, ChartNoAxesCombined, ListChecks } from "lucide-react";
+import { Selector, Segments } from "@ui";
 import { useApp } from "./context";
 import { changeView } from "./routing/changeView";
 import { sites } from "@/lib/farm";
@@ -8,7 +9,8 @@ import type { Site } from "@/api/client";
 import { useCollapsedHeading } from "./routing/useCollapsedHeading";
 
 export function SiteSwitcher({ path }: { path: string }) {
-  const { board, site, select } = useApp();
+  const { board, site, select, area } = useApp();
+  const navigate = useNavigate();
   const { title, collapsed } = useCollapsedHeading(path, site);
   const [cursor, setCursor] = useState<"pointer" | "keyboard" | null>(null);
   const available = (Object.keys(sites) as Site[])
@@ -39,6 +41,39 @@ export function SiteSwitcher({ path }: { path: string }) {
       <Selector
         className="site-switch"
         aria-label="切換場域"
+        menuHeader={(close) => (
+          <div className="site-areas">
+            <Segments
+              name="切換工作區"
+              indicator="capsule"
+              value={area === "browse" ? "browse" : "work"}
+              items={[
+                {
+                  value: "work",
+                  label: (
+                    <>
+                      <ListChecks size={15} />
+                      作業
+                    </>
+                  ),
+                },
+                {
+                  value: "browse",
+                  label: (
+                    <>
+                      <ChartNoAxesCombined size={15} />
+                      分析
+                    </>
+                  ),
+                },
+              ]}
+              choose={(next) => {
+                close();
+                void navigate({ to: next === "browse" ? "/dashboard" : "/work" });
+              }}
+            />
+          </div>
+        )}
         value={site}
         onValueChange={(value) => {
           const next = available.find((code) => code === value);

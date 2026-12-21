@@ -7,6 +7,7 @@ export const movementLabels: Record<string, string> = {
   harvest: "收成",
   tag: "上眼標",
   stock: "放養",
+  inventory: "盤點開期",
 };
 
 export function groupLegs(legs: Leg[]) {
@@ -204,12 +205,18 @@ export function buildFlow(
     const inbound = orderByReceive.get(eventId);
     const oneReason = group.every((l) => l.reason === reason);
     const local = group.every((l) => l.site === first.site);
-    if (reason === "stock" && incoming > 0 && !out && oneReason && local) {
+    if (
+      (reason === "stock" || reason === "inventory") &&
+      incoming > 0 &&
+      !out &&
+      oneReason &&
+      local
+    ) {
       const start = put({
         id: "start/" + eventId,
         kind: "stock",
         column: 0,
-        title: "放養",
+        title: movementLabels[reason],
         caption: sites[first.site],
         value: countText(incoming),
         entries: [group],

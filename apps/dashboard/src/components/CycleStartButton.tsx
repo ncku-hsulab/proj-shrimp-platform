@@ -5,7 +5,7 @@ import { useApp } from "@/app/context";
 import { useWorkspaceWriter } from "@/app/state";
 import { writable } from "@/lib/farm";
 
-export function CycleStartButton({ code = "" }: { code?: string }) {
+export function CycleStartButton({ code = "", inventory }: { code?: string; inventory?: string }) {
   const { site, user, area } = useApp();
   const write = useWorkspaceWriter();
   const navigate = useNavigate();
@@ -14,12 +14,12 @@ export function CycleStartButton({ code = "" }: { code?: string }) {
     <Button
       size="sm"
       onClick={() => {
-        write("cycleStart/" + site, code);
+        write("cycleStart/" + site, { code, inventory: !!inventory });
         if (area !== "work") void navigate({ to: "/work" });
       }}
     >
       <CalendarPlus size={16} aria-hidden />
-      {area === "work" ? "建立池期" : "前往建立池期"}
+      {inventory ?? (area === "work" ? "建立池期" : "前往建立池期")}
     </Button>
   );
 }

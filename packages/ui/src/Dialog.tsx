@@ -1,7 +1,7 @@
 import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import * as Radix from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { type DialogOrigin } from "./useDialogOrigin";
 import { useDialogMotion } from "./useDialogMotion";
@@ -22,6 +22,8 @@ export interface DialogProps {
   origin?: DialogOrigin;
   textSizeControl?: boolean;
   searchInput?: RefObject<HTMLInputElement | null>;
+  onBack?: () => void;
+  backLabel?: string;
   headerAction?: ReactNode;
   onExited?: () => void;
 }
@@ -59,6 +61,8 @@ function DialogLayer({
   drawer,
   origin,
   headerAction,
+  onBack,
+  backLabel,
   textSizeControl,
   searchInput,
 }: DialogProps) {
@@ -158,6 +162,17 @@ function DialogLayer({
               <>
                 <div aria-hidden="true" className="sheet-grip" {...handle} />
                 <header className="dialog-head" {...handle}>
+                  {onBack && (
+                    <Button
+                      className="icon-btn"
+                      variant="ghost"
+                      aria-label={backLabel ?? "返回"}
+                      onClick={onBack}
+                      disabled={busy}
+                    >
+                      <ChevronLeft size={18} />
+                    </Button>
+                  )}
                   <div>
                     <Radix.Title>
                       {origin && title.startsWith(origin.label) ? (

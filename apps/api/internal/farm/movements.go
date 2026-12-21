@@ -47,8 +47,9 @@ type Harvest struct {
 	WeightKg    *float64 `json:"weightKg,omitempty" exclusiveMinimum:"0"`
 }
 type Lifecycle struct {
-	Action string `json:"action" enum:"hold,resume,close,disable,enable"`
-	Reason string `json:"reason,omitempty" maxLength:"400"`
+	Groups []Stocking `json:"groups,omitempty" maxItems:"32"`
+	Action string     `json:"action" enum:"hold,resume,close,disable,enable,inventory,vacant"`
+	Reason string     `json:"reason,omitempty" maxLength:"400"`
 }
 
 func (c *Change) allocate(tx *sql.Tx, dest []Allocation, total int, reason string) error {
@@ -183,6 +184,12 @@ func (c *Change) harvest(tx *sql.Tx, h Harvest) (string, error) {
 	return fmt.Sprintf("收成 %d 尾 · %g g／尾 → %s", h.Count, h.MeanWeightG, h.Destination), nil
 }
 func (c *Change) lifecycle(tx *sql.Tx, l Lifecycle) (string, error) {
+	if l.Action == "inventory" || l.Action == "vacant" {
+		return c.confirmInventory(tx, l)
+	}
+	if len(l.Groups) > 0 {
+		return "", errors.New("只有首次盤點可填寫在池群體")
+	}
 	var p state
 	var err error
 	if l.Action == "enable" {

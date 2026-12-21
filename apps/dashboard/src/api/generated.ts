@@ -1504,7 +1504,8 @@ export interface components {
         };
         Lifecycle: {
             /** @enum {string} */
-            action: "hold" | "resume" | "close" | "disable" | "enable";
+            action: "hold" | "resume" | "close" | "disable" | "enable" | "inventory" | "vacant";
+            groups?: components["schemas"]["Stocking"][] | null;
             reason?: string;
         };
         Lineage: {

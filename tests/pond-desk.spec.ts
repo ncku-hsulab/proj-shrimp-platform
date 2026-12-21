@@ -32,12 +32,12 @@ test("依池登記捲動時保留池號與標籤，開啟 QR 後仍在原處", a
   expect((await position(location)).top).toBeGreaterThan(start.bottom);
 
   await scroll(pane, 18);
-  await expect.poll(headingHeight).toBeLessThan(start.height);
+  await expect.poll(headingHeight).toBeCloseTo(start.height * 0.65, 1);
   const middle = await headingHeight();
   // The first row should move exactly as much as the scroller, even mid-collapse.
   expect(Math.abs((await position(lot)).top + (await scrollTop()) - row.top)).toBeLessThan(1);
   await scroll(pane, 92);
-  await expect.poll(headingHeight).toBeLessThan(middle);
+  await expect.poll(headingHeight).toBeCloseTo(middle, 1);
   const compact = await position(heading);
   const subtitle = await position(location);
   expect(compact.top).toBeGreaterThanOrEqual((await position(pane)).top);

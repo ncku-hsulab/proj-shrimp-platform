@@ -211,6 +211,7 @@ export function Reports() {
           <h3>{p.code} 現況待盤點</h3>
           <p>請先核對在養批次與尾數，再登記入池。</p>
           <div className="toolbar">
+            <CycleStartButton inventory="核對在池批次" code={p.code} />
             <CycleStartButton code={p.code} />
             <Button variant="ghost" onClick={() => jump.archive(p)}>
               查看本池原表

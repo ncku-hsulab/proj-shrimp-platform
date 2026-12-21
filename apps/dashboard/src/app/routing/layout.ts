@@ -12,6 +12,7 @@ const layouts: Readonly<Record<string, Layout>> = {
   "/month": "list",
 };
 
-export function layoutFor(path: string): Layout {
+export function layoutFor(path: string, fieldList = false): Layout {
+  if (fieldList && (path === "/dashboard" || path === "/history")) return "list";
   return layouts[path] ?? "page";
 }

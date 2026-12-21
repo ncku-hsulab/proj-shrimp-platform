@@ -9,7 +9,7 @@ import { Loading, Problem } from "./States";
 import { RosterPager, useRosterPage } from "./RosterPager";
 import "./historical-ledger.css";
 
-function useSteps() {
+export function useSteps() {
   const { site, user, api } = useApp();
   return useQuery({
     queryKey: ["reconstructed", site],

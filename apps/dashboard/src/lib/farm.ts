@@ -40,6 +40,8 @@ export const journals = {
   monthly: "池月記",
 };
 export const statusAction = {
+  inventory: "在養盤點",
+  vacant: "空池確認",
   hold: "轉為蓄養",
   resume: "恢復養殖",
   close: "清池封存",
