@@ -257,6 +257,8 @@ type Filter struct {
 	Before string `query:"before" maxLength:"64"`
 	Limit  int    `query:"limit" default:"60" minimum:"1" maximum:"300"`
 	Audit  bool   `query:"audit"`
+	// Samples sent out whose result has not come back.
+	AwaitingResult bool `query:"awaitingResult" doc:"只列尚待回報的送檢紀錄"`
 }
 type Page struct {
 	Items []Event `json:"items" nullable:"false"`
@@ -302,6 +304,9 @@ func readEvents(tx *sql.Tx, f Filter, diary bool) (Page, error) {
 	}
 	if f.Kind != "" {
 		add("e.kind=?", f.Kind)
+	}
+	if f.AwaitingResult {
+		add("e.kind='lab' AND json_extract(e.payload,'$.lab.result')='pending'")
 	}
 	extra := ""
 	if f.Search != "" {

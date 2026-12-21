@@ -67,7 +67,8 @@ test.describe("手機登記", () => {
     await expect(page.locator(".shift-toggle")).toContainText("12/17");
     const first = page.locator(".feed-station");
     const keys = first.locator(".feed-shelf .material-key");
-    await keys.nth(0).tap();
+    await expect(keys.first()).toHaveAccessibleName("育成 3 號");
+    await button(page, "育成 2 號").tap();
     const offered = first.locator("[name=offered]");
     await offered.fill("120.5");
     await button(page, "增加實投量").tap();

@@ -218,6 +218,9 @@ func TestTraceableCoverageOfIncidentJournalAndLab(t *testing.T) {
 	o.save(o.command(site, pond, "", "03-01T08:00", journal))
 	sample := LabRecord{Reference: "test-reference", Item: "示例測項", Result: "pending"}
 	submitted := o.save(o.command(site, pond, lot, "03-02T08:00", Payload{Lab: &sample}))
+	if waiting := o.events(Filter{Site: site, AwaitingResult: true}).Items; len(waiting) != 1 || waiting[0].ID != submitted.ID {
+		t.Fatalf("sent sample is not awaiting: %+v", waiting)
+	}
 	sample.Result = "negative"
 	sample.ReportDate = "2028-03-01"
 	result := o.command(site, pond, lot, "03-02T08:00", Payload{Lab: &sample})
@@ -228,6 +231,9 @@ func TestTraceableCoverageOfIncidentJournalAndLab(t *testing.T) {
 	current := o.events(Filter{Kind: "lab", Batch: lot}).Items
 	if len(current) != 1 || current[0].Supersedes != submitted.ID || current[0].Data.Lab.Result != "negative" {
 		t.Fatalf("latest lab report not visible %+v", current)
+	}
+	if waiting := o.events(Filter{Site: site, AwaitingResult: true}).Items; len(waiting) != 0 {
+		t.Fatalf("reported sample still awaiting: %+v", waiting)
 	}
 }
 

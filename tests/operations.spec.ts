@@ -73,7 +73,8 @@ test("場域圖切換、鍵盤操作及回頁保留選池，不重取新鮮資�
 test("虛擬列表逐頁讀取，保留捲動位置、查詢條件與快取", async ({ page }) => {
   let count = 0;
   page.on("request", (r) => {
-    if (r.url().includes("/api/v1/events")) count++;
+    // The workflow page reads open lab samples on its own.
+    if (r.url().includes("/api/v1/events") && !r.url().includes("awaitingResult")) count++;
   });
   await page.goto("/records");
   const win = page.locator(".log-window");

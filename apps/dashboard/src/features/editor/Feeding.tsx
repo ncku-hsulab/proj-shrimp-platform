@@ -134,7 +134,8 @@ export function Feeding({ draft, request, change }: DraftProps) {
     setFocus(null);
   }
   function shelf(choose: (m: FeedOption) => void) {
-    if (catalog.isPending || (!items.length && (archive.isLoading || recent.isLoading)))
+    // The order depends on recent use. Never move a feed under a finger.
+    if (catalog.isPending || archive.isLoading || recent.isLoading)
       return (
         <output className="feed-shelf feed-waiting" aria-label="讀取餌料">
           <span />

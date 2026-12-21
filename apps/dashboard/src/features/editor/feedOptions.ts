@@ -12,12 +12,15 @@ export function feedOptions(known: Material[], rows: SourceRecord[], previous: E
   const result: FeedOption[] = known
     .filter((m) => m.active && !isAdditive(m))
     .map((material) => ({ ...material, material }));
+  // Newest first, so the shelf opens with what this pond was last given.
+  const used: string[] = [];
   function add(
     code: string,
     category: Material["category"],
     source: string,
     unit: Material["unit"] = "g",
   ) {
+    if (code) used.push(code);
     if (
       !code ||
       code.length > 80 ||
@@ -35,10 +38,11 @@ export function feedOptions(known: Material[], rows: SourceRecord[], previous: E
   }
   for (const e of previous) {
     for (const l of e.data.observation?.feed?.lines ?? []) {
-      if (!l.material) add(l.code, "feed", "曾用 · " + e.at.slice(0, 10), l.unit);
+      if (l.material) used.push(l.code);
+      else add(l.code, "feed", "曾用 · " + e.at.slice(0, 10), l.unit);
     }
   }
-  for (const row of rows) {
+  for (const row of rows.toSorted((a, b) => b.day.localeCompare(a.day))) {
     if (row.kind === "月料號") {
       for (const code of (row.fields["月料號"] ?? "").split("+"))
         if (/^(粉|\d+)$/.test(code.trim())) add(code.trim(), "feed", row.day);
@@ -60,7 +64,15 @@ export function feedOptions(known: Material[], rows: SourceRecord[], previous: E
       }
     }
   }
-  return result;
+  const rank = new Map<FeedOption, number>();
+  for (const item of result) {
+    const at = used.findIndex((code) => sameCode(code, item.code) || sameCode(code, item.name));
+    rank.set(item, at < 0 ? Infinity : at);
+  }
+  return result.toSorted((a, b) => {
+    const [x, y] = [rank.get(a) ?? Infinity, rank.get(b) ?? Infinity];
+    return x === y ? 0 : x - y;
+  });
 }
 
 export function portionPatch(item: FeedOption): Fields {

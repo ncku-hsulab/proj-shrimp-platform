@@ -48,6 +48,7 @@ import {
 } from "@/lib/workflow";
 import { writable } from "@/lib/farm";
 import { stageProgress, taskProgress } from "@/lib/progress";
+import { useAwaitingResults } from "./AwaitingResults";
 import { SiteDrafts } from "./SiteDrafts";
 import { Cycle } from "./Cycle";
 import "./workflow.css";
@@ -80,6 +81,7 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
   const { site, board } = useApp();
   const write = useWorkspaceWriter();
   const { waiting, openReceipts } = useReceipts();
+  const awaiting = useAwaitingResults(board.ponds.filter((p) => inStage(p, site, stage)));
   const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
   function taskRow(task: Action) {
     const Icon = icons[task];
@@ -90,6 +92,12 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
         <Icon size={20} />
         <span data-journey={"/tasks/" + stage + "/" + task}>{label}</span>
         {task === "receive" && !!waiting && <small>{waiting} 筆待簽收</small>}
+        {task === "lab" && awaiting.items.length > 0 && (
+          <small id={"progress-" + stage + "-lab"}>
+            {awaiting.items.length}
+            {awaiting.more && "+"} 筆待回報
+          </small>
+        )}
         {progress && (
           <small
             id={"progress-" + stage + "-" + task}
@@ -129,8 +137,12 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
         key={task}
         to="/tasks/$stage/$task"
         params={{ stage, task }}
-        aria-label={progress && label}
-        aria-describedby={progress && "progress-" + stage + "-" + task}
+        aria-label={label}
+        aria-describedby={
+          progress || (task === "lab" && awaiting.items.length > 0)
+            ? "progress-" + stage + "-" + task
+            : undefined
+        }
       >
         {row}
       </Link>

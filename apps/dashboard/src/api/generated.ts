@@ -3022,6 +3022,8 @@ export interface operations {
                 before?: string;
                 limit?: number;
                 audit?: boolean;
+                /** @description 只列尚待回報的送檢紀錄 */
+                awaitingResult?: boolean;
             };
             header?: never;
             path?: never;
