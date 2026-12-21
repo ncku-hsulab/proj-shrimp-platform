@@ -51,8 +51,8 @@ test.describe("單手填寫", () => {
   test("拖曳才調整，直向滑動或中斷都不改寫，輕點仍可精確輸入", async ({ page }) => {
     await openTask(page, "feed");
     const field = page.getByRole("spinbutton", { name: "實投量" });
-    await expect(field).toHaveAccessibleDescription(/單位 g/);
     await page.locator(".material-key").first().tap();
+    await expect(field).toHaveAccessibleDescription(/單位 g/);
     const client = await page.context().newCDPSession(page);
     try {
       async function drag(dx: number, dy: number, cancel = false) {

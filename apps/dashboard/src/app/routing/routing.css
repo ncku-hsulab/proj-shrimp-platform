@@ -363,11 +363,29 @@
     [data-flow-label="stage"]:not([data-carry], [inert] *) {
     view-transition-name: flow-stage;
   }
+  /* The stage clears the task's path first. On return, let the task lead. */
+  :root:active-view-transition-type(flow-step) {
+    --route-duration: 480ms;
+  }
   ::view-transition-group(flow-work),
-  ::view-transition-group(flow-stage) {
+  ::view-transition-group(flow-stage),
+  :root:active-view-transition-type(flow-step)::view-transition-group(route-word) {
     z-index: 3;
-    animation-duration: 320ms;
-    animation-timing-function: cubic-bezier(0.26, 0.78, 0.12, 1);
+    animation-duration: 490ms;
+    animation-timing-function: cubic-bezier(0.32, 0.06, 0.23, 1);
+  }
+  :root:active-view-transition-type(flow-step):active-view-transition-type(
+      advance
+    )::view-transition-group(route-word),
+  :root:active-view-transition-type(flow-step):active-view-transition-type(
+      return
+    )::view-transition-group(flow-stage) {
+    animation-duration: 550ms;
+    animation-timing-function: cubic-bezier(0.45, 0.04, 0.26, 1);
+  }
+  :root:active-view-transition-type(flow-step)::view-transition-old(root),
+  :root:active-view-transition-type(flow-step)::view-transition-new(root) {
+    animation-duration: 470ms;
   }
   :root:active-view-transition-type(site)::view-transition-old(root),
   :root:active-view-transition-type(site)::view-transition-new(root) {

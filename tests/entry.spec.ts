@@ -65,22 +65,25 @@ test.describe("手機登記", () => {
     await openTask(page, "feed");
     await page.getByRole("checkbox", { name: /跨夜投餵/ }).check();
     await expect(page.locator(".shift-toggle")).toContainText("12/17");
-    const first = page.locator(".feed-portion").first();
-    const keys = first.locator(".material-key");
+    const first = page.locator(".feed-station");
+    const keys = first.locator(".feed-shelf .material-key");
     await keys.nth(0).tap();
     const offered = first.locator("[name=offered]");
     await offered.fill("120.5");
     await button(page, "增加實投量").tap();
     await expect(offered).toHaveValue("121.5");
-    await keys.nth(1).tap();
+    await button(page, "更換餌料").tap();
+    await button(page, "育成 3 號").tap();
     const confirm = page.getByRole("dialog", { name: /換料後/ });
     await confirm.getByRole("button", { name: "取消" }).tap();
     await expect(confirm).toHaveCount(0);
-    await expect(keys.nth(0)).toHaveAttribute("aria-pressed", "true");
-    await keys.nth(1).tap();
+    await button(page, "返回").tap();
+    await expect(first.locator(".feed-selected strong")).toHaveText("育成 2 號");
+    await button(page, "更換餌料").tap();
+    await button(page, "育成 3 號").tap();
     await button(page, "保留用量").tap();
     await expect(confirm).toHaveCount(0);
-    await expect(keys.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(first.locator(".feed-selected strong")).toHaveText("育成 3 號");
     await expect(offered).toHaveValue("121.5");
     await choose(first.getByRole("combobox", { name: "單位" }), "kg");
     const units = page.getByRole("dialog", { name: /單位改為/ });
@@ -89,18 +92,24 @@ test.describe("手機登記", () => {
     await expect(units).toHaveCount(0);
     await expect(offered).toHaveValue("");
     await offered.fill("0.128");
+    await button(page, "完成此項").tap();
     await button(page, "加入混料").tap();
-    const second = page.locator(".feed-portion").nth(1);
+    const second = page.locator(".feed-station");
     await expect(second.locator(".material-key").first()).toBeFocused();
-    await expect(second).toBeInViewport({ ratio: 0.99 });
+    await expect(second.locator(".feed-shelf")).toBeInViewport({ ratio: 0.99 });
     await expect(second.getByRole("button", { name: "育成 3 號" })).toHaveCount(0);
     await second.locator(".material-key").first().tap();
     await second.locator("[name=offered]").fill("0");
+    await button(page, "完成此項").tap();
+    const rows = page.locator(".feed-summary");
+    await expect(rows).toHaveCount(2);
+    await expect(page.locator("[name=offered]")).toHaveCount(0);
     await button(page, "移除餌料 1").tap();
-    await expect(first.locator("[name=offered]")).toHaveValue("0");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("0 g");
     await button(page, "復原").tap();
-    await expect(offered).toHaveValue("0.128");
-    await expect(second.locator("[name=offered]")).toHaveValue("0");
+    await expect(rows.first()).toContainText("0.128 kg");
+    await expect(rows.nth(1)).toContainText("0 g");
     const sent = page.waitForRequest(
       (r) => r.method() === "POST" && r.url().endsWith("/api/v1/feed"),
     );
@@ -119,22 +128,17 @@ test.describe("手機登記", () => {
     });
     expect(request.postData()).not.toContain("localKey");
   });
-  test("必填漏填時開啟對應品項，手輸料號可回到圖示選擇", async ({ page }) => {
+  test("必填漏填時提示選擇餌料，手輸料號可回到圖示選擇", async ({ page }) => {
     await openTask(page, "feed");
-    const panel = page.locator(".picker-surface");
     await button(page, "儲存紀錄").tap();
-    await expect(panel.getByRole("alert")).toContainText("請選擇料號");
-    await panel.getByRole("option", { name: "手動輸入料號" }).tap();
+    await expect(page.getByRole("alert")).toContainText("請選擇餌料");
+    await button(page, "手動輸入料號").tap();
     const free = page.locator("input[name=code]");
     await expect(free).toBeVisible();
     await free.fill("QA-01");
     await button(page, "從品項選取").tap();
-    await choose(page.getByRole("combobox", { name: "料號或名稱" }), {
-      label: "育成 2 號 育成顆粒料",
-    });
-    await expect(
-      page.getByRole("button", { name: "育成 2 號", exact: true, pressed: true }),
-    ).toBeVisible();
+    await button(page, "育成 2 號").tap();
+    await expect(page.locator(".feed-selected strong")).toHaveText("育成 2 號");
     await expect(
       page.locator(
         "select, datalist, input[type=date], input[type=time], input[type=datetime-local]",
@@ -184,18 +188,20 @@ test.describe("小螢幕快速登記", () => {
         .getByRole("button", { name: new RegExp("^" + code + " ") })
         .tap();
       await expect(page.locator(".dialog")).toHaveCSS("transform", "none");
-      await page.locator(".material-key").first().tap();
+      if (site === "annan") await page.locator(".material-key").first().tap();
+      else await expect(page.locator(".feed-hero")).toContainText("秤重料號");
       await page.locator("input[name=offered]").fill("1234.56");
+      await button(page, "完成此項").tap();
       await button(page, "加入混料").tap();
-      const portion = page.locator(".feed-portion").nth(1);
-      await expect(portion).toBeInViewport({ ratio: 0.99 });
-      await expect(portion.locator("input[name=offered]")).toBeInViewport({ ratio: 0.99 });
-      await portion.getByRole("combobox").first().tap();
-      const layer = page.locator(".picker-surface");
-      await expect(layer).toBeVisible();
-      await expect(layer.getByRole("option", { selected: true })).toHaveCount(0);
-      await expect(layer.getByRole("option", { name: "選擇品項" })).toHaveCount(0);
-      await expect(layer.locator(".material-description").first()).toBeVisible();
+      await expect(page.locator(".feed-shelf .material-key").first()).toBeInViewport({
+        ratio: 0.99,
+      });
+      await expect(page.locator("input[name=offered]")).toHaveCount(0);
+      await expect(page.locator(".feed-shelf")).not.toContainText("選擇品項");
+      await page.locator(".feed-shelf .material-key").first().tap();
+      await expect(page.locator(".feed-portion")).toHaveCount(1);
+      await expect(page.locator("input[name=offered]")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator("input[name=offered]")).toHaveValue("");
     });
   }
 });

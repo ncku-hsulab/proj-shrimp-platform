@@ -3,7 +3,7 @@ import { AlertTriangle, Info } from "lucide-react";
 import { Field, Disclosure } from "@ui";
 import { useApp } from "@/app/context";
 import { ActivityTime } from "./ActivityTime";
-import { FeedTime } from "./FeedTime";
+
 import { OperationFields } from "./OperationFields";
 import { useRecordForm, type RecordFormProps } from "./useRecordForm";
 
@@ -87,16 +87,7 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
             </button>
           </div>
         )}
-        {kind === "feed" ? (
-          <FeedTime
-            day={request.feedDay}
-            workDay={draft.values.day}
-            setDay={(v) => change("values", { ...draft.values, day: v })}
-            value={draft.when}
-            allowOvernight={request.pond.site === "annan"}
-            change={(v) => change("when", v)}
-          />
-        ) : (
+        {kind !== "feed" && (
           <ActivityTime
             value={draft.when}
             latestAt={
@@ -132,7 +123,7 @@ export function RecordForm({ id, ...props }: RecordFormProps & { id: string }) {
           request={{ ...request, pond: current ?? request.pond }}
           change={change}
         />
-        {kind === "additive" && !isolated ? (
+        {(kind === "additive" || kind === "feed") && !isolated ? (
           <Disclosure className="span" label="備註" initial={!!draft.values.note}>
             {note}
           </Disclosure>

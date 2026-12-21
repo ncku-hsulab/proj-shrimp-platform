@@ -1,0 +1,165 @@
+.dialog.wide:has(.editor-fields[data-kind="feed"]) {
+  width: min(692px, 100%);
+}
+.editor-fields[data-kind="feed"] {
+  gap: 10px;
+}
+.feeding .meal-plan {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+}
+.meal-plan .pause-feed {
+  margin-left: auto;
+}
+.feed-station,
+.feed-inventory {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.feed-station {
+  padding: 14px 2px 4px;
+  border-top: 1px solid var(--line);
+}
+.feed-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  gap: 10px;
+}
+.feed-shelf .material-key {
+  background: var(--field-fill);
+  padding: 12px 5px;
+  justify-content: center;
+  gap: 5px;
+}
+.feed-shelf .material-key:hover {
+  background: var(--hover);
+}
+.feed-shelf .material-key strong,
+.feed-hero strong,
+.feed-edit strong {
+  overflow-wrap: anywhere;
+}
+.feed-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.feed-mark .material-mark {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+}
+.feed-inventory > .btn,
+.feed-station > .btn {
+  justify-self: start;
+}
+.feed-inventory .split {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feed-detail-head,
+.feed-detail-end,
+.feed-summary,
+.feed-edit,
+.feed-hero,
+.feed-selected,
+.feed-hero small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feed-detail-head {
+  justify-content: space-between;
+}
+.feed-detail-end {
+  justify-content: flex-end;
+}
+.feed-hero {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.feed-selected {
+  min-height: 0;
+  padding: 0;
+  flex-direction: row;
+  background: none;
+  font-size: 20px;
+}
+.feed-hero small {
+  color: var(--muted);
+}
+.feed-portion .step-control {
+  width: min(75%, 340px);
+}
+.feed-summary {
+  border-radius: 15px;
+  background: var(--field-fill);
+}
+.feed-edit {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  text-align: left;
+}
+.feed-edit span:not(.feed-mark) {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.feed-summary .btn {
+  color: var(--muted);
+}
+.feed-summary:hover {
+  background: var(--hover);
+}
+@media (max-width: 520px) {
+  .feed-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .feed-shelf .material-key strong {
+    font-size: 13px;
+  }
+  .feed-shelf .material-key small {
+    font-size: 11px;
+  }
+  .feed-edit {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .feed-hero {
+    gap: 4px;
+  }
+  .feeding .meal-plan {
+    gap: 4px;
+  }
+}
+
+.feed-context {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.feed-mark .material-mark {
+  width: 100%;
+  height: 100%;
+}
+.feed-inventory .material-key small {
+  font-size: 12px;
+}
+.feed-detail-end .btn {
+  background: var(--ink);
+  color: var(--paper);
+}
+@container (min-width:600px) {
+  .feed-context {
+    grid-template-columns: 1fr 1.18fr;
+    gap: 18px;
+  }
+  .feed-context .feed-at {
+    grid-column: auto;
+  }
+}

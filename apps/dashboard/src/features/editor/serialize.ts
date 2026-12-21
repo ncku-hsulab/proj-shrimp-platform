@@ -1,3 +1,4 @@
+import { chosenLines, feedIssue } from "./feedOptions";
 import { pondOnlyEntry } from "@/lib/workflow";
 import type { Command } from "@/api/commands.generated";
 import type { Board, Entry } from "@/api/types";
@@ -36,6 +37,12 @@ export function serialize(
       throw new Error("此群體只有 " + source.count + " 尾，請重新核對");
     entry.batchId = source.batchId;
     entry.sex = source.sex;
+  }
+  if (kind === "feed") {
+    const lines = chosenLines(draft.lines);
+    const issue = feedIssue(lines, fields.stopped === "true");
+    if (issue) throw new Error(issue);
+    draft = { ...draft, lines };
   }
   const command =
     kind === "stock" || kind === "move" || kind === "harvest" || kind === "lifecycle"

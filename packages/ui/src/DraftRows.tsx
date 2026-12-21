@@ -7,12 +7,12 @@ import "./draft-rows.css";
 
 // Keep a removed draft line until another edit to that list. Never roll back
 // another field, or put old items into a later version of the list.
-export function useDraftRows<T>(rows: T[], change: (next: T[]) => void) {
+export function useDraftRows<T>(rows: T[], change: (next: T[]) => void, minimum = 1) {
   const [undo, remember] = useState<{ previous: T[]; kept: T[]; label: string }>();
   const active =
     undo && undo.kept.length === rows.length && undo.kept.every((item, i) => item === rows[i]);
   function remove(index: number, label: string) {
-    if (rows.length < 2 || index < 0 || index >= rows.length) return;
+    if (rows.length <= minimum || index < 0 || index >= rows.length) return;
     const kept = rows.filter((_, i) => i !== index);
     remember({ previous: rows, kept, label });
     change(kept);

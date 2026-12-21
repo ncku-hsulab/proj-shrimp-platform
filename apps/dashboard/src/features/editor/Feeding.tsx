@@ -1,159 +1,313 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { Plus, Trash2, Scale, Waves } from "lucide-react";
+import { useId, useState, useRef, useLayoutEffect } from "react";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
-  revealSection,
-  useDraftRows,
-  Button,
-  Disclosure,
-  Segments,
-  AutoHeight,
-  SpringCheck,
-} from "@ui";
+  Plus,
+  Trash2,
+  Scale,
+  Waves,
+  ChevronLeft,
+  ChevronRight,
+  ArrowLeftRight,
+  Check,
+} from "lucide-react";
+import { useDraftRows, Button, Disclosure, Segments, AutoHeight, SpringCheck } from "@ui";
+import { useApp } from "@/app/context";
+import { InfoPopover } from "@/components/InfoPopover";
+import { sameCode } from "../materials/catalog";
+import { FeedTime } from "./FeedTime";
 import { Input } from "./Inputs";
 import { emptyFeed, type DraftProps, type Fields } from "./draft";
 import { Portion } from "./Portion";
 import { StepNumber } from "./Quantity";
 import { hasAmounts, quantityStep } from "./quantity";
+import { FeedInventory, FeedMark } from "./FeedInventory";
+import { chosenLines, feedOptions, portionPatch, type FeedOption } from "./feedOptions";
 import "./feeding.css";
+import "./feed-inventory.css";
 
 export function Feeding({ draft, request, change }: DraftProps) {
-  const { lines, values } = draft;
   const { pond, event } = request;
-  const removed = useDraftRows(lines, (next) => change("lines", next));
   const byMeal = pond.site === "annan";
+  const { api, user, queries } = useApp();
+  const catalog = useQuery(queries.materials(pond.site));
+  const kind = !byMeal
+    ? "月料號"
+    : pond.code.startsWith("LR")
+      ? "蝦苗餵食"
+      : /^M\d/.test(pond.code)
+        ? "催熟生殘餌"
+        : "";
+  const filter = { pond: pond.code, kind };
+  const archive = useQuery({
+    queryKey: ["archive", pond.site, filter],
+    queryFn: ({ signal }) => api.archive(pond.site, filter, signal),
+    enabled: !!user.archive && !!kind,
+    staleTime: 60000,
+  });
+  const recent = useInfiniteQuery(
+    queries.events({ site: pond.site, pond: pond.code, kind: "feed", limit: 12 }),
+  );
+  const known = catalog.data?.items.map((x) => x.item) ?? [];
+  const items = feedOptions(known, archive.data?.items ?? [], recent.data?.pages[0]?.items);
+  const { values } = draft;
+  const lines = chosenLines(draft.lines);
+  const removed = useDraftRows(lines, (next) => change("lines", next), 0);
+  // A daily sample may resolve after the sheet opens. Null means the
+  // operator explicitly returned to the summary, even with an empty dose.
+  const [selection, setFocus] = useState<number | null>();
+  const focus =
+    selection === undefined ? (lines.length === 1 && !hasAmounts(lines[0]) ? 0 : null) : selection;
+  const [picking, pick] = useState(false);
+
   const stopped = values.stopped === "true";
-  const portions = useRef<HTMLDivElement>(null);
-  const added = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (!added.current || !portions.current) return;
-    const target = portions.current.querySelector<HTMLElement>(
-      '[data-portion="' + CSS.escape(added.current) + '"]',
-    );
-    if (!target) return;
-    added.current = undefined;
-    target
-      .querySelector<HTMLElement>(".material-key, .choice-trigger")
-      ?.focus({ preventScroll: true });
-    return revealSection(target, { below: 64 });
-  }, [lines.length]);
-  const [showPlan, plan] = useState(false);
-  const details =
-    showPlan || !stopped || lines.length > 1 || lines.some((row) => row.code || hasAmounts(row));
-  const update = (changes: Fields) => change("values", { ...values, ...changes });
   const conflict =
     stopped &&
     lines.some((l) => Number(l.offered) > 0 || Number(l.residual) > 0 || l.residualSeen === "true");
+  const active = focus === null ? undefined : lines[focus];
+  const adding = !active && (picking || (!lines.length && !stopped));
+  const group = useId();
+  const reduce = useReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+  const last = useRef("");
+  const view = adding ? "shelf" : active ? (picking ? "replace" : "dose") : "list";
+  useLayoutEffect(() => {
+    if (last.current && last.current !== view) {
+      const el = panel.current?.querySelector<HTMLElement>(
+        ".feed-shelf button,.feed-return,.feed-edit,.feed-add",
+      );
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "nearest" });
+    }
+    last.current = view;
+  }, [view]);
+  function option(row: Fields): FeedOption {
+    return (
+      items.find((m) => sameCode(m.code, row.code)) ?? {
+        name: row.code,
+        code: row.code,
+        category: "feed",
+        unit: "g",
+      }
+    );
+  }
+  function edit(patch: Fields) {
+    // Keep an asynchronously suggested daily ration open after its first keystroke.
+    setFocus(focus);
+    change(
+      "lines",
+      lines.map((r, i) => (i === focus ? { ...r, ...patch } : r)),
+    );
+    if (patch.code) pick(false);
+  }
+  function add(item: FeedOption) {
+    change("lines", [
+      ...lines,
+      { ...emptyFeed(), localKey: crypto.randomUUID(), ...portionPatch(item) },
+    ]);
+    setFocus(lines.length);
+    pick(false);
+  }
+  function back() {
+    pick(false);
+    setFocus(null);
+  }
+  function shelf(choose: (m: FeedOption) => void) {
+    if (catalog.isPending || (!items.length && (archive.isLoading || recent.isLoading)))
+      return <output>讀取餌料…</output>;
+    const available = items.filter((m) => !lines.some((row) => sameCode(row.code, m.code)));
+    return (
+      <FeedInventory
+        pond={pond}
+        items={available}
+        excluded={lines.map((l) => l.code)}
+        known={known}
+        choose={choose}
+        returnToList={active ? () => pick(false) : lines.length || stopped ? back : undefined}
+      />
+    );
+  }
   return (
     <div className="feeding span">
-      <div className="meal-plan">
-        {byMeal ? (
-          <StepNumber
-            compact
-            name="meal"
-            label="餐次"
-            minimum={1}
-            value={values.meal}
-            required
-            change={(v) => update({ meal: v })}
-          />
-        ) : (
-          <strong>每日總量</strong>
-        )}
-        <SpringCheck
-          className="pause-feed"
-          tone="amber"
-          checked={stopped}
-          aria-label={byMeal ? "確認此餐停餌" : "確認本日停餌"}
-          onChange={(e) => {
-            plan(false);
-            update({ stopped: String(e.target.checked) });
-          }}
-        >
-          停餌
-        </SpringCheck>
+      <div className="feed-context">
+        <FeedTime
+          day={request.feedDay}
+          workDay={values.day}
+          setDay={(day) => change("values", { ...values, day })}
+          value={draft.when}
+          allowOvernight={byMeal}
+          change={(v) => change("when", v)}
+        />
+        <div className="meal-plan">
+          {byMeal ? (
+            <StepNumber
+              compact
+              name="meal"
+              label="餐次"
+              minimum={1}
+              value={values.meal}
+              required
+              change={(v) => change("values", { ...values, meal: v })}
+            />
+          ) : (
+            <strong>每日總量</strong>
+          )}
+          <SpringCheck
+            className="pause-feed"
+            tone="amber"
+            checked={stopped}
+            aria-label={byMeal ? "確認此餐停餌" : "確認本日停餌"}
+            onChange={(e) => {
+              back();
+              change("values", { ...values, stopped: String(e.target.checked) });
+            }}
+          >
+            停餌
+          </SpringCheck>
+          <InfoPopover label="投餵登記說明">
+            <p>
+              {byMeal
+                ? "每餐一筆。跨夜投餵可指定前一個作業日。"
+                : "同一池每天一筆，請填當日累計實投量。"}
+            </p>
+            <p>混料逐項記錄。未量測留空，確定未投填 0。整{byMeal ? "餐" : "天"}未餵請選停餌。</p>
+          </InfoPopover>
+        </div>
       </div>
       {conflict && (
         <p className="warning" role="alert">
           停餌時，實投量和殘餌須留空或填零。
         </p>
       )}
-      <AutoHeight>
-        {details ? (
-          <div className="feed-portions" ref={portions}>
-            {lines.map((row, i) => {
-              const edit = (patch: Fields) =>
-                change(
-                  "lines",
-                  lines.map((r, j) => (i === j ? { ...r, ...patch } : r)),
-                );
-              const seen = byMeal || !!(row.residual || row.residualSeen);
-              return (
-                <section
-                  className="feed-portion"
-                  data-portion={row.localKey}
-                  key={row.localKey ?? "original-" + i}
-                  aria-label={"餌料 " + (i + 1)}
-                >
-                  <div className="portion-title">
-                    <h3>{lines.length > 1 ? "餌料 " + (i + 1) : "餌料"}</h3>
-                    {row.sampleAt && (
-                      <span>
-                        <Scale size={15} aria-hidden />
-                        沿用 {row.sampleAt.slice(5, 10).replace("-", "/")} 秤重料號
-                      </span>
-                    )}
-                    {lines.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="icon-btn"
-                        aria-label={"移除餌料 " + (i + 1)}
-                        onClick={() =>
-                          removed.remove(i, row.code ? " " + row.code : "餌料 " + (i + 1))
-                        }
-                      >
-                        <Trash2 size={16} />
+      {catalog.error && (
+        <button type="button" className="inline-link" onClick={() => void catalog.refetch()}>
+          品項讀取失敗，重試
+        </button>
+      )}
+      <LayoutGroup id={group}>
+        <AutoHeight>
+          <div ref={panel} className="feed-station">
+            {active ? (
+              <section className="feed-portion">
+                <Portion
+                  site={pond.site}
+                  historical={!!event}
+                  row={active}
+                  edit={edit}
+                  stopped={stopped}
+                  setup={picking}
+                  picker={(requestChange) =>
+                    picking ? (
+                      shelf((item) => requestChange(portionPatch(item)))
+                    ) : (
+                      <>
+                        <div className="feed-detail-head">
+                          <Button size="sm" className="feed-return" variant="ghost" onClick={back}>
+                            <ChevronLeft size={16} />
+                            {byMeal ? "本餐清單" : "本日清單"}
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => pick(true)}>
+                            <ArrowLeftRight size={15} />
+                            更換餌料
+                          </Button>
+                        </div>
+                        <div className="feed-hero">
+                          <span className="feed-selected">
+                            <FeedMark item={option(active)} size={64} />
+                            <strong>{active.code || "請更換餌料"}</strong>
+                          </span>
+                          {active.sampleAt ? (
+                            <small>
+                              <Scale size={14} /> 沿用 {active.sampleAt.slice(5, 10)} 秤重料號
+                            </small>
+                          ) : (
+                            <small>
+                              {option(active).material?.name !== active.code &&
+                                option(active).material?.name}
+                              {option(active).source && option(active).source + "，請確認單位"}
+                            </small>
+                          )}
+                        </div>
+                      </>
+                    )
+                  }
+                />
+                {!picking && (
+                  <>
+                    <FeedObservations
+                      row={active}
+                      edit={edit}
+                      seen={byMeal || !!(active.residual || active.residualSeen)}
+                    />
+                    <div className="feed-detail-end">
+                      <Button size="sm" onClick={back}>
+                        <Check size={16} />
+                        完成此項
                       </Button>
-                    )}
-                  </div>
-                  <Portion
-                    site={pond.site}
-                    historical={!!event}
-                    row={row}
-                    edit={edit}
-                    stopped={stopped}
-                    exclude={lines
-                      .filter((_, j) => i !== j)
-                      .map((r) => r.code)
-                      .filter(Boolean)}
-                  />
-                  <FeedObservations row={row} edit={edit} seen={seen} />
-                </section>
-              );
-            })}
+                    </div>
+                  </>
+                )}
+              </section>
+            ) : adding ? (
+              shelf(add)
+            ) : (
+              <>
+                <div className="split">
+                  <h3>
+                    {stopped ? "停餌" : byMeal ? "本餐餌料" : "本日餌料"}
+                    {lines.length > 0 && " · " + lines.length + " 項"}
+                  </h3>
+                </div>
+                {lines.map((row, i) => (
+                  <motion.div
+                    layout={reduce ? false : "position"}
+                    key={row.localKey ?? row.code}
+                    className="feed-summary"
+                  >
+                    <button className="feed-edit" type="button" onClick={() => setFocus(i)}>
+                      <FeedMark item={option(row)} size={40} />
+                      <strong>{row.code || "未指定餌料"}</strong>
+                      <span>
+                        {row.offered
+                          ? row.offered + " " + row.unit
+                          : row.planned
+                            ? "原訂 " + row.planned + " " + row.unit
+                            : stopped
+                              ? "停餌"
+                              : hasAmounts(row)
+                                ? "已記殘餌"
+                                : "待填用量"}
+                      </span>
+                      <ChevronRight size={15} />
+                    </button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={"移除餌料 " + (i + 1)}
+                      onClick={() => removed.remove(i, " " + row.code)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </motion.div>
+                ))}
+                <Button
+                  className="feed-add"
+                  variant="ghost"
+                  size="sm"
+                  disabled={lines.length >= 100}
+                  onClick={() => {
+                    pick(true);
+                  }}
+                >
+                  <Plus size={16} />
+                  {stopped ? "保留原訂餌料" : "加入混料"}
+                </Button>
+              </>
+            )}
             {removed.restore}
-            <div className="meal-tools">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={lines.length >= 100}
-                onClick={() => {
-                  added.current = crypto.randomUUID();
-                  change("lines", [...lines, { ...emptyFeed(), localKey: added.current }]);
-                }}
-              >
-                <Plus size={16} />
-                加入混料
-              </Button>
-            </div>
           </div>
-        ) : (
-          <button className="pause-plan" type="button" onClick={() => plan(true)}>
-            <Plus size={16} />
-            保留原訂餌料
-          </button>
-        )}
-      </AutoHeight>
+        </AutoHeight>
+      </LayoutGroup>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, Dialog } from "@ui";
 import type { Site } from "@/api/client";
 import { MaterialField } from "@/features/materials/MaterialField";
@@ -15,7 +15,7 @@ export function Portion({
   pond,
   setup,
   stopped = false,
-  exclude = [],
+  picker,
 }: {
   site: Site;
   historical: boolean;
@@ -25,7 +25,7 @@ export function Portion({
   pond?: string;
   setup?: boolean;
   stopped?: boolean;
-  exclude?: string[];
+  picker?: (choose: (patch: Fields) => void) => ReactNode;
 }) {
   const [pending, confirm] = useState<ReturnType<typeof reviewPortionChange>>();
   function request(change: Fields) {
@@ -51,19 +51,22 @@ export function Portion({
       ];
   return (
     <>
-      <MaterialField
-        site={site}
-        pond={pond}
-        historical={historical}
-        label={additive ? "添加劑" : "料號或名稱"}
-        kind={additive ? "additive" : "feed"}
-        values={row}
-        required={!stopped}
-        exclude={exclude}
-        update={(patch) =>
-          request(additive ? patch : { ...patch, manual: "true", sampleDay: "", sampleAt: "" })
-        }
-      />
+      {picker ? (
+        picker(request)
+      ) : (
+        <MaterialField
+          site={site}
+          pond={pond}
+          historical={historical}
+          label={additive ? "添加劑" : "料號或名稱"}
+          kind={additive ? "additive" : "feed"}
+          values={row}
+          required={!stopped}
+          update={(patch) =>
+            request(additive ? patch : { ...patch, manual: "true", sampleDay: "", sampleAt: "" })
+          }
+        />
+      )}
       {!setup && (
         <Amount
           row={row}

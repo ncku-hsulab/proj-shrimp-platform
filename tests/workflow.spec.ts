@@ -85,7 +85,7 @@ test("花蓮逐池日總量區分已填、空白，紙單沿用選定日期與�
     .getByRole("button", { name: /^12B-1 / })
     .tap();
   const editor = page.getByRole("dialog");
-  await expect(editor.locator('.material-key[aria-pressed="true"]')).toHaveText(/育成/);
+  await expect(editor.locator(".feed-selected")).toHaveText(/育成/);
   await expect(editor).toContainText("秤重料號");
   await editor.getByRole("button", { name: "取消" }).tap();
   await expect(editor).toHaveCount(0);

@@ -5,8 +5,6 @@
   min-width: 0;
 }
 .meal-plan,
-.meal-tools,
-.portion-title,
 .residual-seen {
   display: flex;
   align-items: center;
@@ -42,22 +40,10 @@
   color: var(--amber);
   background: var(--amber-wash);
 }
-.pause-plan,
-.portion-title span,
 .residual-seen > span {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.pause-plan {
-  min-height: 44px;
-  color: var(--accent);
-}
-.feed-portions {
-  display: grid;
-  gap: 4px;
-  padding: 1px 2px;
-  min-width: 0;
 }
 .feed-portion {
   scroll-margin-block: 14px 64px;
@@ -66,42 +52,6 @@
   gap: 10px;
   min-width: 0;
 }
-.feed-portion + .feed-portion {
-  padding-top: 9px;
-  border-top: 1px solid var(--line);
-}
-.portion-title {
-  min-height: 22px;
-}
-.portion-title h3 {
-  font-weight: 560;
-  font-size: 14px;
-}
-.portion-title span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.feed-portion .disclosure {
-  margin-bottom: -3px;
-}
-.meal-tools {
-  flex-wrap: wrap;
-}
-.meal-tools .btn.sm {
-  min-height: 42px;
-  padding-inline: 0 10px;
-  color: var(--accent);
-  gap: 6px;
-}
-.residual-seen {
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.residual-seen .segments button {
-  min-height: 38px;
-  min-width: 46px;
-}
-
 .portion-confirm {
   display: grid;
   gap: 6px;
@@ -213,21 +163,6 @@
 }
 .feeding {
   container-type: inline-size;
-}
-@container (min-width:760px) {
-  .feed-portions:has(.feed-portion + .feed-portion) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    column-gap: 30px;
-    row-gap: 18px;
-  }
-  .feed-portion:nth-child(2) {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .feed-portions .meal-tools {
-    grid-column: 1/-1;
-  }
 }
 .additive-entry {
   grid-template-columns: 1fr;
