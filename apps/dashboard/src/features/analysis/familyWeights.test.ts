@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { familyWeights } from "./familyWeights";
+import { groupWeights } from "./familyWeights";
+import { groupLineages, growthGroups } from "./lineage";
+import type { Lineage } from "@/api/types";
+function familyWeights(rows: Lineage[], family: string) {
+  const group = growthGroups(groupLineages(rows, "family", ""), "family").find(
+    (g) => g.kind === "家系" && g.title === family,
+  );
+  return group ? groupWeights(group.items) : [];
+}
 
 const day = "2026-01-01";
 const a = {

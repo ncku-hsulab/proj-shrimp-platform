@@ -1,5 +1,4 @@
 import { FamilyOverview } from "./FamilyOverview";
-import { familyWeights } from "./familyWeights";
 import { RangeTrend } from "@/components/RangeTrend";
 import { useMemo, useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -11,42 +10,40 @@ import { useWorkspaceState } from "@/app/state";
 import { LineageTitle, Summary } from "./LineageTitle";
 import type { Lineage } from "@/api/types";
 import { Empty } from "@/components/States";
-import { batchRows, groupLineages, modes, type Mode } from "./lineage";
+import { growthGroups, groupLineages, modes, type Mode } from "./lineage";
 import "./lineage.css";
 
-type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; limit?: number };
+type Focus = { mode: Mode; search: string; group?: string; ids?: string[]; active?: string };
 export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond?: boolean }) {
   const { site } = useApp();
   const [focus, set] = useWorkspaceState<Focus>((byPond ? "pondGrowth/" : "familyGrowth/") + site, {
     mode: byPond ? "pond" : "family",
     search: "",
   });
-  const { mode, search, limit = 12 } = focus;
+  const { mode, search } = focus;
   const groups = useMemo(() => groupLineages(rows, mode, search), [rows, mode, search]);
+  const entries = useMemo(
+    () =>
+      growthGroups(
+        focus.group && focus.group !== "*"
+          ? groups.filter(([name]) => name === focus.group)
+          : groups,
+        mode,
+      ),
+    [groups, mode, focus.group],
+  );
   const current =
-    groups.find(([key]) => key === focus.group) ??
-    groups.find(([, items]) => items.some((row) => row.points.length > 1)) ??
-    groups[0];
-  const all = focus.group === "*";
-  const list = all ? groups.flatMap(([, rows]) => rows) : (current?.[1] ?? []);
-  const selected = focus.ids?.map((id) => list.find((x) => x.id === id)).filter((x) => !!x) ?? [];
-  const family = mode === "family" && !all ? (current?.[0] ?? "") : "";
-  const points = useMemo(() => familyWeights(current?.[1] ?? [], family), [current, family]);
-  const overview =
-    points.length > 0 &&
-    !selected.length &&
-    (focus.ids?.length === 0 || list.filter((row) => row.points.length).length > 1);
-  const batches = batchRows(list, mode);
-  const first = batches
-    .slice(0, limit)
-    .flatMap((b) => b.items)
-    .find((row) => row.points.length > 1);
-  const chosen = selected.length ? selected : first ? [first] : list.slice(0, 1);
+    entries.find((e) => e.key === focus.active) ??
+    entries.find((e) => e.items.some((r) => r.points.length > 1)) ??
+    entries[0];
+  const selected = focus.ids?.map((id) => rows.find((r) => r.id === id)).filter((r) => !!r) ?? [];
+  const overview = current?.aggregate && !selected.length;
+  const chosen = selected.length ? selected : (current?.items.slice(0, 1) ?? []);
   const label = modes.find((m) => m.value === mode)?.label;
   const height = useChartHeight(chosen.length);
   const reduced = useReducedMotion();
-  function select(ids: string[]) {
-    set({ ...focus, ids });
+  function select(ids: string[], active = current.key) {
+    set({ ...focus, ids, active });
     if (window.matchMedia("(max-width: 950px)").matches) {
       requestAnimationFrame(() =>
         window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" }),
@@ -69,16 +66,13 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
         )}
         <Selector
           aria-label={"選擇" + label}
-          value={all ? "*" : (current?.[0] ?? "")}
-          onValueChange={(group) => set({ mode, search, group })}
+          value={focus.group ?? "*"}
+          onValueChange={(group) => set({ mode, search, group: group === "*" ? undefined : group })}
         >
           <option value="*">全部{label}</option>
-          {groups.map(([key, group]) => (
+          {groups.map(([key]) => (
             <option key={key} value={key}>
-              {key} ·{" "}
-              {mode === "name"
-                ? new Set(group.map((r) => r.pond)).size + " 池"
-                : batchRows(group, mode).length + (mode === "pond" ? " 段" : " 批")}
+              {key}
             </option>
           ))}
         </Selector>
@@ -87,7 +81,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
           <input
             type="search"
             aria-label="搜尋子代"
-            placeholder="搜尋子代"
+            placeholder="搜尋家系、眼標、批次或池號"
             value={search}
             onChange={(e) => set({ mode, search: e.target.value })}
           />
@@ -98,28 +92,22 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
       ) : (
         <div className="lineage-body">
           <BatchList
-            batches={batches}
-            mode={mode}
+            key={JSON.stringify([mode, search, focus.group])}
+            entries={entries}
+            label={label!}
             chosen={overview ? [] : chosen}
-            hasOverview={points.length > 0}
-            limit={limit}
+            active={overview ? current.key : undefined}
             select={select}
-            more={() => set({ ...focus, limit: limit + 12 })}
           />
           <motion.section
-            key={overview ? "family/" + family : chosen.map((r) => r.id).join("|")}
+            key={overview ? current.key : chosen.map((r) => r.id).join("|")}
             className="lineage-chart"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.16 }}
           >
             {overview ? (
-              <FamilyOverview
-                family={family}
-                filtered={!!search.trim()}
-                points={points}
-                height={height}
-              />
+              <FamilyOverview group={current} filtered={!!search.trim()} height={height} />
             ) : (
               <>
                 {chosen.length > 1 ? <h2>子代比較</h2> : <LineageTitle row={chosen[0]} />}
@@ -153,7 +141,7 @@ export function FamilyGrowth({ rows, byPond = false }: { rows: Lineage[]; byPond
                   </>
                 )}
               </>
-            )}{" "}
+            )}
           </motion.section>
         </div>
       )}

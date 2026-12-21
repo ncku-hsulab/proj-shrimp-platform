@@ -32,28 +32,35 @@
   font-size: 15px;
   font-weight: 550;
 }
-.batch-stays {
-  border-radius: 14px;
-  margin-block: 4px;
+.lineage-row button b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.batch-stays > button {
-  padding: 6px 12px;
-  gap: 6px;
-  min-height: 50px;
-  border-radius: 14px;
+.batch-stays b svg {
+  flex: none;
+  color: var(--muted);
 }
-.batch-stays > button:hover {
-  background: var(--hover);
+.batch-stays em {
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
 }
-.batch-stays > button span:first-of-type {
-  font-size: 15px;
-  color: var(--ink);
-  min-width: 0;
+.batch-stays [aria-expanded] {
+  border-radius: 50%;
 }
-.batch-stays > button span:last-of-type {
-  flex: 0 0 auto;
-  max-width: 35%;
-  font-size: 12px;
+.batch-stays [aria-expanded]:hover {
+  background: var(--control);
+}
+.batch-stays [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .batch-stays [aria-expanded] svg {
+    transition: transform 0.2s ease;
+  }
 }
 .batch-stays .disclosure-inner {
   padding: 0 0 2px 12px;
@@ -74,9 +81,23 @@
 .lineage-row small {
   flex-wrap: wrap;
 }
-.batch-stays > button span:last-of-type:empty {
-  display: none;
+.lineage-row small .pond-code {
+  margin-inline-start: 0;
 }
-.batch-stays > button svg:last-child {
+.lineage-row b time {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   margin-inline-start: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lineage-list .weight-heading {
+  float: right;
+  margin-inline-end: 44px;
+  font-weight: 400;
+}
+
+.batch-stays[data-contains-selection] > .lineage-row b {
+  color: var(--accent);
 }

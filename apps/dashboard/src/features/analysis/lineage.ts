@@ -66,3 +66,35 @@ export function batchRows(rows: Lineage[], mode: Mode) {
   }
   return Array.from(batches, ([key, items]) => ({ key, items }));
 }
+
+export type GrowthGroup = {
+  key: string;
+  title: string;
+  kind: string;
+  items: Lineage[];
+  aggregate: boolean;
+};
+
+export function growthGroups(groups: ReturnType<typeof groupLineages>, mode: Mode): GrowthGroup[] {
+  return groups.flatMap(([name, items]): GrowthGroup[] => {
+    if ((mode === "family" || mode === "mother") && name !== "未登記") {
+      return [
+        {
+          key: mode + "/" + name,
+          title: name,
+          kind: mode === "family" ? "家系" : "母蝦",
+          items,
+          aggregate: true,
+        },
+      ];
+    }
+    // Identical labels can represent different batches. Never pool unassigned families.
+    return batchRows(items, mode).map((batch) => ({
+      key: JSON.stringify([mode, name, batch.key]),
+      title: mode === "pond" ? name : batch.items[0].name || "未登記",
+      kind: mode === "pond" ? "池位" : "批次",
+      items: batch.items,
+      aggregate: batch.items.length > 1,
+    }));
+  });
+}

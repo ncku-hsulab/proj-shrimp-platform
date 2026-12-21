@@ -48,3 +48,20 @@ test.describe("觸控定位", () => {
     }
   });
 });
+
+test("家系分析的批次池號可直接預覽，保留原來的比較選擇", async ({ page }) => {
+  await page.goto("/analysis");
+  const list = page.locator(".lineage-list");
+  const selected = list.locator('.lineage-row button[aria-pressed="true"]');
+  await list
+    .locator(".batch-stays")
+    .filter({ has: page.locator("[aria-pressed=true]") })
+    .locator("[aria-expanded]")
+    .click();
+  const other = list.locator('.lineage-row button[aria-pressed="false"] .pond-code').first();
+  const label = await selected.getAttribute("aria-label");
+  const code = await other.innerText();
+  await other.hover();
+  await expect(page.locator(".pond-location strong")).toHaveText(code);
+  await expect(selected).toHaveAttribute("aria-label", label!);
+});

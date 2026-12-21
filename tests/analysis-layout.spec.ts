@@ -94,6 +94,9 @@ test("家系優先，可用母蝦、池位與批次查找子代", async ({ page 
   await scope.getByRole("button", { name: "母蝦" }).click();
   await expect(page.getByRole("combobox", { name: "選擇母蝦" })).toBeVisible();
   await page.getByRole("searchbox", { name: "搜尋子代" }).fill("NR2-3");
+  const list = page.locator(".lineage-list");
+  await list.locator("button[aria-expanded]").first().click();
+  await list.locator(".disclosure-inner button").filter({ hasText: "NR2-3" }).first().click();
   await expect(page.locator(".lineage-meta").first()).toContainText("NR2-3");
   await expect(page.locator(".lineage-summary").first()).toContainText("日增重");
 });
@@ -119,6 +122,10 @@ test("日期軸可拖曳縮短，再回到完整秤重期間", async ({ page }) 
 test("家系圖以標籤區分批次與池位，範圍和家系細節可按需查閱", async ({ page }) => {
   await page.goto("/analysis");
   const plot = page.locator(".lineage-chart");
+  await expect(plot.locator("h2").first()).toContainText("家系");
+  const active = page.locator(".batch-stays").filter({ has: page.locator("[aria-pressed=true]") });
+  await active.locator("[aria-expanded]").click();
+  await active.locator(".disclosure-inner button").filter({ hasText: "NR2-3" }).first().click();
   await expect(plot.locator("h2").first()).toContainText("批次");
   await expect(plot.locator(".lineage-meta")).toContainText("池位");
   const scope = page.getByRole("button", { name: "秤重資料範圍" });
@@ -134,8 +141,10 @@ test("家系圖以標籤區分批次與池位，範圍和家系細節可按需�
 test("同批分池只顯示一個批次標題，搜尋與分類捲動後仍可使用", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 680 });
   await page.goto("/analysis");
+  await choose(page.getByRole("combobox", { name: "選擇家系" }), "A17");
   const stays = page.locator(".batch-stays").first();
-  await expect(stays.locator(".lineage-row")).toHaveCount(2);
+  await stays.locator("[aria-expanded]").click();
+  await expect(stays.locator(".disclosure-inner .lineage-row")).toHaveCount(2);
   await expect(page.locator(".lineage-list h2")).toContainText("1");
   await choose(page.getByRole("combobox", { name: "選擇家系" }), "*");
   await checkPinned(page, ".lineage-tools");
@@ -189,9 +198,48 @@ test("同一家系先看當日跨池抽樣均重，能往返批次與總覽", as
   const summary = page.locator(".lineage-summary");
   await expect(summary).toContainText("17.50");
   await expect(summary).toContainText("抽樣 8 尾");
+  await page.getByRole("button", { name: "F 的池位" }).click();
   await page.getByRole("button", { name: "A NR1-1", exact: true }).click();
   await expect(summary).toContainText("10.00");
-  await page.getByRole("button", { name: "家系整體均重" }).click();
+  await page.getByRole("button", { name: "家系 F 整體均重" }).click();
   await expect(summary).toContainText("17.50");
   await singleScroll(page);
+});
+
+test("長清單捲至末端可直接選取整批，展開池位不改變圖表", async ({ page }) => {
+  await page.route("**/api/v1/analysis/*", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.lineages = Array.from({ length: 100 }, (_, i) =>
+      [1, 2].map((n) => ({
+        id: i + "-" + n,
+        pond: "P" + n,
+        name: "B" + i,
+        family: "F" + i,
+        mother: "",
+        source: "",
+        genes: "",
+        points: [{ day: "2026-01-10", grams: i + n }],
+      })),
+    ).flat();
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/analysis");
+  await page.getByRole("group", { name: "查找方式" }).getByRole("button", { name: "批次" }).click();
+  const list = page.locator(".lineage-list");
+  await expect(list.locator("h2")).toContainText("100");
+  await expect(list.getByText(/顯示更多/)).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = list.getByRole("button", { name: "批次 B99 整體均重" });
+  await last.click();
+  await expect(page.locator(".lineage-summary")).toContainText("100.50");
+  const expand = list.getByRole("button", { name: "B99 的池位" });
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expand.click();
+  await expect(page.locator(".lineage-summary")).toContainText("100.50");
+  await list.getByRole("button", { name: "B99 P1", exact: true }).click();
+  await expect(page.locator(".lineage-summary")).toContainText("100.00");
+  await last.click();
+  await expect(page.locator(".lineage-summary")).toContainText("100.50");
+  expect(await list.locator(".batch-stays").count()).toBeLessThan(40);
 });

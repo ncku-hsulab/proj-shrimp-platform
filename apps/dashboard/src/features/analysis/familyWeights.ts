@@ -34,11 +34,9 @@ function dailyWeight(date: string, readings: Reading[]) {
 
 // The caller supplies the current site's filtered rows. Never carry a pond's
 // last measurement forward to a day on which it was not sampled.
-export function familyWeights(rows: Lineage[], family: string) {
+export function groupWeights(rows: Lineage[]) {
   const days = new Map<string, Reading[]>();
-  if (!family || family === "未登記" || family === "*") return [];
   for (const row of rows) {
-    if (row.family.trim() !== family) continue;
     for (const point of row.points) {
       const group = days.get(point.day) ?? [];
       group.push({ ...point, pond: row.pond.trim() });
