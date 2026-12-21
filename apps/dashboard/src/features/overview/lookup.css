@@ -8,7 +8,7 @@
   font-size: 13px;
   color: var(--muted);
   padding-inline: 13px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   background: var(--field-fill);
   transition:
     background-color var(--fast),
@@ -59,7 +59,7 @@
   background: var(--material-shine), var(--sheet);
   color: var(--ink);
   box-shadow: 0 24px 82px #09091130;
-  border-radius: 26px;
+  border-radius: var(--round-xl);
   outline: none;
   isolation: isolate;
 }
@@ -80,7 +80,7 @@
   padding: 0 15px;
   height: 46px;
   color: var(--muted);
-  border-radius: 16px;
+  border-radius: var(--round-l);
   background: var(--sheet-control);
 }
 .lookup-line input[type="search"]:not([type="checkbox"]) {
@@ -155,7 +155,7 @@
   font-size: 14px;
   padding-block: 44px;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .lookup-veil {
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px;
   }

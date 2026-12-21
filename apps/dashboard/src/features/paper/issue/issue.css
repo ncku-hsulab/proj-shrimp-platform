@@ -174,7 +174,7 @@
 .issue-arrange {
   min-height: 47px;
   padding-inline: 7px 12px;
-  border-radius: 5px;
+  border-radius: var(--round-s);
   transition: background var(--fast);
 }
 .issue-controls > label {
@@ -222,7 +222,7 @@
 .issue-arrow {
   width: 36px;
   min-height: 36px;
-  border-radius: 8px;
+  border-radius: var(--round-s);
   outline-offset: -3px;
 }
 .issue-empty {
@@ -261,7 +261,7 @@
 .paper-issue .btn.issue-create {
   background: var(--ink);
   color: var(--paper);
-  border-radius: 10px;
+  border-radius: var(--round-m);
   min-height: 44px;
 }
 @media (hover: hover) {

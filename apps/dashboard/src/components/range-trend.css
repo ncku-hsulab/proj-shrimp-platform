@@ -16,7 +16,7 @@
   flex: none;
   background: transparent;
   box-shadow: none;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   color: var(--muted);
   width: auto;
   min-height: 34px;
@@ -124,7 +124,7 @@
   }
   .plot-inline .date-range,
   .plot-inline .choice-trigger > span {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @container (max-width:250px) {

@@ -47,14 +47,14 @@
     box-shadow: none;
     padding-inline: 10px;
     color: var(--muted);
-    border-radius: 24px;
+    border-radius: var(--round-xl);
   }
   .report-tools > .btn:hover {
     background: var(--hover);
     color: var(--ink);
   }
 }
-@media screen and (max-width: 1120px) {
+@media screen and (max-width: 1180px) {
   .report-tools > .btn {
     padding-inline: 6px;
   }
@@ -72,7 +72,7 @@
     gap: 0;
   }
   .report-heading h1 {
-    font-size: 19px;
+    font-size: 20px;
   }
   .report-heading > p {
     display: none;
@@ -86,7 +86,7 @@
     grid-area: 1 / 2;
   }
 }
-@media screen and (max-width: 480px) {
+@media screen and (max-width: 540px) {
   .report-tabs .segments {
     width: 100%;
   }

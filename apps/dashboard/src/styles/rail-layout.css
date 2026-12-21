@@ -29,11 +29,11 @@
     width: calc(100% - var(--tool-height) - 2px);
   }
   .masthead[data-expanded] .bar-tabs > .nav-current {
-    border-radius: 14px;
+    border-radius: var(--round-l);
   }
   .masthead[data-expanded] .rail :is(.bar-tabs, .bar-dropdown) > .nav-link {
     --symbol-shift: 0px;
-    border-radius: 14px;
+    border-radius: var(--round-l);
   }
   .masthead[data-expanded] .rail :is(.bar-tabs, .bar-dropdown) > .nav-link .nav-symbol {
     left: 12px;
@@ -43,7 +43,7 @@
     transform: translateX(0);
     transition-delay: 100ms;
     font-weight: 500;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   .masthead[data-expanded] .rail :is(.bar-tabs, .bar-dropdown) > .nav-link[data-label]::after {
     content: none;
@@ -83,7 +83,7 @@
     justify-content: flex-start;
     padding-left: 4px;
     gap: 7px;
-    border-radius: 14px;
+    border-radius: var(--round-l);
   }
   .masthead[data-expanded] .rail .site-switch:hover {
     background: var(--rail-hover);
@@ -96,7 +96,7 @@
     flex: none;
     overflow: visible;
     opacity: 1;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 560;
     background: transparent;
     padding: 0;

@@ -1,6 +1,6 @@
 .photo-box {
   background: var(--hover);
-  border-radius: 13px;
+  border-radius: var(--round-m);
   padding-inline: 14px;
 }
 .photo-box > button {
@@ -20,7 +20,7 @@
   display: flex;
   align-items: center;
   background: var(--field-fill);
-  border-radius: 12px;
+  border-radius: var(--round-m);
   margin-bottom: 7px;
   overflow: hidden;
 }
@@ -48,7 +48,7 @@
   height: 40px;
   flex: none;
   object-fit: cover;
-  border-radius: 7px;
+  border-radius: var(--round-s);
 }
 .photo-picker button span:first-of-type {
   overflow: hidden;
@@ -74,7 +74,7 @@
   max-height: 46vh;
   min-height: 48px;
   background: var(--tint);
-  border-radius: 8px;
+  border-radius: var(--round-s);
   overflow: hidden;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }

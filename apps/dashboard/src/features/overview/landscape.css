@@ -145,7 +145,7 @@
     padding-block: 7px 3px;
   }
   .dialog:has(.pond-panel) .dialog-head h2 {
-    font-size: 19px;
+    font-size: 20px;
   }
   .dialog:has(.pond-panel) .dialog-body {
     padding-block: 0 2px;

@@ -38,7 +38,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .rounds-review-content {
     grid-template-columns: 1fr auto;
     gap: 2px 10px;

@@ -13,7 +13,7 @@
   gap: 5px;
   padding-inline: 9px;
   color: var(--muted);
-  border-radius: 22px;
+  border-radius: var(--round-xl);
   font-weight: 510;
   font-size: 13px;
 }
@@ -65,7 +65,7 @@
   display: block;
   grid-column: 1/-1;
   height: 6px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   background: color-mix(in srgb, var(--muted) 15%, var(--paper));
 }
 .month-meter dd > span > i,
@@ -213,7 +213,7 @@
     order: 2;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 640px) {
   .month-controls .month-toolbar {
     grid-template-columns: minmax(146px, 1.2fr) minmax(0, 1fr);
   }
@@ -230,7 +230,7 @@
     padding-inline: 5px;
   }
 }
-@media (max-width: 375px) {
+@media (max-width: 374px) {
   .month-to-notes svg {
     display: none;
   }
@@ -278,7 +278,7 @@
   align-items: center;
   gap: clamp(6px, 2vw, 24px);
   padding: 14px 8px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   font-size: 14px;
 }
 .archive-months a:is([data-current], :hover, :focus-visible) {
@@ -291,7 +291,7 @@
 .archive-months b {
   display: block;
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--round-s);
   background: var(--line);
 }
 .archive-months b {

@@ -67,7 +67,7 @@ main.page:has(.work-space) {
   place-items: center;
   min-width: 32px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--round-s);
   color: var(--muted);
 }
 .work-period button:enabled:hover {

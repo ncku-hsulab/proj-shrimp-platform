@@ -331,7 +331,7 @@
     gap: 9px 12px;
   }
 }
-@media (max-width: 650px) {
+@media (max-width: 640px) {
   main.page:has(.work-actions .page-create) {
     padding-block-end: calc(var(--tabs) + 80px);
   }
@@ -340,12 +340,12 @@
     scroll-margin-block-end: 72px;
   }
 }
-@media (max-width: 510px) {
+@media (max-width: 540px) {
   .work-views small {
     display: none;
   }
 }
-@media (max-width: 355px) {
+@media (max-width: 374px) {
   .work-view-tail {
     position: absolute;
     clip-path: inset(50%);

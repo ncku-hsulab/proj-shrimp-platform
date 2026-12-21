@@ -64,7 +64,7 @@
 }
 .ovary-grid button,
 .ovary-alternate button {
-  border-radius: 12px;
+  border-radius: var(--round-m);
   transition:
     background 0.17s,
     color 0.17s,
@@ -98,7 +98,7 @@
   background: var(--ink);
   color: var(--paper);
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .brood-reading[data-pair="true"] {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;

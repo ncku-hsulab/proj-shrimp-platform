@@ -55,7 +55,7 @@ export function Tally({
           step={1}
           placeholder="—"
           enterKeyHint="next"
-          aria-description={"單位 " + unit + "，未計數請留空"}
+          aria-describedby={id + "-unit"}
           value={value}
           onFocus={(e) => e.currentTarget.select()}
           onKeyDown={(e) => {
@@ -72,6 +72,9 @@ export function Tally({
         >
           <Plus size={18} />
         </button>
+        <span id={id + "-unit"} hidden>
+          單位 {unit}，未計數請留空
+        </span>
       </div>
     </div>
   );

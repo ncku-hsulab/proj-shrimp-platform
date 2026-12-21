@@ -27,7 +27,7 @@
 .lab-choice button,
 .stage-codes button {
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   min-height: 40px;
   background: var(--control);
   font-size: 14px;
@@ -37,7 +37,7 @@
   display: grid;
   justify-items: center;
   gap: 1px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   min-height: 52px;
 }
 .stage-codes b {
@@ -76,7 +76,7 @@
 .stage-strip {
   display: flex;
   height: 24px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   overflow: hidden;
   background: var(--control);
   margin-top: 8px;
@@ -105,7 +105,7 @@
     transition: width 0.2s ease;
   }
 }
-@media (max-width: 780px) {
+@media (max-width: 760px) {
   .specimen {
     grid-template-columns: minmax(0, 1fr);
   }

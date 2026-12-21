@@ -120,7 +120,7 @@
 .work-stock[data-error] {
   color: var(--brand);
 }
-@media (max-width: 500px) {
+@media (max-width: 540px) {
   .work-kind-field,
   .work-date {
     grid-column: 1/-1;

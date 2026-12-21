@@ -87,7 +87,7 @@
   }
   .picker-options > [role="option"]:has(.site-choice) {
     min-height: 48px;
-    border-radius: 17px;
+    border-radius: var(--round-l);
     padding: 6px 10px;
     color: var(--rail-text);
     font-size: 14px;

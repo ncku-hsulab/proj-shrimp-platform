@@ -145,7 +145,7 @@
   font-size: 15px;
   letter-spacing: -0.015em;
   font-weight: 620;
-  border-radius: 5px;
+  border-radius: var(--round-s);
 }
 .month-state {
   display: inline-flex;
@@ -209,7 +209,7 @@
   padding: 3px 7px;
   margin-right: -3px;
   font-weight: 580;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   transition: background var(--fast);
 }
 .month-check span,
@@ -260,7 +260,7 @@
   }
   .month-state,
   .month-table .month-pond small {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-width: 960px) {

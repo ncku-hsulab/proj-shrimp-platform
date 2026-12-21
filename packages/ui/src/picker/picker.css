@@ -59,7 +59,7 @@
   box-shadow:
     0 2px 5px #12141912,
     0 12px 42px -6px #0405093d;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   overflow: hidden;
   overscroll-behavior: contain;
   font-size: 15px;
@@ -111,12 +111,12 @@
     opacity: 0.74;
   }
   to {
-    clip-path: inset(0 round 20px);
+    clip-path: inset(0 round var(--picker-radius, var(--round-xl)));
   }
 }
 @keyframes picker-fold {
   from {
-    clip-path: inset(0 round 20px);
+    clip-path: inset(0 round var(--picker-radius, var(--round-xl)));
   }
   to {
     clip-path: var(--picker-start);
@@ -161,7 +161,7 @@
 .picker-glide {
   position: absolute;
   inset: 0 6px auto;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   background: var(--hover);
   opacity: 0;
   pointer-events: none;
@@ -182,7 +182,7 @@
   text-align: start;
   gap: 10px;
   padding: 4px 12px;
-  border-radius: 10px;
+  border-radius: var(--round-m);
   font-size: var(--picker-text, inherit);
 }
 .picker-options > [role="option"] span {
@@ -209,7 +209,7 @@
   align-items: center;
   flex: none;
   gap: 8px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   background: var(--field-fill);
   margin: 9px 9px 1px;
   padding-inline: 12px;
@@ -242,7 +242,7 @@
   color: var(--brand);
   padding-bottom: 6px;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .picker-surface,
   .choice-trigger,
   .date-trigger {

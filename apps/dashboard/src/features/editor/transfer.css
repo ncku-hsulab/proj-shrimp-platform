@@ -78,7 +78,7 @@
   background: var(--control);
   min-height: 34px;
   font-size: 14px;
-  border-radius: 20px;
+  border-radius: var(--round-xl);
   transition: background 0.18s;
 }
 .transfer-stage button[aria-pressed="true"] {
@@ -102,7 +102,7 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .transfer-desk {
     grid-template-columns: minmax(0, 1fr);
   }

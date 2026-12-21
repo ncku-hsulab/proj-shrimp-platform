@@ -6,7 +6,7 @@
   min-height: 44px;
   color: var(--muted);
   white-space: nowrap;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   font-weight: 530;
   transition:
     color var(--fast),

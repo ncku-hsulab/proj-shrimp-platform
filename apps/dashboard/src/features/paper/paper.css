@@ -37,16 +37,16 @@
   position: absolute;
   inset: auto 0 -1px;
   height: 2px;
-  border-radius: 5px;
+  border-radius: var(--round-s);
   background: var(--ink);
 }
 .inbox-count {
   display: grid;
   place-items: center;
   background: var(--tint);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink);
-  border-radius: 5px;
+  border-radius: var(--round-s);
   min-width: 20px;
   padding: 2px 4px;
 }
@@ -128,7 +128,7 @@
   place-items: center;
   background: var(--canvas);
   padding: clamp(16px, 2.2vw, 38px);
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .sheet-canvas svg.paper-sheet {
   width: 100%;
@@ -209,7 +209,7 @@
 }
 .print-index button {
   padding: 9px 10px;
-  border-radius: 7px;
+  border-radius: var(--round-s);
   justify-content: space-between;
   color: var(--muted);
   width: 100%;
@@ -222,7 +222,7 @@
 .print-sheets {
   display: none;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .paper-files li {
     grid-template-columns: 1fr auto;
     gap: 12px;
@@ -235,7 +235,7 @@
     gap: 3px;
   }
 }
-@media (max-width: 730px) {
+@media (max-width: 760px) {
   .print-grid {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -296,7 +296,7 @@
     margin-left: auto;
   }
 }
-@media (max-width: 390px) {
+@media (max-width: 540px) {
   .paper-tabs svg {
     display: none;
   }

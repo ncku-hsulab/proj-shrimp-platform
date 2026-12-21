@@ -39,7 +39,7 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: var(--round-s);
   margin-left: auto;
   color: var(--muted);
 }

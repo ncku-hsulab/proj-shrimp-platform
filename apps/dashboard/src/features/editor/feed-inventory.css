@@ -95,7 +95,7 @@
   width: min(75%, 340px);
 }
 .feed-summary {
-  border-radius: 15px;
+  border-radius: var(--round-l);
   background: var(--field-fill);
 }
 .feed-edit {
@@ -115,7 +115,7 @@
 .feed-summary:hover {
   background: var(--hover);
 }
-@media (max-width: 520px) {
+@media (max-width: 540px) {
   .feed-shelf {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
@@ -124,7 +124,7 @@
     font-size: 13px;
   }
   .feed-shelf .material-key small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .feed-edit {
     gap: 5px;

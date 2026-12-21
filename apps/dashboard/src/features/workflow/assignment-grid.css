@@ -29,7 +29,7 @@
 .task-page .pond-grid .assignment-group button {
   padding: 13px 15px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--round-l);
   grid-template-columns: minmax(0, 1fr) auto;
   background: var(--field-fill);
   transition:
@@ -62,11 +62,11 @@
 }
 .pond-grid .assignment-group .assignment-pond small:last-child {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
 }
 .pond-grid .assignment-group button > span + span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   align-self: start;
   max-width: 84px;
   text-align: right;
@@ -76,7 +76,7 @@
     background: var(--hover);
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 540px) {
   .assignment-label .assignment-metric {
     display: none;
   }

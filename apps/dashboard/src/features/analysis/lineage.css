@@ -102,10 +102,10 @@
   }
   .lineage-summary dd small {
     display: inline;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 374px) {
   .lineage-summary dd {
     font-size: 18px;
   }
@@ -157,7 +157,7 @@
   color: var(--muted);
   background: var(--control);
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--round-s);
 }
 .lineage-title {
   gap: 0;
@@ -201,7 +201,7 @@
 .lineage-summary .lineage-title h2 {
   font-size: 17px;
 }
-@media (max-width: 550px) {
+@media (max-width: 540px) {
   .analysis .lineage-title h2 {
     font-size: 17px;
     gap: 6px;

@@ -44,7 +44,7 @@
 .growth-tree button {
   font-size: 13px;
   min-height: 44px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   padding: 8px 10px;
 }
 .growth-tree > button {

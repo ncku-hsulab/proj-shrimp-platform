@@ -17,7 +17,7 @@
   min-width: 0;
   width: min(69%, 278px);
   background: var(--field-fill);
-  border-radius: 17px;
+  border-radius: var(--round-l);
   padding: 4px;
   font-variant-numeric: tabular-nums;
 }
@@ -36,7 +36,7 @@
   flex: none;
   min-height: 44px;
   min-width: 44px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   color: var(--ink);
   transition:
     background-color var(--fast),
@@ -101,7 +101,7 @@
     background: var(--hover);
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .step-control {
     width: 73%;
     padding-inline: 2px;

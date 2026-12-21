@@ -6,7 +6,7 @@
 }
 .choice-cursor {
   background: var(--sheet-control);
-  border-radius: 15px;
+  border-radius: var(--round-l);
   pointer-events: none;
 }
 .choice-list [role="option"] {
@@ -25,7 +25,7 @@
 /* Related short readings share one surface, with a single focus row. */
 .field-list {
   background: var(--field-fill);
-  border-radius: 16px;
+  border-radius: var(--round-l);
   overflow: hidden;
 }
 .field-list .field {
@@ -85,7 +85,7 @@
   inset-inline-start: 5px;
   inset-block: 28%;
   width: 3px;
-  border-radius: 5px;
+  border-radius: var(--round-s);
   background: var(--accent);
   transform: scaleY(0);
   transition: transform 160ms ease;

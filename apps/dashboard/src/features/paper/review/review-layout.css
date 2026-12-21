@@ -135,7 +135,7 @@
   gap: 2px;
   margin-inline: 6px;
   padding: 5px 8px;
-  border-radius: 7px;
+  border-radius: var(--round-s);
   background: var(--amber-wash);
   color: var(--amber);
   font-weight: 570;

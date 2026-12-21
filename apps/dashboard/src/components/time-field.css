@@ -6,7 +6,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 16px;
   background: var(--field-fill);
-  border-radius: 11px;
+  border-radius: var(--round-m);
   padding: 8px 12px;
   width: 100%;
   min-width: 0;
@@ -95,12 +95,12 @@
   min-width: 98px;
   margin-left: auto;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .dialog:has(.time-panel) {
     width: 100%;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .time-calendar {
     gap: 3px;
   }
@@ -162,7 +162,7 @@
   font-size: 15px;
   gap: 9px;
   padding: 6px 12px;
-  border-radius: 13px;
+  border-radius: var(--round-m);
   color: var(--ink);
   font-weight: 510;
 }

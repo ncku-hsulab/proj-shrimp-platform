@@ -22,7 +22,7 @@
 .visual-preview {
   padding-block: 18px;
   background: var(--control);
-  border-radius: 22px;
+  border-radius: var(--round-xl);
   transition: background 0.18s;
 }
 .visual-preview:hover {
@@ -53,7 +53,7 @@
 }
 .visual-upload:focus-within {
   outline: 2px solid var(--accent);
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .visual-controls {
   margin: 12px 0 0;
@@ -75,7 +75,7 @@
 .visual-controls button {
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   min-height: 42px;
   transition:
     background 0.18s,
@@ -99,7 +99,7 @@
 .visual-controls .btn {
   display: flex;
 }
-@media (max-width: 660px) {
+@media (max-width: 640px) {
   .material-design {
     grid-template-columns: 100%;
     gap: 16px;

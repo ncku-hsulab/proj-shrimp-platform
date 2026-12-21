@@ -46,7 +46,7 @@
 }
 .demand-bar {
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--round-s);
   overflow: clip;
   background: var(--surface);
   margin: 10px 0;
@@ -74,7 +74,7 @@
     top: calc(var(--analysis-pin) + 10px);
   }
 }
-@media (max-width: 530px) {
+@media (max-width: 540px) {
   .order-head {
     font-size: 12px;
   }

@@ -7,7 +7,7 @@
   line-height: 1.4;
   font-weight: 510;
   white-space: nowrap;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   border: 1px solid transparent;
   padding: 8px 13px;
   min-height: 36px;
@@ -22,7 +22,7 @@
   padding: 6px 11px;
   font-size: 13px;
   gap: 5px;
-  border-radius: 8px;
+  border-radius: var(--round-s);
 }
 .btn.secondary {
   background-color: var(--control);
@@ -115,7 +115,7 @@ a svg.lucide {
   display: inline-flex;
   align-items: center;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
   background: var(--field-fill);
   gap: 2px;
   white-space: nowrap;
@@ -130,7 +130,7 @@ a svg.lucide {
   justify-content: center;
   gap: 5px;
   color: var(--muted);
-  border-radius: 9px;
+  border-radius: var(--round-s);
   padding: 5px 12px;
   font-size: 13px;
   font-weight: 510;
@@ -153,7 +153,7 @@ a svg.lucide {
 .segments button:hover {
   color: var(--ink);
 }
-@media (max-width: 650px) {
+@media (max-width: 640px) {
   .segments button {
     min-height: 34px;
   }

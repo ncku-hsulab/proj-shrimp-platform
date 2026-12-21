@@ -67,7 +67,7 @@
 }
 .work-text strong {
   font-weight: 570;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .work-row small,
 .work-time {
@@ -169,7 +169,7 @@
   color: var(--muted);
 }
 .output-stats dd {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 580;
   margin-top: 3px;
   overflow-wrap: anywhere;

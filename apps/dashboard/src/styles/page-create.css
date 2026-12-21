@@ -1,5 +1,5 @@
 /* Only primary creation actions opt in. Keep sheet actions in their footer. */
-@media screen and (max-width: 650px) {
+@media screen and (max-width: 640px) {
   :root:has(.page-create) {
     --notice-space: calc(84px + env(safe-area-inset-bottom));
   }
@@ -11,7 +11,7 @@
     z-index: 12;
     right: max(18px, env(safe-area-inset-right));
     bottom: calc(18px + var(--tabs));
-    border-radius: 28px;
+    border-radius: var(--round-xl);
     min-height: 52px;
     width: auto;
     padding-inline: 17px 20px;

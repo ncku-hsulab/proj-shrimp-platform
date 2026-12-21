@@ -23,7 +23,7 @@
   min-height: 44px;
   color: var(--accent);
   font-weight: 620;
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .undo-line button:active {
   background: var(--hover);
@@ -109,7 +109,7 @@
     clip-path: inset(0);
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 374px) {
   .draft-branches {
     --branch-indent: 14px;
   }

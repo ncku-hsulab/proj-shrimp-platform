@@ -29,7 +29,7 @@ main.page:has(.workflow) {
 .workflow-header a {
   gap: 8px;
   min-height: 44px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   padding: 0 12px;
   margin-right: -12px;
   color: var(--muted);
@@ -206,7 +206,7 @@ main.page:has(.workflow) {
 .task-links a {
   font-size: 16px;
   min-height: var(--row);
-  border-radius: 13px;
+  border-radius: var(--round-m);
   padding: 0 12px;
   gap: 15px;
   transition: background 0.16s;
@@ -373,7 +373,7 @@ main.page:has(.workflow) {
   .workflow[data-detail] .task-set h1 {
     text-align: center;
     line-height: 44px;
-    font-size: 19px;
+    font-size: 20px;
     margin-bottom: 0;
   }
   .step-track .step-content {
@@ -389,7 +389,7 @@ main.page:has(.workflow) {
   align-items: center;
   gap: 8px;
 }
-@media (max-width: 560px) {
+@media (max-width: 540px) {
   .workflow-header {
     gap: 4px;
     flex-wrap: wrap;

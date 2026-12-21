@@ -22,7 +22,7 @@
   gap: 6px;
   padding: 10px 14px;
   background: var(--surface);
-  border-radius: 14px;
+  border-radius: var(--round-l);
   font-size: 14px;
 }
 .past-step {

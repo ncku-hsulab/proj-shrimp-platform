@@ -11,7 +11,7 @@
   font-size: 15px;
   font-weight: 490;
   color: var(--ink);
-  border-radius: 12px;
+  border-radius: var(--round-m);
   transition: background-color var(--fast);
 }
 .tray > :is(a, button):hover {
@@ -37,7 +37,7 @@
   font-size: 14px;
   font-weight: 510;
   padding-block: 4px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .shortcuts button span {
   display: grid;
@@ -46,7 +46,7 @@
   height: 50px;
   color: var(--shortcut, var(--ink));
   background: color-mix(in srgb, var(--control), var(--shortcut, var(--ink)) 6%);
-  border-radius: 18px;
+  border-radius: var(--round-l);
   transition: background-color var(--fast);
 }
 .shortcuts button:hover span {

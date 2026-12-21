@@ -71,7 +71,7 @@
   inset: 0 0 auto;
   width: 100%;
   color: var(--ink);
-  border-radius: 14px;
+  border-radius: var(--round-l);
 }
 .log-row {
   display: grid;
@@ -98,7 +98,7 @@
   background: color-mix(in srgb, currentColor 9%, transparent);
   padding: 9px;
   box-sizing: content-box;
-  border-radius: 13px;
+  border-radius: var(--round-m);
 }
 .log-message,
 .log-byline {
@@ -157,7 +157,7 @@
 }
 @container entries (max-width:480px) {
   .log-item {
-    border-radius: 11px;
+    border-radius: var(--round-m);
   }
   .log-row {
     grid-template-columns: auto minmax(0, 1fr);
@@ -167,7 +167,7 @@
   }
   .log-row > .log-icon {
     padding: 7px;
-    border-radius: 11px;
+    border-radius: var(--round-m);
   }
   .log-actor {
     display: none;
@@ -207,7 +207,7 @@
     padding-right: 83px;
   }
   .log-byline {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -238,7 +238,7 @@
   place-items: center;
   justify-self: center;
   color: var(--muted);
-  border-radius: 7px;
+  border-radius: var(--round-s);
   width: 31px;
   height: 31px;
   transition:

@@ -19,7 +19,7 @@
   inset-block-start: calc(100% + 8px);
   right: 0;
   width: min(360px, calc(100vw - 32px));
-  border-radius: 18px;
+  border-radius: var(--round-l);
   background: var(--raised);
   box-shadow:
     0 10px 42px #0003,
@@ -50,7 +50,7 @@
   flex: 1;
   min-width: 0;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--round-m);
 }
 .draft-resume:hover {
   background: var(--control);
@@ -91,7 +91,7 @@
     max-height: 40dvh;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 540px) {
   .assignment-tools:has(.draft-menu) > .btn.sm {
     gap: 4px;
     padding-inline: 8px;

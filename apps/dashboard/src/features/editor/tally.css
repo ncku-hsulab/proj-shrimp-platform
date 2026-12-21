@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   flex: none;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   background: var(--field-fill);
 }
 .tally-keys button {
@@ -41,7 +41,7 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   color: var(--ink);
 }
 .tally-keys button:disabled {
@@ -62,7 +62,7 @@
   box-shadow: none;
   background: none;
   text-align: center;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 590;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
@@ -104,7 +104,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 32px;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .tally-pair {
     grid-template-columns: minmax(0, 1fr);
   }

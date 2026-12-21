@@ -17,7 +17,7 @@
   gap: 4px;
   font-size: 13px;
   font-weight: 580;
-  border-radius: 14px;
+  border-radius: var(--round-l);
   background: var(--accent-wash);
   color: var(--accent);
   transition:

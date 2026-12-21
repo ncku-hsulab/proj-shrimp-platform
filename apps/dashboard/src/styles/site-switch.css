@@ -25,7 +25,7 @@
   min-height: 44px;
   border: 0;
   background: transparent;
-  border-radius: 14px;
+  border-radius: var(--round-l);
 }
 .site-switch .site-name {
   display: flex;
@@ -153,7 +153,7 @@
     padding: 8px 12px;
     color: var(--rail-text);
     background: var(--rail-tone);
-    border-radius: 11px;
+    border-radius: var(--round-m);
     pointer-events: none;
     opacity: 0;
     translate: -3px 0;

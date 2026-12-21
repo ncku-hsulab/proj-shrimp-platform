@@ -117,7 +117,7 @@
       color 0.2s ease;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .weight-keys dl {
     grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
   }
@@ -184,7 +184,7 @@
     font-size: 18px;
   }
   .weight-keys[data-comparing] dl dt {
-    font-size: 11px;
+    font-size: 12px;
   }
   .weight-keys[data-comparing] dl button {
     font-size: 12px;
