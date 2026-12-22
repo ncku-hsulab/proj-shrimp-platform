@@ -1,9 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
-import { slideSelection } from "@ui";
+import { useState, type CSSProperties } from "react";
 import type { Site } from "@/api/client";
-import type { Progress } from "@/lib/progress";
-import { actionsFor, shared, stages, stageLabel, supports, type Stage } from "@/lib/workflow";
+import { stages, stageLabel, supports, type Stage } from "@/lib/workflow";
 
 // Six silhouettes keep the positions legible at phone size. Lines below trace
 // the broodstock route; the distribution branch is a choice at dispatch.
@@ -69,35 +67,51 @@ function Glyph({ stage }: { stage: Stage }) {
   );
 }
 
-// Each node sits on the same circular path as its incoming arc. A short
-// drawing gesture marks a change of stage without a continuously moving dial.
+const position = (i: number) => {
+  const rad = ((i * 60 - 30) * Math.PI) / 180;
+  return {
+    left: 50 + 40.25 * Math.sin(rad) + "%",
+    top: 50 - 40.25 * Math.cos(rad) + "%",
+  } as CSSProperties;
+};
+
+// One marker travels round the ring, between the discs and the drawings, so it
+// never covers a drawing or cuts across the middle. It takes the shorter way.
+function Marker({ stage }: { stage: Stage }) {
+  const reduced = useReducedMotion();
+  const target = stages.indexOf(stage) * 60 - 30;
+  const [angle, turn] = useState(target);
+  const step = ((((target - angle) % 360) + 540) % 360) - 180;
+  if (step) turn(angle + step);
+  return (
+    <motion.div
+      className="cycle-marker"
+      initial={false}
+      animate={{ rotate: angle + step }}
+      transition={reduced ? { duration: 0 } : { duration: 0.38, ease: [0.3, 0.1, 0.2, 1] }}
+    >
+      <i />
+    </motion.div>
+  );
+}
+
+// Pointing at a stage only lights that stage. The centre and the task list
+// change on a choice, never in passing.
 export function Cycle({
   site,
   value,
   choose,
-  hovered,
-  onHover,
   pending,
   active,
-  total,
-  progress,
 }: {
   site: Site;
   value?: Stage;
   choose: (stage: Stage) => void;
-  hovered?: Stage;
-  onHover: (stage?: Stage) => void;
   pending: number;
   active: number;
-  total: number;
-  progress: (stage: Stage) => Progress | undefined;
 }) {
-  const reduced = useReducedMotion();
   const whole = supports(site, "mature");
-  const centre = value && progress(value);
-  const peek = value && hovered && hovered !== value ? hovered : undefined;
-  const work = peek && actionsFor(peek);
-  const common = work?.filter((task) => shared.includes(task)).length ?? 0;
+  const current = value ?? (whole ? undefined : "grow");
   return (
     <fieldset className="cycle-group" aria-label="標準養殖流程">
       <div className="life-cycle" data-limited={!whole || undefined}>
@@ -106,86 +120,42 @@ export function Cycle({
             <g
               key={stage}
               transform={"rotate(" + (60 * (i - 1) - 30) + " 200 200)"}
-              className={value === stage ? "arc-active" : ""}
+              className={whole && value === stage ? "arc-active" : ""}
             >
               <path d="M 245.07 45.44 A 161 161 0 0 1 309.8 82.25" />
-              {whole && value === stage && !reduced && (
-                <motion.path
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  d="M 245.07 45.44 A 161 161 0 0 1 309.8 82.25"
-                />
-              )}
               <path d="m302 82 8 .4-.6-8" />
+              <path className="arc-route" d="M 245.07 45.44 A 161 161 0 0 1 309.8 82.25" />
+              <path className="arc-route" d="m302 82 8 .4-.6-8" />
             </g>
           ))}
         </svg>
-        {stages.map((stage, i) => {
-          const rad = ((i * 60 - 30) * Math.PI) / 180;
-          const selected = (value ?? (whole ? undefined : "grow")) === stage;
-          return (
-            <motion.button
-              type="button"
-              key={stage}
-              className="station"
-              aria-pressed={selected}
-              aria-controls={value ? "station-tasks" : undefined}
-              style={
-                {
-                  left: 50 + 40.25 * Math.sin(rad) + "%",
-                  top: 50 - 40.25 * Math.cos(rad) + "%",
-                } as CSSProperties
-              }
-              disabled={!supports(site, stage)}
-              onClick={() => choose(stage)}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse" && supports(site, stage)) onHover(stage);
-              }}
-              onPointerLeave={() => onHover()}
-              whileTap={supports(site, stage) && value !== stage ? { scale: 0.94 } : undefined}
-            >
-              <span className="station-illustration">
-                {selected && <motion.i layoutId="chosen-station" transition={slideSelection} />}
-                <Glyph stage={stage} />
-              </span>
-              <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
-            </motion.button>
-          );
-        })}
-        <div className="cycle-center" aria-live="polite">
-          <motion.strong
-            key={peek ?? value ?? "all"}
-            initial={reduced ? false : { opacity: 0.2, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
+        <div className="cycle-discs" aria-hidden>
+          {stages.map((stage, i) => (
+            <i key={stage} style={position(i)} data-off={!supports(site, stage) || undefined} />
+          ))}
+          {current && <Marker stage={current} />}
+        </div>
+        {stages.map((stage, i) => (
+          <button
+            type="button"
+            key={stage}
+            className="station"
+            aria-pressed={current === stage}
+            aria-controls={value ? "station-tasks" : undefined}
+            style={position(i)}
+            disabled={!supports(site, stage)}
+            onClick={() => choose(stage)}
           >
-            {peek ? (
-              stageLabel[peek]
-            ) : (
-              <>
-                {pending || active}
-                <small> / {total}</small>
-              </>
-            )}
-          </motion.strong>
-          <span>
-            {work ? (
-              <>
-                {common} 項共用
-                {work.length > common && (
-                  <b className="own-count"> · {work.length - common} 項專屬</b>
-                )}
-              </>
-            ) : (
-              (value ? stageLabel[value] : "全場") + (pending ? "池待核對" : "池位在養")
-            )}
-          </span>
-          {centre && !peek && (
-            <span className="cycle-day">
-              今日水質與投料 {centre.done} / {centre.total}
+            <span className="station-illustration">
+              <Glyph stage={stage} />
             </span>
-          )}
+            <span data-journey={"/stages/" + stage}>{stageLabel[stage]}</span>
+          </button>
+        ))}
+        <div className="cycle-center" aria-live="polite">
+          <strong>{pending || active}</strong>
+          <span>{pending ? "池待盤點" : "池在養"}</span>
+          {pending > 0 && active > 0 && <span className="cycle-also">{active} 池在養</span>}
         </div>
       </div>
     </fieldset>

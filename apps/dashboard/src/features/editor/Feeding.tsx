@@ -1,3 +1,4 @@
+import { Annotate } from "@/components/Annotate";
 import { useId, useState, useRef, useLayoutEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -213,148 +214,156 @@ export function Feeding({ draft, request, change }: DraftProps) {
         </button>
       )}
       <LayoutGroup id={group}>
-        <AutoHeight>
-          <div ref={panel} className="feed-station">
-            {active ? (
-              <section className="feed-portion">
-                <Portion
-                  site={pond.site}
-                  historical={!!event}
-                  row={active}
-                  edit={edit}
-                  stopped={stopped}
-                  setup={picking}
-                  picker={(requestChange) =>
-                    picking ? (
-                      shelf((item) => requestChange(portionPatch(item)))
-                    ) : (
-                      <>
-                        <div className="feed-detail-head">
-                          <Button size="sm" className="feed-return" variant="ghost" onClick={back}>
-                            <ChevronLeft size={16} />
-                            {byMeal ? "本餐清單" : "本日清單"}
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => pick(true)}>
-                            <ArrowLeftRight size={15} />
-                            更換餌料
-                          </Button>
-                        </div>
-                        <div className="feed-hero">
-                          <span className="feed-selected">
-                            <FeedMark item={option(active)} size={64} />
-                            <strong>{active.code || "請更換餌料"}</strong>
-                          </span>
-                          {active.sampleAt ? (
-                            <small>
-                              <Scale size={14} /> 沿用 {active.sampleAt.slice(5, 10)} 秤重料號
-                            </small>
-                          ) : (
-                            <small>
-                              {option(active).material?.name !== active.code &&
-                                option(active).material?.name}
-                              {option(active).source && option(active).source + "，請確認單位"}
-                            </small>
-                          )}
-                        </div>
-                      </>
-                    )
-                  }
-                />
-                {!picking && (
-                  <>
-                    <FeedObservations
-                      row={active}
-                      edit={edit}
-                      seen={byMeal || !!(active.residual || active.residualSeen)}
-                    />
-                    <div className="feed-detail-end">
-                      <Button size="sm" onClick={back}>
-                        <Check size={16} />
-                        完成此項
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </section>
-            ) : adding ? (
-              <>
-                {prior && (
-                  <button type="button" className="feed-repeat" onClick={repeat}>
-                    <History size={18} aria-hidden />
-                    <span>
-                      <strong>
-                        帶入 {shortDate(prior.day)}
-                        {prior.meal ? " 第 " + prior.meal + " 餐" : ""}
-                      </strong>
-                      <small>
-                        {prior.lines
-                          .map((l) => l.code + " " + fmt(Number(l.offered)) + " " + l.unit)
-                          .join("、")}
-                        {prior.skipped.length > 0 && "（" + prior.skipped.join("、") + " 請另選）"}
-                      </small>
-                    </span>
-                    <ChevronRight size={16} aria-hidden />
-                  </button>
-                )}
-                {shelf(add)}
-              </>
-            ) : (
-              <>
-                <div className="split">
-                  <h3>
-                    {stopped ? "停餌" : byMeal ? "本餐餌料" : "本日餌料"}
-                    {lines.length > 0 && " · " + lines.length + " 項"}
-                  </h3>
-                </div>
-                {lines.map((row, i) => (
-                  <motion.div
-                    layout={reduce ? false : "position"}
-                    key={row.localKey ?? row.code}
-                    className="feed-summary"
-                  >
-                    <button className="feed-edit" type="button" onClick={() => setFocus(i)}>
-                      <FeedMark item={option(row)} size={40} />
-                      <strong>{row.code || "未指定餌料"}</strong>
+        <Annotate at="feed">
+          <AutoHeight>
+            <div ref={panel} className="feed-station">
+              {active ? (
+                <section className="feed-portion">
+                  <Portion
+                    site={pond.site}
+                    historical={!!event}
+                    row={active}
+                    edit={edit}
+                    stopped={stopped}
+                    setup={picking}
+                    picker={(requestChange) =>
+                      picking ? (
+                        shelf((item) => requestChange(portionPatch(item)))
+                      ) : (
+                        <>
+                          <div className="feed-detail-head">
+                            <Button
+                              size="sm"
+                              className="feed-return"
+                              variant="ghost"
+                              onClick={back}
+                            >
+                              <ChevronLeft size={16} />
+                              {byMeal ? "本餐清單" : "本日清單"}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => pick(true)}>
+                              <ArrowLeftRight size={15} />
+                              更換餌料
+                            </Button>
+                          </div>
+                          <div className="feed-hero">
+                            <span className="feed-selected">
+                              <FeedMark item={option(active)} size={64} />
+                              <strong>{active.code || "請更換餌料"}</strong>
+                            </span>
+                            {active.sampleAt ? (
+                              <small>
+                                <Scale size={14} /> 沿用 {active.sampleAt.slice(5, 10)} 秤重料號
+                              </small>
+                            ) : (
+                              <small>
+                                {option(active).material?.name !== active.code &&
+                                  option(active).material?.name}
+                                {option(active).source && option(active).source + "，請確認單位"}
+                              </small>
+                            )}
+                          </div>
+                        </>
+                      )
+                    }
+                  />
+                  {!picking && (
+                    <>
+                      <FeedObservations
+                        row={active}
+                        edit={edit}
+                        seen={byMeal || !!(active.residual || active.residualSeen)}
+                      />
+                      <div className="feed-detail-end">
+                        <Button size="sm" onClick={back}>
+                          <Check size={16} />
+                          完成此項
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              ) : adding ? (
+                <>
+                  {prior && (
+                    <button type="button" className="feed-repeat" onClick={repeat}>
+                      <History size={18} aria-hidden />
                       <span>
-                        {row.offered
-                          ? row.offered + " " + row.unit
-                          : row.planned
-                            ? "原訂 " + row.planned + " " + row.unit
-                            : stopped
-                              ? "停餌"
-                              : hasAmounts(row)
-                                ? "已記殘餌"
-                                : "待填用量"}
+                        <strong>
+                          帶入 {shortDate(prior.day)}
+                          {prior.meal ? " 第 " + prior.meal + " 餐" : ""}
+                        </strong>
+                        <small>
+                          {prior.lines
+                            .map((l) => l.code + " " + fmt(Number(l.offered)) + " " + l.unit)
+                            .join("、")}
+                          {prior.skipped.length > 0 &&
+                            "（" + prior.skipped.join("、") + " 請另選）"}
+                        </small>
                       </span>
-                      <ChevronRight size={15} />
+                      <ChevronRight size={16} aria-hidden />
                     </button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={"移除餌料 " + (i + 1)}
-                      onClick={() => removed.remove(i, " " + row.code)}
+                  )}
+                  {shelf(add)}
+                </>
+              ) : (
+                <>
+                  <div className="split">
+                    <h3>
+                      {stopped ? "停餌" : byMeal ? "本餐餌料" : "本日餌料"}
+                      {lines.length > 0 && " · " + lines.length + " 項"}
+                    </h3>
+                  </div>
+                  {lines.map((row, i) => (
+                    <motion.div
+                      layout={reduce ? false : "position"}
+                      key={row.localKey ?? row.code}
+                      className="feed-summary"
                     >
-                      <Trash2 size={16} />
-                    </Button>
-                  </motion.div>
-                ))}
-                <Button
-                  className="feed-add"
-                  variant="ghost"
-                  size="sm"
-                  disabled={lines.length >= 100}
-                  onClick={() => {
-                    pick(true);
-                  }}
-                >
-                  <Plus size={16} />
-                  {stopped ? "保留原訂餌料" : "加入混料"}
-                </Button>
-              </>
-            )}
-            {removed.restore}
-          </div>
-        </AutoHeight>
+                      <button className="feed-edit" type="button" onClick={() => setFocus(i)}>
+                        <FeedMark item={option(row)} size={40} />
+                        <strong>{row.code || "未指定餌料"}</strong>
+                        <span>
+                          {row.offered
+                            ? row.offered + " " + row.unit
+                            : row.planned
+                              ? "原訂 " + row.planned + " " + row.unit
+                              : stopped
+                                ? "停餌"
+                                : hasAmounts(row)
+                                  ? "已記殘餌"
+                                  : "待填用量"}
+                        </span>
+                        <ChevronRight size={15} />
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={"移除餌料 " + (i + 1)}
+                        onClick={() => removed.remove(i, " " + row.code)}
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </motion.div>
+                  ))}
+                  <Button
+                    className="feed-add"
+                    variant="ghost"
+                    size="sm"
+                    disabled={lines.length >= 100}
+                    onClick={() => {
+                      pick(true);
+                    }}
+                  >
+                    <Plus size={16} />
+                    {stopped ? "保留原訂餌料" : "加入混料"}
+                  </Button>
+                </>
+              )}
+              {removed.restore}
+            </div>
+          </AutoHeight>
+        </Annotate>
       </LayoutGroup>
     </div>
   );

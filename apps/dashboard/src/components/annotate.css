@@ -1,0 +1,102 @@
+.annotation {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--muted);
+  pointer-events: none;
+}
+/* One note at a time. A neighbouring frame would be drawn across its text. */
+.annotation:not([data-seen]),
+:root:has(.annotation[data-open]) .annotation:not([data-open]) {
+  visibility: hidden;
+}
+.annotation-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1.5px dashed color-mix(in srgb, var(--amber) 62%, transparent);
+  border-radius: var(--round-m);
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.annotation[data-open] .annotation-frame {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 5%, transparent);
+}
+.annotation-frame button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--raised);
+  background: var(--amber);
+  opacity: 0;
+}
+.annotation-frame button::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+.annotation-frame button:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .annotation-frame button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.annotation-note {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(298px, calc(100vw - 16px));
+  padding: 14px 16px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--round-l);
+  box-shadow: var(--material-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .annotation-note {
+    animation: annotation-in 0.14s ease-out;
+  }
+  @keyframes annotation-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.open-questions {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.open-questions b {
+  display: block;
+  font-weight: 550;
+  color: var(--ink);
+}
+.open-questions p {
+  margin: 2px 0 0;
+}
+.open-questions small {
+  font-size: 12px;
+}

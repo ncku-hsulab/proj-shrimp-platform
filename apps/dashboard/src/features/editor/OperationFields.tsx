@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/app/context";
+import { Annotate } from "@/components/Annotate";
 import { isAdditive } from "../materials/catalog";
 import type { EditorKind } from "@/app/context";
 import { Feeding } from "./Feeding";
@@ -17,7 +18,11 @@ export function OperationFields({ kind, ...props }: DraftProps & { kind: EditorK
     case "water":
       return <Water {...draftInputs(props)} />;
     case "additive":
-      return <AdditiveFields {...props} />;
+      return (
+        <Annotate at="additive">
+          <AdditiveFields {...props} />
+        </Annotate>
+      );
     case "feed":
       return <Feeding {...props} />;
     case "sample":
@@ -31,7 +36,11 @@ export function OperationFields({ kind, ...props }: DraftProps & { kind: EditorK
         <JournalFields {...draftInputs(props)} />
       );
     case "lab":
-      return <LabFields {...props} />;
+      return (
+        <Annotate at="lab">
+          <LabFields {...props} />
+        </Annotate>
+      );
     case "stock":
       return <StockFields {...props} />;
     case "move":

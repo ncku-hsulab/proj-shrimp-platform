@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Disclosure, LiquidGauge } from "@ui";
+import { Annotate } from "@/components/Annotate";
 import { journals } from "@/lib/farm";
 import { Input, QuickPick, type InputProps } from "./Inputs";
 import { sexBalance } from "./inspection";
@@ -191,8 +192,12 @@ export function InspectionFields(controls: InputProps) {
           aside="僅記觀察，不扣庫存"
         />
       </div>
-      <QuickPick {...controls} name="residualM" label="殘餌 M" options={options} />
-      <QuickPick {...controls} name="residualK" label="殘餌 K" options={options} />
+      <Annotate at="inspection">
+        <QuickPick {...controls} name="residualM" label="殘餌 M" options={options} />
+      </Annotate>
+      <Annotate at="inspection">
+        <QuickPick {...controls} name="residualK" label="殘餌 K" options={options} />
+      </Annotate>
     </>
   );
 }

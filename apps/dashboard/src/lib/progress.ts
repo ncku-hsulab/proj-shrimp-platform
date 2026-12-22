@@ -1,14 +1,7 @@
 import type { Pond } from "@/api/types";
 import type { Site } from "@/api/client";
 import { localInput } from "./time";
-import {
-  actionsFor,
-  eligiblePond,
-  inStage,
-  type Action,
-  type Assignment,
-  type Scope,
-} from "./workflow";
+import { eligiblePond, inStage, type Action, type Assignment, type Scope } from "./workflow";
 
 // Only these two are recorded per pond and per day on the board. Other tasks
 // have no agreed daily target, so they never show a count.
@@ -35,19 +28,6 @@ export function taskProgress(
   const ponds = board.ponds.filter((p) => inStage(p, site, stage) && eligiblePond(p, task));
   if (!ponds.length) return;
   return { done: ponds.filter((p) => doneToday(p, task, board.now)).length, total: ponds.length };
-}
-
-export function stageProgress(
-  board: { ponds: Pond[]; now: string },
-  site: Site,
-  stage: Scope,
-): Progress | undefined {
-  const all = actionsFor(stage).flatMap((task) => taskProgress(board, site, stage, task) ?? []);
-  if (!all.length) return;
-  return {
-    done: all.reduce((sum, p) => sum + p.done, 0),
-    total: all.reduce((sum, p) => sum + p.total, 0),
-  };
 }
 
 // Ponds left in the visible order, starting after the one just opened. Without
