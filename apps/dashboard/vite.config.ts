@@ -33,6 +33,15 @@ export default defineConfig({
         );
       },
     },
+    {
+      name: "watch-shared-ui",
+      apply: "serve",
+      // Files outside the root are watched one by one, and that watch is lost
+      // when git replaces the file. Watch the folder so merges are picked up.
+      configureServer({ watcher }) {
+        watcher.add(fileURLToPath(new URL("../../packages/ui/src", import.meta.url)));
+      },
+    },
     tanstackStart({ spa: { enabled: true } }),
     react(),
   ],
