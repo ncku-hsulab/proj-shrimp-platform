@@ -1,9 +1,9 @@
-import { useState, type ReactNode, type Ref } from "react";
+import type { ReactNode } from "react";
 import { HeaderActions, PageTitle } from "@/app/HeaderActions";
 import { useReceipts } from "./useReceipts";
 import { CycleStartButton } from "@/components/CycleStartButton";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowUpRight,
   Boxes,
@@ -36,7 +36,6 @@ import { Trail } from "@/app/routing/Trail";
 import { useWorkspaceState, useWorkspaceWriter } from "@/app/state";
 import {
   actionsFor,
-  shared,
   stageScope,
   actionLabel,
   stageLabel,
@@ -47,8 +46,9 @@ import {
   phases,
 } from "@/lib/workflow";
 import { writable } from "@/lib/farm";
-import { stageProgress, taskProgress } from "@/lib/progress";
+import { taskProgress } from "@/lib/progress";
 import { useAwaitingResults } from "./AwaitingResults";
+import { Annotate } from "@/components/Annotate";
 import { SiteDrafts } from "./SiteDrafts";
 import { Cycle } from "./Cycle";
 import "./workflow.css";
@@ -77,12 +77,17 @@ const icons: Record<Action, LucideIcon> = {
   checklist: ClipboardList,
 };
 
-function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
+function useStep() {
+  const { site } = useApp();
+  return useWorkspaceState<Phase>("phase/" + site, "daily");
+}
+
+function Assignments({ stage }: { stage: Stage }) {
   const { site, board } = useApp();
   const write = useWorkspaceWriter();
   const { waiting, openReceipts } = useReceipts();
   const awaiting = useAwaitingResults(board.ponds.filter((p) => inStage(p, site, stage)));
-  const [phase, switchPhase] = useWorkspaceState<Phase>("phase/" + site, "daily");
+  const [phase, switchPhase] = useStep();
   function taskRow(task: Action) {
     const Icon = icons[task];
     const label = actionLabel(stage, task);
@@ -104,9 +109,8 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
             className="task-progress"
             data-complete={progress.done === progress.total}
           >
-            <span className="sr-only">今日已登記 </span>
             {progress.done === progress.total && <Check size={14} aria-hidden />}
-            {progress.done} / {progress.total}
+            今日 {progress.done} / {progress.total} 池
           </small>
         )}
         <ChevronRight size={17} />
@@ -155,7 +159,7 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
     const rows = (step: Phase) => (
       <div className="task-links">
         {actionsFor(stage, step).map((task) => (
-          <div key={task} className="task-line" data-own={!shared.includes(task) || undefined}>
+          <div key={task} className="task-line">
             {taskRow(task)}
           </div>
         ))}
@@ -169,76 +173,34 @@ function Assignments({ stage, compare }: { stage: Stage; compare?: Stage }) {
       rows("daily")
     );
   }
-  const other = compare && compare !== stage ? actionsFor(compare) : undefined;
   return (
-    <>
-      <AnimatePresence initial={false} mode="popLayout">
-        {stage === "grow" && (
-          <motion.div
-            key="phases"
-            className="task-phases"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : 0.16 }}
-          >
-            <Segments
-              indicator="capsule"
-              name="育成步驟"
-              items={phases}
-              value={phase}
-              choose={switchPhase}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div className="task-links">
-        <AnimatePresence initial={false} mode="popLayout">
-          {actionsFor(stage, phase).map((task) => (
-            <TaskLine
-              key={task}
-              own={!shared.includes(task)}
-              leaving={!!other && !other.includes(task)}
-              still={!!reduced}
-            >
-              {taskRow(task)}
-            </TaskLine>
-          ))}
-        </AnimatePresence>
-      </div>
-    </>
+    <div className="task-links">
+      {actionsFor(stage, stage === "grow" ? phase : "daily").map((task) => (
+        <TaskLine key={task} still={!!reduced}>
+          {taskRow(task)}
+        </TaskLine>
+      ))}
+    </div>
   );
 }
 
-// Rows two stages share keep their element and glide to a new place. An
-// outgoing row is still painted, but leaves keyboard and screen readers at once.
-function TaskLine({
-  children,
-  own,
-  leaving,
-  still,
-  ref,
-}: {
-  children: ReactNode;
-  own: boolean;
-  leaving: boolean;
-  still: boolean;
-  ref?: Ref<HTMLDivElement>;
-}) {
-  const present = useIsPresent();
+// Rows two stages share keep their element and glide to a new place. A row the
+// next stage lacks goes at once, so two labels never show in the same slot.
+function TaskLine({ children, still }: { children: ReactNode; still: boolean }) {
   return (
     <motion.div
-      ref={ref}
       layout={still ? false : "position"}
       className="task-line"
-      data-own={own || undefined}
-      data-leaving={leaving || undefined}
-      inert={!present}
-      aria-hidden={!present || undefined}
-      initial={{ opacity: 0, x: still ? 0 : 14 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: still ? 0 : -8 }}
-      transition={{ duration: still ? 0 : 0.24, ease: [0.18, 0.72, 0.28, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={
+        still
+          ? { duration: 0 }
+          : {
+              opacity: { duration: 0.16, delay: 0.06 },
+              layout: { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] },
+            }
+      }
     >
       {children}
     </motion.div>
@@ -262,15 +224,9 @@ function StageNotes({ stage }: { stage: Stage }) {
   );
 }
 
-function StageTasks({
-  stage,
-  header,
-  compare,
-}: {
-  stage: Stage;
-  header: boolean;
-  compare?: Stage;
-}) {
+function StageTasks({ stage, header }: { stage: Stage; header: boolean }) {
+  const [phase, switchPhase] = useStep();
+  const compact = useCompact();
   return (
     <div className="task-set">
       {header ? (
@@ -289,10 +245,21 @@ function StageTasks({
           <h2>
             <span data-flow-label="stage">{stageLabel[stage]}</span>
           </h2>
+          {stage === "grow" && !compact && (
+            <Segments
+              indicator="capsule"
+              name="育成步驟"
+              items={phases}
+              value={phase}
+              choose={switchPhase}
+            />
+          )}
           <StageNotes stage={stage} />
         </div>
       )}
-      <Assignments stage={stage} compare={compare} />
+      <Annotate at="workflow">
+        <Assignments stage={stage} />
+      </Annotate>
     </div>
   );
 }
@@ -304,7 +271,6 @@ export function Workflow({ selected }: { selected?: Stage }) {
   const [saved, set] = useWorkspaceState<Stage>("stage/" + site, "grow");
   const stage = selected ?? saved;
   const pending = board.ponds.filter((p) => p.site === site && p.pendingInventory).length;
-  const [hovered, hover] = useState<Stage>();
   const overview = compact && !selected;
   const ponds = board.ponds.filter((p) => inStage(p, site, overview ? "field" : stage));
   const active = ponds.filter((p) => p.status === "active").length;
@@ -356,17 +322,13 @@ export function Workflow({ selected }: { selected?: Stage }) {
             site={site}
             value={overview ? undefined : stage}
             choose={choose}
-            hovered={overview ? undefined : hovered}
-            onHover={hover}
             active={active}
-            progress={(s) => stageProgress(board, site, s)}
             pending={ponds.filter((p) => p.pendingInventory).length}
-            total={ponds.length}
           />
         )}
         {!overview && (
           <section id="station-tasks" aria-label={stageLabel[stage] + "作業"}>
-            <StageTasks key={site} header={!!header} stage={stage} compare={hovered} />
+            <StageTasks key={site} header={!!header} stage={stage} />
           </section>
         )}
       </div>

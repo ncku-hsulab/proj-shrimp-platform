@@ -1,3 +1,4 @@
+import { Annotate } from "@/components/Annotate";
 import { useState } from "react";
 import { Dna, PackageOpen } from "lucide-react";
 import { Disclosure, SpringCheck } from "@ui";
@@ -144,20 +145,22 @@ export function LifecycleFields(props: DraftProps) {
         />
       )}
       <Input {...controls} name="explain" label="原因" required={fields.action === "close"} />
-      <div className="span warning">
-        {
+      <Annotate at="lifecycle">
+        <div className="span warning">
           {
-            hold: "蓄養期間僅可登記水質。",
-            close:
-              balance(pond) > 0
-                ? "尚有 " + fmt(balance(pond)) + " 尾。請先完成收成、移出或減損登記。"
-                : "封存後保留原始紀錄，新放養另開池期。",
-            resume: "恢復後可繼續記錄同池期的作業。",
-            disable: "停用後不能登記或移入。",
-            enable: "啟用後此處為空池。",
-          }[fields.action as (typeof choices)[number]]
-        }
-      </div>
+            {
+              hold: "蓄養期間僅可登記水質。",
+              close:
+                balance(pond) > 0
+                  ? "尚有 " + fmt(balance(pond)) + " 尾。請先完成收成、移出或減損登記。"
+                  : "封存後保留原始紀錄，新放養另開池期。",
+              resume: "恢復後可繼續記錄同池期的作業。",
+              disable: "停用後不能登記或移入。",
+              enable: "啟用後此處為空池。",
+            }[fields.action as (typeof choices)[number]]
+          }
+        </div>
+      </Annotate>
       {["close", "disable"].includes(fields.action) && (
         <ConfirmDate key={draft.when + fields.action} />
       )}

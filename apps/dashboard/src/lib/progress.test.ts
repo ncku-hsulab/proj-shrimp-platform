@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Pond } from "@/api/types";
-import { remaining, stageProgress, taskProgress } from "./progress";
+import { remaining, taskProgress } from "./progress";
 
 const now = "2026-12-22T00:30:00+08:00";
 const pond = (code: string, extra: Partial<Pond> = {}) =>
@@ -26,8 +26,6 @@ it("以台北日界線計算，空池不算分母，未約定每日次數的作�
   expect(taskProgress(board, "annan", "nursery", "water")).toEqual({ done: 1, total: 2 });
   expect(taskProgress(board, "annan", "nursery", "feed")).toEqual({ done: 1, total: 2 });
   expect(taskProgress(board, "annan", "nursery", "check")).toBeUndefined();
-  expect(stageProgress(board, "annan", "nursery")).toEqual({ done: 2, total: 4 });
-  expect(stageProgress(board, "annan", "dispatch")).toBeUndefined();
 });
 
 it("每日作業繞回前面未登記的池，其他作業只往後", () => {

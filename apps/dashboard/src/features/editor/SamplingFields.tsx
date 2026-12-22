@@ -1,5 +1,6 @@
 import { Mars, Scale, Shrimp, TriangleAlert, Venus } from "lucide-react";
 
+import { Annotate } from "@/components/Annotate";
 import { MaterialField } from "@/features/materials/MaterialField";
 import { fmt } from "@/lib/farm";
 import { shortDate, timestamp } from "@/lib/time";
@@ -36,52 +37,54 @@ export function SampleFields(props: DraftProps) {
   return (
     <>
       <BatchScope request={request} {...controls} />
-      <div className="span sample-mass">
-        <WeighScene count={count} loaded={!!fields.totalWeightG}>
-          <output>
-            <span>本次均重</span>
-            <strong>{mean === undefined ? "—" : fmt(mean, 3)}</strong> g／尾
-          </output>
-        </WeighScene>
-        <div className="form-grid">
-          <Input
-            {...controls}
-            icon={<Scale size={17} aria-hidden />}
-            adjust={{ unit: "g", increment: 0.1 }}
-            name="totalWeightG"
-            label="樣本總重 g"
-            type="decimal"
-          />
-          <Input
-            {...controls}
-            icon={<Shrimp size={17} aria-hidden />}
-            adjust={{ unit: "尾" }}
-            name="sampleCount"
-            label="樣本尾數"
-            type="int"
-          />
-        </div>
-        {last && (
-          <div className="sample-last">
-            <span>
-              上次 {shortDate(last.at)}　<b>{fmt(last.mean, 3)}</b> g／尾
-            </span>
-            {growth && (
-              <span>
-                {growth.change >= 0 ? "＋" : "－"}
-                {fmt(Math.abs(growth.change), 3)} g
-                {growth.perDay !== undefined && "　日增重 " + fmt(growth.perDay, 3) + " g"}
-              </span>
-            )}
+      <Annotate at="sample">
+        <div className="span sample-mass">
+          <WeighScene count={count} loaded={!!fields.totalWeightG}>
+            <output>
+              <span>本次均重</span>
+              <strong>{mean === undefined ? "—" : fmt(mean, 3)}</strong> g／尾
+            </output>
+          </WeighScene>
+          <div className="form-grid">
+            <Input
+              {...controls}
+              icon={<Scale size={17} aria-hidden />}
+              adjust={{ unit: "g", increment: 0.1 }}
+              name="totalWeightG"
+              label="樣本總重 g"
+              type="decimal"
+            />
+            <Input
+              {...controls}
+              icon={<Shrimp size={17} aria-hidden />}
+              adjust={{ unit: "尾" }}
+              name="sampleCount"
+              label="樣本尾數"
+              type="int"
+            />
           </div>
-        )}
-        {growth?.check && (
-          <p className="sample-check">
-            <TriangleAlert size={15} aria-hidden />
-            {growth.check === "lighter" ? "比上次輕" : "超過上次兩倍"}，請核對總重與尾數
-          </p>
-        )}
-      </div>
+          {last && (
+            <div className="sample-last">
+              <span>
+                上次 {shortDate(last.at)}　<b>{fmt(last.mean, 3)}</b> g／尾
+              </span>
+              {growth && (
+                <span>
+                  {growth.change >= 0 ? "＋" : "－"}
+                  {fmt(Math.abs(growth.change), 3)} g
+                  {growth.perDay !== undefined && "　日增重 " + fmt(growth.perDay, 3) + " g"}
+                </span>
+              )}
+            </div>
+          )}
+          {growth?.check && (
+            <p className="sample-check">
+              <TriangleAlert size={15} aria-hidden />
+              {growth.check === "lighter" ? "比上次輕" : "超過上次兩倍"}，請核對總重與尾數
+            </p>
+          )}
+        </div>
+      </Annotate>
       <QuickPick
         {...controls}
         name="sex"

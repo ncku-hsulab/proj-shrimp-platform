@@ -3,6 +3,7 @@ import { UserRound, BookOpen, ExternalLink, SquareArrowOutUpRight, Settings2 } f
 import { Button, Dialog, DialogTextSettings, Segments } from "@ui";
 import { sites } from "@/lib/farm";
 import { formatTime } from "@/lib/time";
+import { NotesPreference } from "@/components/Annotate";
 import { Appearance } from "./Appearance";
 import { InstallApp } from "./pwa";
 import "./account.css";
@@ -109,6 +110,7 @@ export function Account({ logout, open, onOpenChange }: Props) {
               <DialogTextSettings />
             </div>
             <IntroPreference />
+            <NotesPreference />
           </section>
           <section className="account-source">
             <h3>{user.demo ? "本機示範資料" : "場務資料"}</h3>

@@ -1,3 +1,4 @@
+import { Annotate } from "@/components/Annotate";
 import { useState } from "react";
 import { Check, Microscope, Plus, Trash2, Shrimp, FileText, FlaskConical } from "lucide-react";
 import { Button, AutoHeight, DatePicker, Disclosure, Field, RatioBar, Reveal, Segments } from "@ui";
@@ -73,27 +74,29 @@ function SampleCounts(controls: InputProps) {
           ))}
         </div>
       </AutoHeight>
-      <Disclosure label="取樣水量與全缸推估" summary={more ? "已填寫" : "選填"} initial={more}>
-        <div className="form-grid">
-          <Input
-            {...controls}
-            requireReading
-            name="sampleVolumeMl"
-            label="取樣水量 mL"
-            type="decimal"
-            adjust={{ unit: "mL", increment: 0.1 }}
-          />
-          <Input
-            {...controls}
-            requireReading
-            name="estimatedCount"
-            label="全缸推估尾數"
-            type="int"
-            adjust={{ unit: "尾" }}
-          />
-          <p className="fine span">鏡檢紀錄不會扣減在池尾數。</p>
-        </div>
-      </Disclosure>
+      <Annotate at="check">
+        <Disclosure label="取樣水量與全缸推估" summary={more ? "已填寫" : "選填"} initial={more}>
+          <div className="form-grid">
+            <Input
+              {...controls}
+              requireReading
+              name="sampleVolumeMl"
+              label="取樣水量 mL"
+              type="decimal"
+              adjust={{ unit: "mL", increment: 0.1 }}
+            />
+            <Input
+              {...controls}
+              requireReading
+              name="estimatedCount"
+              label="全缸推估尾數"
+              type="int"
+              adjust={{ unit: "尾" }}
+            />
+            <p className="fine span">鏡檢紀錄不會扣減在池尾數。</p>
+          </div>
+        </Disclosure>
+      </Annotate>
     </section>
   );
 }

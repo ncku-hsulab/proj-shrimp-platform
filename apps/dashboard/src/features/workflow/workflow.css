@@ -78,12 +78,49 @@ main.page:has(.workflow) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.life-cycle:not([data-limited]) .arc-active path:not(:first-child) {
+.cycle-track .arc-route {
   stroke: var(--brand);
   stroke-width: 1.75;
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.cycle-track .arc-active .arc-route {
+  opacity: 1;
 }
 .life-cycle[data-limited] .cycle-track {
   opacity: 0.55;
+}
+/* Discs, then the marker, then the drawings. The disc centre sits above the
+   station centre by half the label, so this whole layer moves up with it. */
+.cycle-discs {
+  --label: calc(clamp(3px, 1cqi, 6px) + 1.24 * clamp(14px, 3.6cqi, 17px));
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(var(--label) / -2);
+  /* The turning square is wider than the ring at an angle. Unclipped, it
+     widens a phone page and pushes the tab bar off screen. */
+  overflow: clip;
+  pointer-events: none;
+}
+.cycle-discs i {
+  position: absolute;
+  width: 14.8%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.cycle-discs [data-off] {
+  opacity: 0.38;
+}
+.cycle-marker {
+  position: absolute;
+  inset: 0;
+}
+.cycle-discs .cycle-marker i {
+  left: 50%;
+  top: 9.75%;
+  background: var(--action);
 }
 .station {
   position: absolute;
@@ -112,10 +149,7 @@ main.page:has(.workflow) {
   aspect-ratio: 1;
   width: 74%;
   place-items: center;
-  position: relative;
-  isolation: isolate;
   color: var(--ink);
-  background: var(--surface);
   transition:
     color var(--fast),
     background var(--fast);
@@ -124,15 +158,13 @@ main.page:has(.workflow) {
   width: 65%;
   height: auto;
 }
-.station-illustration i {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--action);
-  border-radius: inherit;
+.station-illustration svg {
+  transition: scale 0.16s;
 }
-/* The thin ring is today's water and feed entries for the stage. */
-.cycle-center .cycle-day {
+.station:active .station-illustration svg {
+  scale: 0.94;
+}
+.cycle-center .cycle-also {
   display: block;
   margin-top: 4px;
   font-size: 13px;
@@ -164,11 +196,6 @@ main.page:has(.workflow) {
   line-height: 1.25;
   margin-block-end: 6px;
   letter-spacing: -0.03em;
-}
-.cycle-center small {
-  color: var(--muted);
-  font-size: 0.52em;
-  letter-spacing: 0;
 }
 #station-tasks {
   position: relative;
@@ -243,8 +270,8 @@ main.page:has(.workflow) {
   .task-links a:hover svg:last-child {
     translate: 3px 0;
   }
-  .station:not(:disabled):hover .station-illustration {
-    background: var(--tint);
+  .station:not(:disabled, [aria-pressed="true"]):hover .station-illustration {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
   .station:not(:disabled):hover {
     color: var(--ink);
@@ -416,20 +443,8 @@ main.page:has(.workflow) {
   }
 }
 
-/* Tasks only this stage has carry a colour. The shared ones stay neutral. */
 .task-line {
   min-width: 0;
-  transition: opacity 0.16s;
-}
-.task-line[data-leaving] {
-  opacity: 0.32 !important;
-}
-.task-line[data-own] a > svg:first-child {
-  color: var(--teal);
-}
-.own-count {
-  font-weight: inherit;
-  color: var(--teal);
 }
 .task-title {
   display: flex;
@@ -456,10 +471,35 @@ main.page:has(.workflow) {
   background: var(--hover);
   text-decoration: none;
 }
-.task-phases .segments {
-  display: flex;
-  width: 100%;
+/* Steps share the title line, so choosing 育成 does not push the list down. */
+.task-title .segments {
+  margin-inline: auto 0;
 }
-.task-phases .segments button {
-  flex: 1;
+.task-title .segments button {
+  padding-inline: 12px;
+}
+.task-title .stage-notes {
+  margin-left: auto;
+}
+.task-title .segments + .stage-notes {
+  margin-left: 0;
+}
+.task-title h2,
+.stage-notes {
+  flex: none;
+  white-space: nowrap;
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .task-title {
+    gap: 6px;
+  }
+  .task-title .segments button {
+    padding-inline: 8px;
+  }
+  .task-title .segments + .stage-notes {
+    padding-inline: 10px;
+  }
+  .task-title .segments + .stage-notes span {
+    display: none;
+  }
 }
