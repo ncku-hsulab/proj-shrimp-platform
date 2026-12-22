@@ -1,4 +1,5 @@
 import { Trail } from "@/app/routing/Trail";
+import { AwaitingResults } from "./AwaitingResults";
 import { PondAssignments } from "./PondAssignments";
 import { lazy, Suspense } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
@@ -170,7 +171,10 @@ export function Task({ stage, task }: { stage: Scope; task: Action }) {
           <Individuals task={task} ponds={ponds} />
         </Suspense>
       ) : (
-        <PondAssignments task={task as Assignment} stage={stage} ponds={ponds} />
+        <>
+          {task === "lab" && <AwaitingResults key={site} ponds={ponds} />}
+          <PondAssignments task={task as Assignment} stage={stage} ponds={ponds} />
+        </>
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Microscope, Plus, Trash2, Shrimp, FileText, FlaskConical } from "lucide-react";
-import { Button, AutoHeight, DatePicker, Disclosure, Field, Reveal, Segments } from "@ui";
+import { Button, AutoHeight, DatePicker, Disclosure, Field, RatioBar, Reveal, Segments } from "@ui";
 import { InfoPopover } from "@/components/InfoPopover";
 import { fmt, labNames } from "@/lib/farm";
 import { today } from "@/lib/time";
@@ -21,7 +21,7 @@ const stageFamilies = [
 ];
 const familyOf = (stage?: string) => (stage ?? "").trim().toUpperCase().replace(/[0-9]/g, "");
 
-function StageGuide({ stages }: { stages: Stages }) {
+function StageGuide({ stages, change }: { stages: Stages; change: (next: Stages) => void }) {
   const { total, problem } = stageSummary(stages);
   return (
     <div className="stage-guide">
@@ -31,13 +31,16 @@ function StageGuide({ stages }: { stages: Stages }) {
           {problem || (total === undefined ? "—" : fmt(total, 2) + "%")}
         </output>
       </div>
-      <div className="stage-strip">
-        {stages.map((row, i) => (
-          <span key={i} style={{ width: (Number(row.percent) || 0) + "%" }}>
-            {Number(row.percent) >= 12 && row.stage?.trim().toUpperCase()}
-          </span>
-        ))}
-      </div>
+      <RatioBar
+        parts={stages.map((row, i) => ({
+          label: row.stage?.trim().toUpperCase() ?? "",
+          name: (row.stage?.trim().toUpperCase() || "階段 " + (i + 1)) + " 比例",
+          value: row.percent ?? "",
+        }))}
+        onValueChange={(index, percent) =>
+          change(stages.map((row, i) => (i === index ? { ...row, percent } : row)))
+        }
+      />
     </div>
   );
 }
@@ -205,10 +208,10 @@ export function StageFields(props: DraftProps) {
             <Shrimp size={17} /> 發育階段
             <InfoPopover label="階段與比例說明">
               <p>選代號後接著輸入數字，例如選 PL 再輸入 12。</p>
-              <p>每個階段記一列。比例只填已知部分，不必湊滿 100%。</p>
+              <p>每個階段記一列。比例可拖曳色條或輸入，只填已知部分，不必湊滿 100%。</p>
             </InfoPopover>
           </h3>
-          <StageGuide stages={stages} />
+          <StageGuide stages={stages} change={(next) => change("stages", next)} />
           <AutoHeight>
             {stages.map((_, i) => (
               <StageRow

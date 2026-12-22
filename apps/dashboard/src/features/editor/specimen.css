@@ -73,36 +73,12 @@
   font-size: 14px;
   color: var(--muted);
 }
-.stage-strip {
-  display: flex;
-  height: 24px;
-  border-radius: var(--round-m);
-  overflow: hidden;
-  background: var(--control);
-  margin-top: 8px;
-}
-.stage-strip span {
-  flex: none;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  color: var(--paper);
-  font-size: 12px;
-  font-weight: 620;
-  background: var(--series-1);
-}
-.stage-strip span:nth-child(even) {
-  background: var(--series-2);
-}
 @media (prefers-reduced-motion: no-preference) {
   .lab-choice button,
   .stage-codes button {
     transition:
       background-color 0.2s,
       color 0.2s;
-  }
-  .stage-strip span {
-    transition: width 0.2s ease;
   }
 }
 @media (max-width: 760px) {
@@ -123,8 +99,8 @@
     display: none;
   }
   .specimen-check section + section {
-    border-top: 0;
-    padding-top: 0;
+    border: 0;
+    padding: 0;
   }
   .specimen:not(.specimen-check) section + section {
     padding: 16px 0 0;

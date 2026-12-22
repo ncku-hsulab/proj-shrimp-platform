@@ -1,7 +1,7 @@
 import { PondCode } from "@/components/PondCode";
 import { DistributionFields } from "./DistributionFields";
 import { Mars, Venus, ArrowRight } from "lucide-react";
-import { Disclosure, Selector, Field, ScrubField } from "@ui";
+import { Disclosure, Selector, Field, RatioBar, ScrubField } from "@ui";
 import type { Board, BroodSpawn } from "@/api/types";
 import { holdingKey as groupKey, sexNames as groupLabels } from "@/lib/farm";
 import { destinations, groupSex, tagSources, type Draft } from "./draft";
@@ -259,17 +259,23 @@ function SpawnFields({ d, update }: Props) {
           onValueChange={(next) => update({ eggs: next })}
         />
       </Field>
-      <Field label="受精率（%）">
-        <ScrubField
-          compact
-          min={0}
-          max={100}
-          step={0.1}
-          unit="%"
-          value={d.fertilityPct}
-          onValueChange={(next) => update({ fertilityPct: next })}
+      <div className="fertility">
+        <Field label="受精率（%）">
+          <ScrubField
+            compact
+            min={0}
+            max={100}
+            step={0.1}
+            unit="%"
+            value={d.fertilityPct}
+            onValueChange={(next) => update({ fertilityPct: next })}
+          />
+        </Field>
+        <RatioBar
+          parts={[{ label: "", name: "受精率刻度", value: d.fertilityPct }]}
+          onValueChange={(_, next) => update({ fertilityPct: next })}
         />
-      </Field>
+      </div>
       {d.action === "spawn" && (
         <>
           <Field label="交配方式">

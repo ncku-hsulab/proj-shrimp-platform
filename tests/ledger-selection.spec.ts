@@ -52,7 +52,9 @@ test("作業紀錄滑過與鍵盤聚焦共用右側預覽，釘選、關閉與�
 test("跨虛擬分頁勾選、切頁返回與匯出所選，清除不改變搜尋結果", async ({ page }) => {
   let calls = 0;
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/v1/events") calls++;
+    const url = new URL(request.url());
+    // The workflow page reads open lab samples on its own.
+    if (url.pathname === "/api/v1/events" && !url.searchParams.has("awaitingResult")) calls++;
   });
   await page.goto("/records");
   const items = page.locator(".log-item");
